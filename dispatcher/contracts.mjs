@@ -3,9 +3,12 @@
  *
  * `contractSync` in loop-config.json names every copy a consumer commits of
  * a producer's file: SahajCloud's generated types in WeMeditateWeb and
- * SahajAtlasWeb, the atlas URL contract in the WordPress plugin. A merged
- * producer PR that touches one of a consumer's sources leaves that copy
- * stale on the consumer's `main`. The `contracts-sync` job in dispatcher.yml
+ * SahajAtlasWeb, the atlas URL contract in the WordPress plugin, each site's
+ * translation schema back in SahajCloud. Every `sources` entry names the repo
+ * it comes from, so a copy flows either way.
+ * (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
+ * A merged producer PR that touches one of a consumer's sources leaves that
+ * copy stale on the consumer's `main`. The `contracts-sync` job in dispatcher.yml
  * then runs the consumer's own sync command and opens one bot PR, which the
  * loop carries like any other. No ticket: a sync is the fix, not a proposal.
  * (why: docs/why.md#a-contract-sync-is-a-pr-not-a-ticket) When a goal built a
@@ -16,13 +19,24 @@
 import { dispatcherLogins, isLogin } from './predicates.mjs'
 import { installRetry } from './retry.mjs'
 
-/** The consumers whose copy one of `changedFiles` feeds. Pure. */
+/** Every repo some consumer copies a file from. Pure. */
+export function producerRepos(config) {
+  const sources = Object.values(config.contractSync?.consumers || {}).flatMap((c) => c.sources || [])
+  return new Set(sources.map((s) => s.producer).filter(Boolean))
+}
+
+/**
+ * The consumers whose copy one of `changedFiles` feeds. Pure. A repo never
+ * syncs from itself: SahajCloud both produces and consumes, and a source of
+ * its own in its own entry would re-sync on the sync's own merge, forever.
+ */
 export function affectedConsumers(config, repoName, changedFiles) {
   const sync = config.contractSync
-  if (!sync?.branch || repoName !== sync.producer) return []
+  if (!sync?.branch) return []
   const changed = new Set(changedFiles)
+  const fed = (c) => (c.sources || []).some((s) => s.producer === repoName && changed.has(s.path))
   return Object.entries(sync.consumers || {})
-    .filter(([name, c]) => (config.repos || []).includes(name) && (c.sources || []).some((p) => changed.has(p)))
+    .filter(([name, c]) => (config.repos || []).includes(name) && name !== repoName && fed(c))
     .map(([name, c]) => ({ repo: `${config.org}/${name}`, name, command: c.command, paths: c.paths, branch: sync.branch, attestContext: sync.attestContext || '' }))
 }
 
@@ -46,7 +60,7 @@ export async function planContractSync({ github, context, core, config }) {
   const pr = context.payload.pull_request
   const { owner, repo } = context.repo
   if (!pr?.merged) return []
-  if (repo !== config.contractSync?.producer) {
+  if (!producerRepos(config).has(repo)) {
     core.info(`${repo} produces no synced contract`)
     return []
   }

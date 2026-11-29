@@ -448,7 +448,7 @@ test('a child a session already holds is never approved into a second build', ()
 })
 
 test('a contract consumer freed by its producer waits for the re-sync push to arm', () => {
-  const cfg = { ...config, contractSync: { producer: 'SahajCloud', consumers: { SahajAtlasWeb: { sources: [], paths: [] } } } }
+  const cfg = { ...config, contractSync: { consumers: { SahajAtlasWeb: { sources: [], paths: [] } } } }
   const p = decide({ reason: 'unblock-check', facts: {} }, ticket({ item: { labels: [] }, openPrsClosingIt: [55] }), cfg)
   assert.match(p[0].text, /re-sync lands/)
   assert.ok(!p.some((a) => a.type === 'targets'), 'arming now could merge it before the re-sync lands')

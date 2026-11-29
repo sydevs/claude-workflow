@@ -84,9 +84,13 @@ test('a command that fails is infrastructure, re-run rather than repaired', () =
 
 test('defaults come from contractSync; a repo with no entry fails, and a push has nothing to compare', () => {
   const p = pr((w) => writeFileSync(join(w, 'other.txt'), 'b\n'))
-  const none = check(p, 'v1\n', { REPO_NAME: 'SahajCloud', INPUT_PATHS: '', INPUT_COMMAND: '' })
+  const none = check(p, 'v1\n', { REPO_NAME: 'claude-workflow', INPUT_PATHS: '', INPUT_COMMAND: '' })
   assert.equal(none.code, 1)
   assert.match(none.out, /no contractSync entry/)
+  // SahajCloud is a consumer too: it copies each site's translation schema.
+  const cloud = check(p, 'v1\n', { REPO_NAME: 'SahajCloud', INPUT_PATHS: '', INPUT_COMMAND: '' })
+  assert.equal(cloud.code, 0, 'SahajCloud reads its paths from loop-config.json')
+  assert.match(cloud.out, /src\/globals\/WeMeditateWebTranslations\/translationsSchema\.json/)
   const configured = check(p, 'v1\n', { INPUT_PATHS: '', INPUT_COMMAND: '' })
   assert.equal(configured.code, 0, 'WeMeditateWeb reads its paths from loop-config.json')
   assert.match(configured.out, /types\/payload\/payload-types\.ts/)
