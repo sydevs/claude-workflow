@@ -2825,6 +2825,67 @@ review requested on push, re-asked for a review nothing had changed. A base merg
 `address-review`, `fix-ci` and continued `implement`, and is pushed only with the work or when it
 resolved a conflict.
 
+## A grounding read goes stale inside one lease
+
+Thirteen sessions over four days found the item they held had changed under them. The authors are
+awake while the loop works: on sydevs/SahajCloud#1271 a push arrived after nine commits, on
+sydevs/SahajCloud#1262 a ticket gained a fourth key after three were built, on
+sydevs/WeMeditateWeb#328 the record's `head.sha` was superseded two minutes before `firedAt`.
+
+The ones that noticed were saved by the lock re-check, which returns the whole item and so returns
+a fresh body for free. The one that did not, sydevs/SahajAtlasWeb#482, shipped two wrong writes: a
+question thread claiming behaviour the author's own commit had already changed, holding the merge,
+and a body refresh that dropped the line describing that commit. Its relay marker named a head
+fetched 23 minutes earlier.
+
+So the re-check is a re-grounding as well as a lease check. It costs no extra call — the read
+already carries the body — and only the comparison was missing. It carries no `head.sha`, though:
+`issue_read` answers a PR without one, so the branch half is a `git fetch`, which is no API call
+either. The marker's own fields are
+specified once, under [the relay](#the-relay), and the rule does not restate them: `sha` is the
+head the session pushed, never the one it fetched.
+
+## Read the clock, never estimate it
+
+Three sessions on three days guessed elapsed time from their own step durations and were each about
+35 minutes pessimistic. On sydevs/SahajCloud#1243 that cost the most: the review was submitted
+believing the streamliner had timed out, it returned three minutes later, and one verified finding
+plus four unread ones went with the lock. The reviewer then raised eight comments on that PR, none
+of them the critic's. On sydevs/SahajAtlasWeb#467 a ticket was nearly cut for a deadline 35 minutes
+away; on sydevs/SahajAtlasWeb#538 a finished review was nearly abandoned.
+
+A lease is wall-clock, and a session has no sense of how long its own tool calls took. Which clock
+to read is settled above, under
+[a blocked run cannot see that it is blocked](#a-blocked-run-cannot-see-that-it-is-blocked): a wake
+event's `current-time` where there is one, the local clock otherwise. This section is only about
+reading one at all.
+
+The failure that paid for it was a belief about a **subagent**, not about the lease, so the rule is
+about any judgement of elapsed time rather than the deadline alone.
+
+## A repo that publishes no preview has no off-host
+
+`preview-host.mjs` answered `OFF_HOST` for every link in a repo declaring neither `previewUrl` nor
+`fixture`, and `review-pr` read that word as a `should-fix` against the author. SahajAtlasWeb and
+WeMeditateWeb both set both to null, so the rule fired on every preview link either repo could
+post — seven `review-pr` sessions over three days in the window, and seven more the week before.
+Each declined to post the manufactured finding and spent its lease deriving why, and none could
+fix it: `.claude/workflow.json` is a protected path.
+
+The verdict is a third word rather than a skip in prose, because the computation is the script's.
+`hostVerdict`'s first line carries why it reads the input and not the plan.
+
+⚠ **`NO_PREVIEW` says the config names no host, not that the repo ships no preview.** SahajAtlasWeb
+and WeMeditateWeb both publish a Cloudflare preview per branch, and neither can spell a
+`previewUrl.pattern` for it: that key models a host built from the PR number, and a branch alias is
+discovered rather than constructed (see [construct a number, discover a slug](#construct-a-number-discover-a-slug)).
+So the off-host check is now inert in the two repos a stranger's PR is most likely to target.
+
+It bought nothing there before, either — with no declared host every link answered `OFF_HOST`,
+legitimate ones included, and a check that fires on every input carries no information. The fix
+that would restore it is a host list independent of whether a link can be built, which only an
+attended run can add. Until then the gap is a friction line, not a finding.
+
 # Retired
 
 Each entry is a failure someone paid for, under a mechanism that no longer exists. It stays so the
