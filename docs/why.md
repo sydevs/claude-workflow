@@ -2841,6 +2841,17 @@ fetched 23 minutes earlier.
 So the re-check is a re-grounding as well as a lease check. It costs no extra call — the read
 already carries the body — and only the comparison was missing.
 
+## Read the clock, never estimate it
+
+Three sessions on three days guessed elapsed time from their own step durations and were each about
+35 minutes pessimistic. On sydevs/SahajCloud#1243 that cost the most: the review was submitted
+believing the streamliner had timed out, it returned three minutes later, and one verified finding
+plus four unread ones went with the lock. The reviewer then raised eight comments on that PR, none
+of them the critic's. On sydevs/SahajAtlasWeb#467 a ticket was nearly cut for a deadline 35 minutes
+away; on sydevs/SahajAtlasWeb#538 a finished review was nearly abandoned.
+
+A lease is wall-clock, and a session has no sense of how long its own tool calls took.
+
 # Retired
 
 Each entry is a failure someone paid for, under a mechanism that no longer exists. It stays so the

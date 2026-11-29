@@ -59,6 +59,8 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   preflight, `git fetch` and rebuild on the new head before you write. A relay marker names the
   head you fetched, never the record's.
   (why: docs/why.md#a-grounding-read-goes-stale-inside-one-lease)
+- **Read the clock, never estimate it.** Run `date -u` before any decision a deadline bounds.
+  (why: docs/why.md#read-the-clock-never-estimate-it)
 - **Woken later?** Re-read the lock. You removed it. Stop. Never call `subscribe_pr_activity`.
   (why: docs/why.md#never-subscribe-to-pr-activity)
 - **Push and end.** Never wait for CI. Never mark a PR ready. Never merge.
