@@ -1684,6 +1684,23 @@ its dispatch job: a reusable job asking for more than its caller grants fails th
 rulesets are unchanged: a bypass actor could not be scoped to these paths, and would skip the
 queue for every bot PR.
 
+## A rebuilt file is not an unattended merge
+
+SahajCloud's sync commits the types its own script rebuilds from the schemas it receives, so a
+sync PR now carries code and not only a copy. On the lane above that would have merged TypeScript
+derived from another repo's JSON with nobody reading a line of it: `contractVerifyGate` checks the
+branch, the author, the attesting login and the path list, never content, and a `contractSyncOnly`
+PR also skips the critic and arms auto-merge.
+
+This repo already treats that same file as the one place a translation key reaches code.
+`generatedAddsOnly` and `escapesComment` in `translations.mjs` exist because a schema
+`description` becomes a doc comment in `src/payload-types.ts`, and a description carrying `*/`
+closes that comment and lands a statement at module scope. The sync route carries none of that
+guard, so `isContractSyncOnly` reads `paths` alone: a re-sync that rebuilt a `generated` file gets
+the critic and a human approval, a copy-only one still needs neither. It costs one approval per
+site schema change, which is what `contractSyncPlan` already asks for whenever the check cannot
+vouch.
+
 ## A translation key is approved by Actions
 
 SahajCloud#1273 added two atlas strings: one schema leaf each, the same two keys in nine locale

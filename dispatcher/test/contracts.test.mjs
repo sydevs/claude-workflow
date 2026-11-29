@@ -180,10 +180,12 @@ test('a PR is a sync only on the sync branch and within the copy', () => {
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, [copy[0], 'src/App.tsx']), false)
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', { ...pr, head: { ref: 'claude/feat-1-x' } }, copy), false)
   assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, copy), false)
-  // A file the command rebuilt from a copy is the sync's too, and the
-  // attestation vouches for it exactly as it does for the copy.
-  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/globals/WeMeditateWebTranslations/translationsSchema.json', 'src/payload-types.ts']), true)
-  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/payload-types.ts', 'src/globals/WeMeditateWebTranslations/index.ts']), false, 'fix-ci touched a global beside the types')
+  // A copy-only re-sync still needs no review.
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/globals/WeMeditateWebTranslations/translationsSchema.json']), true)
+  // A file the command rebuilt from a copy is code, and this is the lane that
+  // merges with nobody reading it. (why: docs/why.md#a-rebuilt-file-is-not-an-unattended-merge)
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/globals/WeMeditateWebTranslations/translationsSchema.json', 'src/payload-types.ts']), false, 'a rebuilt file is reviewed')
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/payload-types.ts']), false, 'a rebuilt file is reviewed on its own too')
   // An empty list satisfies `every`. It must not arm auto-merge on a list we never read.
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, []), false, 'an empty file list is not a sync')
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, undefined), false, 'an absent file list is not a sync')
