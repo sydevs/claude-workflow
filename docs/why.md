@@ -2852,6 +2852,19 @@ away; on sydevs/SahajAtlasWeb#538 a finished review was nearly abandoned.
 
 A lease is wall-clock, and a session has no sense of how long its own tool calls took.
 
+## A repo that publishes no preview has no off-host
+
+`preview-host.mjs` answered `OFF_HOST` for every link in a repo declaring neither `previewUrl` nor
+`fixture`, and `review-pr` read that word as a `should-fix` against the author. SahajAtlasWeb and
+WeMeditateWeb both set both to null, so the rule fired on every preview link either repo could
+post — seven `review-pr` sessions over three days in the window, and seven more the week before.
+Each declined to post the manufactured finding and spent its lease deriving why, and none could
+fix it: `.claude/workflow.json` is a protected path.
+
+The verdict is a third word rather than a skip in prose, because the computation is the script's.
+It reads whether the repo *declares* a preview, not whether both hosts resolved: a declared but
+unusable pattern checks nothing either, and must stay `OFF_HOST`.
+
 # Retired
 
 Each entry is a failure someone paid for, under a mechanism that no longer exists. It stays so the

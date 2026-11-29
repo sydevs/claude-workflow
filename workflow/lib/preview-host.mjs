@@ -84,7 +84,20 @@ export function fixtureHost(fixture, pr) {
 }
 
 /** Every verdict this script can print. The skills key on these words. */
-export const VERDICTS = ['ON_HOST', 'OFF_HOST']
+export const VERDICTS = ['ON_HOST', 'OFF_HOST', 'NO_PREVIEW']
+
+/**
+ * Whether the repo declares a preview at all.
+ *
+ * ⚠ **Read from the input, never from the plan.** Both hosts come back null for
+ * a repo that declares none *and* for one whose pattern is unusable — a `http:`
+ * scheme, a non-digit PR. Only the first is `NO_PREVIEW`; the second must stay
+ * `OFF_HOST`, or a broken config would silently pass every link it cannot
+ * check. (why: docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
+ */
+export function declaresPreview(input) {
+  return Boolean(text(input?.previewUrl?.pattern) || text(input?.fixture?.link))
+}
 
 /**
  * Whether a URL is on `host`: https, and the same origin, nothing else.
@@ -127,11 +140,15 @@ if (isMain) {
   })
   process.stdin.on('end', () => {
     try {
-      const plan = previewPlan(extractJson(stdin))
+      const input = extractJson(stdin)
+      const plan = previewPlan(input)
       const target = flag(argv, 'on-host')
       // A verdict word, so a caller reads the answer and never an exit code.
-      const verdict =
-        onHost(plan.host, target) || onHost(plan.fixtureHost, target) ? 'ON_HOST' : 'OFF_HOST'
+      const verdict = !declaresPreview(input)
+        ? 'NO_PREVIEW'
+        : onHost(plan.host, target) || onHost(plan.fixtureHost, target)
+          ? 'ON_HOST'
+          : 'OFF_HOST'
       console.log(target ? verdict : JSON.stringify(plan, null, 2))
     } catch (err) {
       console.error(`preview-host: ${err.message}`)

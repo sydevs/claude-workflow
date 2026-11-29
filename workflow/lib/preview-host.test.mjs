@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { fixtureHost, onHost, previewHost, previewPlan } from './preview-host.mjs'
+import { declaresPreview, fixtureHost, onHost, previewHost, previewPlan } from './preview-host.mjs'
 
 /**
  * Deliberately not a real host: nothing in this repo may spell a producing
@@ -119,6 +119,23 @@ test('a link off the plan\'s host is off-host, however it is spelled', () => {
 
   // No host means no plan, so nothing matches.
   assert.equal(onHost(null, `${host}/x`), false)
+})
+
+test('a repo declares a preview by naming one, not by naming a usable one', () => {
+  // ⚠ The distinction the third verdict rests on. SahajAtlasWeb and
+  // WeMeditateWeb both set `previewUrl: null, fixture: null`, so every link
+  // they post answers OFF_HOST and `review-pr` reads that as a finding against
+  // the author. A declared-but-broken pattern must NOT reach the same answer:
+  // nothing can be checked against it either, so it stays off-host.
+  assert.equal(declaresPreview({ previewUrl: null, fixture: null }), false)
+  assert.equal(declaresPreview({}), false)
+  assert.equal(declaresPreview({ previewUrl: {}, fixture: { path: 'src/fixture/' } }), false)
+
+  assert.equal(declaresPreview({ previewUrl: GATED }), true)
+  assert.equal(declaresPreview({ fixture: FIXTURE }), true)
+  // Declared and unusable: both hosts plan to null, and this still reads true.
+  assert.equal(declaresPreview({ previewUrl: { pattern: 'http://x.invalid/{pr}' } }), true)
+  assert.equal(planFor({ pattern: 'http://x.invalid/{pr}' }, undefined).host, null)
 })
 
 test('a plan whose host is not https matches nothing either', () => {
