@@ -49,6 +49,17 @@ test('a file the contract sync writes is never translation-only', () => {
   assert.equal(kindOf(translationRules(real, 'SahajCloud'), 'src/globals/WeMeditateAppTranslations/translationsSchema.json'), 'schemas')
 })
 
+test('a file the sync regenerates is still the repo own translation file', () => {
+  const rules = translationRules(real, 'SahajCloud')
+  const generated = real.contractSync?.consumers?.SahajCloud?.generated || []
+  assert.ok(generated.length, 'SahajCloud names no regenerated file — does its sync command still rebuild the types?')
+  for (const path of generated) {
+    // Moving it into `paths` would read it as a copy, and every translation-key
+    // PR in SahajCloud would leave the fast path with it.
+    assert.equal(kindOf(rules, path), 'generated', `SahajCloud reads ${path}, which it generates itself, as no translation file`)
+  }
+})
+
 const SCHEMA = 'src/globals/SahajAtlasTranslations/translationsSchema.json'
 const SEED = 'seeds/sy-atlas-translations/data.de.json'
 const TYPES = 'src/payload-types.ts'

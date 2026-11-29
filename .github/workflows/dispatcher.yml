@@ -340,7 +340,10 @@ jobs:
       REPO: ${{ matrix.consumer.repo }}
       BRANCH: ${{ matrix.consumer.branch }}
       SYNC_COMMAND: ${{ matrix.consumer.command }}
-      SYNC_PATHS: ${{ join(matrix.consumer.paths, ' ') }}
+      # The copies, plus whatever the command rebuilds from them: SahajCloud's
+      # generated types follow the schemas it receives, or the sync commits a
+      # copy whose types no longer match it.
+      SYNC_PATHS: ${{ join(matrix.consumer.commitPaths, ' ') }}
       SOURCE_PR: ${{ matrix.consumer.sourcePr }}
       FEATURE_PR: ${{ matrix.consumer.featurePr }}
       FEATURE_BRANCH: ${{ matrix.consumer.featureBranch }}

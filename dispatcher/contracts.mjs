@@ -20,6 +20,18 @@ import { dispatcherLogins, isLogin } from './predicates.mjs'
 import { installRetry } from './retry.mjs'
 
 /**
+ * Every path the sync commits: the copies, then the consumer's own files its
+ * command rebuilds from them — SahajCloud's generated types, which its globals
+ * build from the schemas it receives. Pure. The two stay separate lists because
+ * `paths` is what the contract guards read and what `kindOf` may not read as a
+ * translation file, and a repo writes its own generated file without any sync.
+ * (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
+ */
+export function commitPaths(consumer) {
+  return [...(consumer?.paths || []), ...(consumer?.generated || [])]
+}
+
+/**
  * The consumers whose copy one of `changedFiles` feeds. Pure. A repo never
  * syncs from itself: SahajCloud both produces and consumes, and a source of
  * its own in its own entry would re-sync on the sync's own merge, forever.
@@ -31,7 +43,7 @@ export function affectedConsumers(config, repoName, changedFiles) {
   const fed = (c) => (c.sources || []).some((s) => s.producer === repoName && changed.has(s.path))
   return Object.entries(sync.consumers || {})
     .filter(([name, c]) => (config.repos || []).includes(name) && name !== repoName && fed(c))
-    .map(([name, c]) => ({ repo: `${config.org}/${name}`, name, command: c.command, paths: c.paths, branch: sync.branch, attestContext: sync.attestContext || '' }))
+    .map(([name, c]) => ({ repo: `${config.org}/${name}`, name, command: c.command, commitPaths: commitPaths(c), branch: sync.branch, attestContext: sync.attestContext || '' }))
 }
 
 /**
@@ -111,7 +123,8 @@ export async function featurePrFor({ github, config, owner, repo, prNumber, cons
 
 /**
  * Is this bot PR only a contract re-sync? True on the sync branch when every
- * file it changes is one of the copy's `paths`. Once `fix-ci` adapts consumer
+ * file it changes is one the sync commits — a copy, or a file the command
+ * rebuilt from one. Once `fix-ci` adapts consumer
  * code, a file outside the copy appears and the PR is reviewed like any other.
  * A file list that is empty or absent proves nothing, and `[].every` is true,
  * so an unreadable list is not a sync: the critic runs and nothing is armed.
@@ -121,7 +134,8 @@ export function isContractSyncOnly(config, repoName, pr, files) {
   const consumer = sync?.consumers?.[repoName]
   if (!consumer || !sync.branch || pr?.head?.ref !== sync.branch) return false
   if (!Array.isArray(files) || !files.length) return false
-  return files.every((f) => (consumer.paths || []).includes(f))
+  const written = commitPaths(consumer)
+  return files.every((f) => written.includes(f))
 }
 
 /** Marks the contract check's own approval, so only that one is ever dismissed. */
