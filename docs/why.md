@@ -1640,6 +1640,17 @@ in its own entry would re-sync on the sync PR's own merge, and again on that one
 A copy is the one file its holder may not hand-edit, so `kindOf` reads no copy as a translation
 file. The fast path is for a repo's own keys.
 
+SahajCloud's sync rebuilds its types as well — its globals build `src/payload-types.ts` from the
+schemas it receives, so a copy on its own would land a file those types no longer match. That
+file is a `generated` entry, never a `paths` one. `paths` is what the three contract guards read
+and the one list `kindOf` refuses, while SahajCloud rewrites its types on every translation key it
+adds. One list for both would have silently ended the translation fast path for the only repo that
+has one, on a config edit.
+
+A `generated` entry needs no path check of its own, unlike
+[a moved copy](#a-moved-contract-path-silences-every-guard): `git add` exits 128 on a pathspec
+matching nothing, so a path the repo moved fails the sync job loudly.
+
 ## A verified contract sync is approved by Actions
 
 A contract sync has one correct content, so a person reading it checks nothing a machine cannot,
@@ -2251,7 +2262,7 @@ its prose is unread says so in its own `light`.
 
 ## A moved contract path silences every guard
 
-`contractSync.consumers.<repo>.paths` is the only thing the three contract guards read, and each
+`contractSync.consumers.<repo>.paths` is what all three contract guards read, and each
 goes quiet rather than loud when a consumer moves its copy: `check.sh` finds an absent path in no
 diff, `contracts-sync` reads a clean `git status` on a file its command never writes, and
 `audit-contracts` step 2 reads that same status as current. All three then report success about a

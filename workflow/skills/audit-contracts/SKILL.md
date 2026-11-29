@@ -59,8 +59,8 @@ Act on the verdict word. A path that is absent is drift in the config, not in th
 entry at the file that repo builds from, in a `loop-config.json` PR here, as *Fixing* says. Never
 fail a consumer's CI on it. (why: docs/why.md#a-contract-check-checks-what-a-pr-changes)
 
-Then run the consumer's `command` in its checkout, on `origin/main`. A clean `git status -- <paths>`
-means current. A diff means stale: a consumer behind `main` has types that are quietly wrong, not
+Then run the consumer's `command` in its checkout, on `origin/main`. A clean `git status` over its
+`paths` and its `generated` means current. A diff means stale: a consumer behind `main` has types that are quietly wrong, not
 broken — no build error, just a shape that no longer matches the API.
 
 **Stale → open the sync PR yourself**, on `contractSync.branch`, through `/workflow:finalize-pr`.
