@@ -1638,9 +1638,7 @@ SahajCloud is a consumer like any other, and a repo never syncs from itself: a s
 in its own entry would re-sync on the sync PR's own merge, and again on that one's.
 
 A copy is the one file its holder may not hand-edit, so `kindOf` reads no copy as a translation
-file. The fast path is for a repo's own keys. The sync branch is one per consumer, so two
-producers merging into one consumer at once overlap: the loser's job fails and the next merge, or
-the audit, re-syncs.
+file. The fast path is for a repo's own keys.
 
 ## A verified contract sync is approved by Actions
 
