@@ -2839,7 +2839,9 @@ and a body refresh that dropped the line describing that commit. Its relay marke
 fetched 23 minutes earlier.
 
 So the re-check is a re-grounding as well as a lease check. It costs no extra call — the read
-already carries the body — and only the comparison was missing. The marker's own fields are
+already carries the body — and only the comparison was missing. It carries no `head.sha`, though:
+`issue_read` answers a PR without one, so the branch half is a `git fetch`, which is no API call
+either. The marker's own fields are
 specified once, under [the relay](#the-relay), and the rule does not restate them: `sha` is the
 head the session pushed, never the one it fetched.
 
