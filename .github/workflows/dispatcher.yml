@@ -329,7 +329,10 @@ jobs:
       fail-fast: false
       matrix:
         consumer: ${{ fromJSON(needs.contracts-plan.outputs.consumers) }}
-    # Two producer merges in a row queue, so the second builds on the first's PR.
+    # Two producer merges in a row queue, so the second builds on the first's
+    # PR. The group is this repo's, so two *different* producers feeding one
+    # consumer can still overlap: the loser's job fails, and the next merge or
+    # the audit re-syncs. (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
     concurrency:
       group: contract-sync-${{ matrix.consumer.name }}
       cancel-in-progress: false
@@ -337,7 +340,10 @@ jobs:
       REPO: ${{ matrix.consumer.repo }}
       BRANCH: ${{ matrix.consumer.branch }}
       SYNC_COMMAND: ${{ matrix.consumer.command }}
-      SYNC_PATHS: ${{ join(matrix.consumer.paths, ' ') }}
+      # The copies, plus whatever the command rebuilds from them: SahajCloud's
+      # generated types follow the schemas it receives, or the sync commits a
+      # copy whose types no longer match it.
+      SYNC_PATHS: ${{ join(matrix.consumer.commitPaths, ' ') }}
       SOURCE_PR: ${{ matrix.consumer.sourcePr }}
       FEATURE_PR: ${{ matrix.consumer.featurePr }}
       FEATURE_BRANCH: ${{ matrix.consumer.featureBranch }}
@@ -438,14 +444,14 @@ jobs:
           git push -q --force origin "HEAD:$BRANCH"
           body=$(printf '%s\n' \
             '## Summary' '' \
-            "- Re-syncs this repo's copy of a SahajCloud contract, after $SOURCE_PR merged." \
+            "- Re-syncs this repo's copy of a contract, after $SOURCE_PR merged." \
             "- Produced by \`$SYNC_COMMAND\` on \`main\`, with no hand edits." '' \
             '## Test results' '' \
             '- CI runs on this PR. If the new shape breaks this repo, `fix-ci` adapts the code here, and the adversarial review then reads it.' '' \
             '## Notes for reviewer' '' \
             'Opened by the dispatcher contract sync (`contractSync` in sydevs/claude-workflow `loop-config.json`), not from a ticket. A later producer merge adds its commit here while this PR is open.')
           gh pr create --repo "$REPO" --base main --head "$BRANCH" --draft \
-            --title "chore(contracts): re-sync copied contracts from SahajCloud" --body "$body"
+            --title "chore(contracts): re-sync copied contracts" --body "$body"
           # After the PR, so a refused status still fails the job but leaves a
           # PR for a person, not a bare branch. contracts-verify fires on the
           # status event too, so the order costs no approval.

@@ -10,6 +10,10 @@
  * renames a key the consumers read, or adds `maxLength` to a leaf that
  * production data already breaks. Anything it cannot read, or cannot prove
  * an addition, is not translation-only, and gets the full treatment.
+ *
+ * A `contractSync` copy of another repo's file is written by the sync alone,
+ * so it is never one of these files, whatever a glob says.
+ * (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
  */
 
 import { matchesGlob } from 'node:path'
@@ -20,13 +24,15 @@ export const TRANSLATION_APPROVAL_MARKER = '<!-- sydevs-translation-check -->'
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 
-/** The repo's rules, or null when it declares none. */
+/** The repo's rules, with the copies it may not hand-edit, or null when it declares none. */
 export function translationRules(config, repoName) {
-  return config.translationOnly?.repos?.[repoName] || null
+  const rules = config.translationOnly?.repos?.[repoName]
+  return rules ? { ...rules, copies: config.contractSync?.consumers?.[repoName]?.paths || [] } : null
 }
 
-/** Which kind of translation file a path is, or null. */
+/** Which kind of translation file a path is, or null. A copy is no kind. */
 export function kindOf(rules, path) {
+  if ((rules?.copies || []).includes(path)) return null
   for (const kind of ['schemas', 'seeds', 'generated']) {
     if ((rules?.[kind] || []).some((g) => matchesGlob(path, g))) return kind
   }

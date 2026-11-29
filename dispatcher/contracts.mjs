@@ -3,9 +3,12 @@
  *
  * `contractSync` in loop-config.json names every copy a consumer commits of
  * a producer's file: SahajCloud's generated types in WeMeditateWeb and
- * SahajAtlasWeb, the atlas URL contract in the WordPress plugin. A merged
- * producer PR that touches one of a consumer's sources leaves that copy
- * stale on the consumer's `main`. The `contracts-sync` job in dispatcher.yml
+ * SahajAtlasWeb, the atlas URL contract in the WordPress plugin, each site's
+ * translation schema back in SahajCloud. Every `sources` entry names the repo
+ * it comes from, so a copy flows either way.
+ * (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
+ * A merged producer PR that touches one of a consumer's sources leaves that
+ * copy stale on the consumer's `main`. The `contracts-sync` job in dispatcher.yml
  * then runs the consumer's own sync command and opens one bot PR, which the
  * loop carries like any other. No ticket: a sync is the fix, not a proposal.
  * (why: docs/why.md#a-contract-sync-is-a-pr-not-a-ticket) When a goal built a
@@ -16,14 +19,31 @@
 import { dispatcherLogins, isLogin } from './predicates.mjs'
 import { installRetry } from './retry.mjs'
 
-/** The consumers whose copy one of `changedFiles` feeds. Pure. */
+/**
+ * Every path the sync commits: the copies, then the consumer's own files its
+ * command rebuilds from them — SahajCloud's generated types, which its globals
+ * build from the schemas it receives. Pure. The two stay separate lists because
+ * `paths` is what the contract guards read and what `kindOf` may not read as a
+ * translation file, and a repo writes its own generated file without any sync.
+ * (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
+ */
+export function commitPaths(consumer) {
+  return [...(consumer?.paths || []), ...(consumer?.generated || [])]
+}
+
+/**
+ * The consumers whose copy one of `changedFiles` feeds. Pure. A repo never
+ * syncs from itself: SahajCloud both produces and consumes, and a source of
+ * its own in its own entry would re-sync on the sync's own merge, forever.
+ */
 export function affectedConsumers(config, repoName, changedFiles) {
   const sync = config.contractSync
-  if (!sync?.branch || repoName !== sync.producer) return []
+  if (!sync?.branch) return []
   const changed = new Set(changedFiles)
+  const fed = (c) => (c.sources || []).some((s) => s.producer === repoName && changed.has(s.path))
   return Object.entries(sync.consumers || {})
-    .filter(([name, c]) => (config.repos || []).includes(name) && (c.sources || []).some((p) => changed.has(p)))
-    .map(([name, c]) => ({ repo: `${config.org}/${name}`, name, command: c.command, paths: c.paths, branch: sync.branch, attestContext: sync.attestContext || '' }))
+    .filter(([name, c]) => (config.repos || []).includes(name) && name !== repoName && fed(c))
+    .map(([name, c]) => ({ repo: `${config.org}/${name}`, name, command: c.command, commitPaths: commitPaths(c), branch: sync.branch, attestContext: sync.attestContext || '' }))
 }
 
 /**
@@ -46,7 +66,8 @@ export async function planContractSync({ github, context, core, config }) {
   const pr = context.payload.pull_request
   const { owner, repo } = context.repo
   if (!pr?.merged) return []
-  if (repo !== config.contractSync?.producer) {
+  const sources = Object.values(config.contractSync?.consumers || {}).flatMap((c) => c.sources || [])
+  if (!sources.some((s) => s.producer === repo)) {
     core.info(`${repo} produces no synced contract`)
     return []
   }
@@ -106,6 +127,11 @@ export async function featurePrFor({ github, config, owner, repo, prNumber, cons
  * code, a file outside the copy appears and the PR is reviewed like any other.
  * A file list that is empty or absent proves nothing, and `[].every` is true,
  * so an unreadable list is not a sync: the critic runs and nothing is armed.
+ *
+ * `paths`, never `commitPaths`: this is the no-review lane, and a `generated`
+ * file is code built from the copy by the consumer's own script. A re-sync that
+ * rebuilt one gets the critic and a human approval; a copy-only one still needs
+ * neither. (why: docs/why.md#a-rebuilt-file-is-not-an-unattended-merge)
  */
 export function isContractSyncOnly(config, repoName, pr, files) {
   const sync = config.contractSync

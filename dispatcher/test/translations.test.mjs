@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, schemaAdds, seedAdds, translationFacts, translationVerdict } from '../translations.mjs'
+import { readFileSync } from 'node:fs'
+import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, schemaAdds, seedAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
 import { checkFacts } from '../approvals.mjs'
 import { evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
@@ -28,6 +29,36 @@ const config = {
     },
   },
 }
+
+// Fixture pre-mortem: the config above stands in for the shape of the rules,
+// so the real loop-config.json is read on its own for the one fact only it
+// carries — which of a repo's files the contract sync writes.
+const real = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
+
+test('a file the contract sync writes is never translation-only', () => {
+  let checked = 0
+  for (const repo of Object.keys(real.translationOnly.repos)) {
+    const rules = translationRules(real, repo)
+    for (const copy of real.contractSync?.consumers?.[repo]?.paths || []) {
+      checked += 1
+      assert.equal(kindOf(rules, copy), null, `${repo} reads the synced copy ${copy} as a translation file`)
+    }
+  }
+  assert.ok(checked, 'no synced copy was checked — is SahajCloud still a contract consumer?')
+  // The glob still covers the schemas SahajCloud writes itself.
+  assert.equal(kindOf(translationRules(real, 'SahajCloud'), 'src/globals/WeMeditateAppTranslations/translationsSchema.json'), 'schemas')
+})
+
+test('a file the sync regenerates is still the repo own translation file', () => {
+  const rules = translationRules(real, 'SahajCloud')
+  const generated = real.contractSync?.consumers?.SahajCloud?.generated || []
+  assert.ok(generated.length, 'SahajCloud names no regenerated file — does its sync command still rebuild the types?')
+  for (const path of generated) {
+    // Moving it into `paths` would read it as a copy, and every translation-key
+    // PR in SahajCloud would leave the fast path with it.
+    assert.equal(kindOf(rules, path), 'generated', `SahajCloud reads ${path}, which it generates itself, as no translation file`)
+  }
+})
 
 const SCHEMA = 'src/globals/SahajAtlasTranslations/translationsSchema.json'
 const SEED = 'seeds/sy-atlas-translations/data.de.json'

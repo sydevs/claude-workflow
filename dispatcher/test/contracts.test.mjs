@@ -1,7 +1,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { CHECK_APPROVAL_MARKER, affectedConsumers, changedPaths, contractSyncAttestedAt, contractVerifyGate, isContractSyncOnly, planContractSync, pickFeaturePr, verifyContractSync } from '../contracts.mjs'
 import { evaluatePr } from '../decide.mjs'
+
+const from = (producer, path) => ({ producer, path })
 
 const config = {
   org: 'sydevs',
@@ -14,21 +17,82 @@ const config = {
   review: { bodyHeader: '## 🧐 Adversarial review', skipWhen: { maxFiles: 2, maxLines: 40 } },
   dispatch: { commandPrefix: '@sydevs-bot' },
   contractSync: {
-    producer: 'SahajCloud',
     branch: 'claude/chore-sync-contracts',
     attestContext: 'sydevs / contract-sync',
     consumers: {
-      WeMeditateWeb: { sources: ['src/payload-types.ts'], command: 'pnpm run types:cms', paths: ['server/payload-types.ts'] },
-      SahajAtlasWeb: { sources: ['src/payload-types.ts', 'src/collections/Events/endpoints/responseTypes.ts'], command: 'pnpm run types:cms', paths: ['src/types/payload/payload-types.ts', 'src/types/payload/response-types.ts'] },
-      SahajAtlasWordpress: { sources: ['src/lib/atlas/atlas-url-contract.json'], command: 'curl …', paths: ['tests/atlas-url-contract.json'] },
+      WeMeditateWeb: { sources: [from('SahajCloud', 'src/payload-types.ts')], command: 'pnpm run types:cms', paths: ['server/payload-types.ts'] },
+      SahajAtlasWeb: { sources: [from('SahajCloud', 'src/payload-types.ts'), from('SahajCloud', 'src/collections/Events/endpoints/responseTypes.ts')], command: 'pnpm run types:cms', paths: ['src/types/payload/payload-types.ts', 'src/types/payload/response-types.ts'] },
+      SahajAtlasWordpress: { sources: [from('SahajCloud', 'src/lib/atlas/atlas-url-contract.json')], command: 'curl …', paths: ['tests/atlas-url-contract.json'] },
+      SahajCloud: {
+        sources: [from('SahajAtlasWeb', 'src/config/translations/schema.json'), from('WeMeditateWeb', 'lib/i18n/schema.json')],
+        command: 'pnpm run sync:translation-schemas',
+        paths: ['src/globals/SahajAtlasTranslations/widget.schema.json', 'src/globals/WeMeditateWebTranslations/translationsSchema.json'],
+        generated: ['src/payload-types.ts'],
+      },
     },
   },
 }
 
+// Fixture pre-mortem: the config above stands in for the shape of the rules,
+// so the one the dispatcher really reads on `main` is asserted on its own,
+// below. Both are loop-config.json's `contractSync`, checked 2026-11-29.
+const real = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
+
+/** A raw file a sync command fetches: org, producer, path. */
+const RAW = /https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/(?:refs\/heads\/)?main\/(\S+)/g
+
 test('a producer merge touching the types re-syncs both type consumers, and only them', () => {
   const out = affectedConsumers(config, 'SahajCloud', ['src/payload-types.ts', 'src/collections/Events/index.ts'])
   assert.deepEqual(out.map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
-  assert.deepEqual(out[0], { repo: 'sydevs/WeMeditateWeb', name: 'WeMeditateWeb', command: 'pnpm run types:cms', paths: ['server/payload-types.ts'], branch: 'claude/chore-sync-contracts', attestContext: 'sydevs / contract-sync' })
+  assert.deepEqual(out[0], { repo: 'sydevs/WeMeditateWeb', name: 'WeMeditateWeb', command: 'pnpm run types:cms', commitPaths: ['server/payload-types.ts'], branch: 'claude/chore-sync-contracts', attestContext: 'sydevs / contract-sync' })
+})
+
+test('a site merge touching the schema it owns re-syncs SahajCloud, and only it', () => {
+  const out = affectedConsumers(config, 'SahajAtlasWeb', ['src/config/translations/schema.json', 'src/app/page.tsx'])
+  assert.deepEqual(out.map((c) => c.name), ['SahajCloud'])
+  assert.equal(out[0].command, 'pnpm run sync:translation-schemas')
+  // The sync commits what the command rebuilds, or it lands a copy whose
+  // generated types no longer match it.
+  assert.deepEqual(out[0].commitPaths, ['src/globals/SahajAtlasTranslations/widget.schema.json', 'src/globals/WeMeditateWebTranslations/translationsSchema.json', 'src/payload-types.ts'])
+  assert.deepEqual(affectedConsumers(config, 'WeMeditateWeb', ['lib/i18n/schema.json']).map((c) => c.name), ['SahajCloud'])
+  // A site's own copy of the types is not a source: only the file it produces is.
+  assert.deepEqual(affectedConsumers(config, 'SahajAtlasWeb', ['src/types/payload/payload-types.ts']), [])
+})
+
+test('a repo no source names produces nothing, and nothing ever syncs from itself', () => {
+  assert.deepEqual(affectedConsumers(config, 'claude-workflow', ['loop-config.json']), [])
+  // A source of its own in its own entry would re-sync on the sync's own merge.
+  const consumers = config.contractSync.consumers
+  const selfFed = { ...config, contractSync: { ...config.contractSync, consumers: { ...consumers, SahajCloud: { ...consumers.SahajCloud, sources: [from('SahajCloud', 'src/payload-types.ts')] } } } }
+  assert.deepEqual(affectedConsumers(selfFed, 'SahajCloud', ['src/payload-types.ts']).map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
+})
+
+test('the real config carries both directions, and every producer is one of the repos', () => {
+  assert.deepEqual(affectedConsumers(real, 'SahajCloud', ['src/payload-types.ts']).map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
+  assert.deepEqual(affectedConsumers(real, 'SahajAtlasWeb', ['src/config/translations/schema.json']).map((c) => c.name), ['SahajCloud'])
+  assert.deepEqual(affectedConsumers(real, 'WeMeditateWeb', ['lib/i18n/schema.json']).map((c) => c.name), ['SahajCloud'])
+  for (const [name, c] of Object.entries(real.contractSync.consumers)) {
+    for (const s of c.sources) {
+      // A source with no producer, or a misspelled one, would fire no sync and
+      // say nothing. The shape is the only thing that reports it.
+      assert.ok(s.path, `${name} has a source with no path`)
+      assert.ok(real.repos.includes(s.producer), `${name}'s source ${s.path} names no known producer`)
+      assert.notEqual(s.producer, name, `${name} is configured to sync from itself`)
+    }
+    // A path in both lists would be excluded from the repo's translation fast
+    // path and regenerated by its own command: the two readings disagree, and
+    // only the shape reports it. (why: docs/why.md#a-contract-flows-from-whichever-repo-owns-the-file)
+    for (const g of c.generated || []) {
+      assert.ok(!(c.paths || []).includes(g), `${name} names ${g} as both a copy and a regenerated file`)
+    }
+    // A command re-states what `sources` declares, so the two must agree:
+    // every raw file it fetches by URL is one of them. A source fetched by the
+    // consumer's own script (`types:cms`) spells no URL and is not checked.
+    for (const [, org, producer, path] of c.command.matchAll(RAW)) {
+      assert.equal(org, real.org)
+      assert.ok(c.sources.some((s) => s.producer === producer && s.path === path), `${name}'s command fetches ${producer}/${path}, which is not one of its sources`)
+    }
+  }
 })
 
 test('a source only one consumer copies re-syncs only that consumer', () => {
@@ -58,6 +122,19 @@ test('the plan reads the merged PR files, a rename included, and names the sourc
   const out = await planContractSync({ github: github([{ filename: 'src/types.ts', previous_filename: 'src/payload-types.ts' }]), context: ctx(), core, config })
   assert.deepEqual(out.map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
   assert.equal(out[0].sourcePr, 'https://github.com/sydevs/SahajCloud/pull/850')
+})
+
+test('the plan reads a site merge too, and names the site as the producer', async () => {
+  const context = { repo: { owner: 'sydevs', repo: 'WeMeditateWeb' }, payload: { repository: { default_branch: 'main' }, pull_request: { number: 412, merged: true, base: { ref: 'main' } } } }
+  const out = await planContractSync({ github: github([{ filename: 'lib/i18n/schema.json' }]), context, core, config })
+  assert.deepEqual(out.map((c) => c.name), ['SahajCloud'])
+  assert.equal(out[0].sourcePr, 'https://github.com/sydevs/WeMeditateWeb/pull/412')
+})
+
+test('a merge in a repo nothing is produced from plans no sync', async () => {
+  const context = { repo: { owner: 'sydevs', repo: 'SahajAtlasWordpress' }, payload: { repository: { default_branch: 'main' }, pull_request: { number: 9, merged: true, base: { ref: 'main' } } } }
+  const files = () => assert.fail('a non-producer must not cost a file listing')
+  assert.deepEqual(await planContractSync({ github: { rest: { pulls: { listFiles: 'listFiles' } }, paginate: files }, context, core, config }), [])
 })
 
 test('with no readable goal sibling, the plan keeps the standalone sync PR', async () => {
@@ -103,6 +180,12 @@ test('a PR is a sync only on the sync branch and within the copy', () => {
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, [copy[0], 'src/App.tsx']), false)
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', { ...pr, head: { ref: 'claude/feat-1-x' } }, copy), false)
   assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, copy), false)
+  // A copy-only re-sync still needs no review.
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/globals/WeMeditateWebTranslations/translationsSchema.json']), true)
+  // A file the command rebuilt from a copy is code, and this is the lane that
+  // merges with nobody reading it. (why: docs/why.md#a-rebuilt-file-is-not-an-unattended-merge)
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/globals/WeMeditateWebTranslations/translationsSchema.json', 'src/payload-types.ts']), false, 'a rebuilt file is reviewed')
+  assert.equal(isContractSyncOnly(config, 'SahajCloud', pr, ['src/payload-types.ts']), false, 'a rebuilt file is reviewed on its own too')
   // An empty list satisfies `every`. It must not arm auto-merge on a list we never read.
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, []), false, 'an empty file list is not a sync')
   assert.equal(isContractSyncOnly(config, 'SahajAtlasWeb', pr, undefined), false, 'an absent file list is not a sync')
@@ -167,7 +250,12 @@ test('the contract check vouches only for a ready, same-repo bot PR into main th
   assert.equal(ok(verifyPr({ base: { ...verifyPr().base, ref: 'release' } })), false, 'retargeted off main')
   assert.equal(ok(verifyPr(), [...files, 'server/atlas-client.ts']), false, 'a file beside the copy')
   assert.equal(ok(verifyPr(), []), false, 'an unread file list')
-  assert.equal(ok(verifyPr(), files, 'SahajCloud'), false, 'the producer')
+  assert.equal(ok(verifyPr(), files, 'SahajCloud'), false, "another consumer's copy")
+  // SahajCloud consumes too, so its own sync of its own copies vouches.
+  const cloud = { full_name: 'sydevs/SahajCloud' }
+  const cloudPr = verifyPr({ head: { ...verifyPr().head, repo: cloud }, base: { ref: 'main', repo: { ...cloud, default_branch: 'main' } } })
+  assert.equal(ok(cloudPr, ['src/globals/SahajAtlasTranslations/widget.schema.json'], 'SahajCloud'), true)
+  assert.equal(ok(cloudPr, ['src/globals/SahajAtlasTranslations/translationsSchema.json'], 'SahajCloud'), false, 'a schema of its own is not a copy')
 })
 
 const ATTEST = (login = 'sydevs-bot', over = {}) => ({ context: 'sydevs / contract-sync', state: 'success', creator: { login }, created_at: '2026-11-20T10:00:00Z', ...over })

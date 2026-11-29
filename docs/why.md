@@ -1622,6 +1622,35 @@ that needs a decision. The same holds for audit-contracts findings where the sou
 right (a misdescribing doc, a missing changelog entry, a dead command); a ticket is kept for when
 the code may be the wrong side.
 
+## A contract flows from whichever repo owns the file
+
+`contractSync` named one `producer`, SahajCloud, and `affectedConsumers` returned `[]` for every
+other repo, so a copy could only flow outward. That matched where these files were written, not
+where they are decided. sydevs/SahajAtlasWeb#558 — "Each site owns the list of words it needs
+translated" — moves each site's translation schema into the site, because the code that reads a
+key is the one place that knows whether the key is still used. SahajCloud then has to receive a
+copy, and until this change the only way in was a hand-written PR per schema change.
+
+The pipe needed nothing new: the sync job already runs a consumer's own command on its `main` and
+opens one bot PR. Only the direction was fixed. Every `sources` entry now names the repo it comes
+from and the one `producer` key is gone, so no later reader can find a key spelling "the producer".
+SahajCloud is a consumer like any other, and a repo never syncs from itself: a source of its own
+in its own entry would re-sync on the sync PR's own merge, and again on that one's.
+
+A copy is the one file its holder may not hand-edit, so `kindOf` reads no copy as a translation
+file. The fast path is for a repo's own keys.
+
+SahajCloud's sync rebuilds its types as well — its globals build `src/payload-types.ts` from the
+schemas it receives, so a copy on its own would land a file those types no longer match. That
+file is a `generated` entry, never a `paths` one. `paths` is what the three contract guards read
+and the one list `kindOf` refuses, while SahajCloud rewrites its types on every translation key it
+adds. One list for both would have silently ended the translation fast path for the only repo that
+has one, on a config edit.
+
+A `generated` entry needs no path check of its own, unlike
+[a moved copy](#a-moved-contract-path-silences-every-guard): `git add` exits 128 on a pathspec
+matching nothing, so a path the repo moved fails the sync job loudly.
+
 ## A verified contract sync is approved by Actions
 
 A contract sync has one correct content, so a person reading it checks nothing a machine cannot,
@@ -1654,6 +1683,23 @@ event, so the sweeper is what notices the last two. Every caller grants `pull-re
 its dispatch job: a reusable job asking for more than its caller grants fails the whole run. The
 rulesets are unchanged: a bypass actor could not be scoped to these paths, and would skip the
 queue for every bot PR.
+
+## A rebuilt file is not an unattended merge
+
+SahajCloud's sync commits the types its own script rebuilds from the schemas it receives, so a
+sync PR now carries code and not only a copy. On the lane above that would have merged TypeScript
+derived from another repo's JSON with nobody reading a line of it: `contractVerifyGate` checks the
+branch, the author, the attesting login and the path list, never content, and a `contractSyncOnly`
+PR also skips the critic and arms auto-merge.
+
+This repo already treats that same file as the one place a translation key reaches code.
+`generatedAddsOnly` and `escapesComment` in `translations.mjs` exist because a schema
+`description` becomes a doc comment in `src/payload-types.ts`, and a description carrying `*/`
+closes that comment and lands a statement at module scope. The sync route carries none of that
+guard, so `isContractSyncOnly` reads `paths` alone: a re-sync that rebuilt a `generated` file gets
+the critic and a human approval, a copy-only one still needs neither. It costs one approval per
+site schema change, which is what `contractSyncPlan` already asks for whenever the check cannot
+vouch.
 
 ## A translation key is approved by Actions
 
@@ -2233,7 +2279,7 @@ its prose is unread says so in its own `light`.
 
 ## A moved contract path silences every guard
 
-`contractSync.consumers.<repo>.paths` is the only thing the three contract guards read, and each
+`contractSync.consumers.<repo>.paths` is what all three contract guards read, and each
 goes quiet rather than loud when a consumer moves its copy: `check.sh` finds an absent path in no
 diff, `contracts-sync` reads a clean `git status` on a file its command never writes, and
 `audit-contracts` step 2 reads that same status as current. All three then report success about a

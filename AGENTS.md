@@ -74,7 +74,7 @@ repo's own CI, and their rulesets require its `Dependency Review / review` check
 it blocks every merge in four repos at once.
 (why: docs/why.md#dependency-review-checks-what-a-pr-adds) `actions/contract-check/` is a step in
 each contract consumer's required CI job, reading `contractSync` from `loop-config.json` on `main`,
-so a broken edit to either blocks every merge in those three.
+so a broken edit to either blocks every merge in the consumers that call it.
 (why: docs/why.md#a-contract-check-checks-what-a-pr-changes) `actions/change-scope/` is the first step of each
 product repo's CI, and decides whether a PR gets the full lane, so a broken edit to it either
 blocks every merge or lets an untested one through.

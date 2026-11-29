@@ -309,15 +309,17 @@
     "version": "10.6.1"
   },
   "contractSync": {
-    "$comment": "Producer files consumers commit copies of; paths and command also drive contract-check in three repos' required CI.",
-    "producer": "SahajCloud",
+    "$comment": "Producer files consumers commit copies of; every source names the repo it comes from, and generated names what the command rebuilds from a copy. paths and command also drive contract-check in each consumer's required CI.",
     "branch": "claude/chore-sync-contracts",
     "attestContext": "sydevs / contract-sync",
     "approveWithinMinutes": 30,
     "consumers": {
       "WeMeditateWeb": {
         "sources": [
-          "src/payload-types.ts"
+          {
+            "producer": "SahajCloud",
+            "path": "src/payload-types.ts"
+          }
         ],
         "command": "pnpm run types:cms",
         "paths": [
@@ -326,9 +328,18 @@
       },
       "SahajAtlasWeb": {
         "sources": [
-          "src/payload-types.ts",
-          "src/collections/Events/endpoints/responseTypes.ts",
-          "src/lib/atlas/atlas-url-contract.json"
+          {
+            "producer": "SahajCloud",
+            "path": "src/payload-types.ts"
+          },
+          {
+            "producer": "SahajCloud",
+            "path": "src/collections/Events/endpoints/responseTypes.ts"
+          },
+          {
+            "producer": "SahajCloud",
+            "path": "src/lib/atlas/atlas-url-contract.json"
+          }
         ],
         "command": "pnpm run types:cms && curl -fsSL --retry 3 -o src/lib/shape/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json",
         "paths": [
@@ -339,11 +350,34 @@
       },
       "SahajAtlasWordpress": {
         "sources": [
-          "src/lib/atlas/atlas-url-contract.json"
+          {
+            "producer": "SahajCloud",
+            "path": "src/lib/atlas/atlas-url-contract.json"
+          }
         ],
         "command": "curl -fsSL --retry 3 -o tests/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json",
         "paths": [
           "tests/atlas-url-contract.json"
+        ]
+      },
+      "SahajCloud": {
+        "sources": [
+          {
+            "producer": "SahajAtlasWeb",
+            "path": "src/config/translations/schema.json"
+          },
+          {
+            "producer": "WeMeditateWeb",
+            "path": "lib/i18n/schema.json"
+          }
+        ],
+        "command": "pnpm run sync:translation-schemas",
+        "paths": [
+          "src/globals/SahajAtlasTranslations/widget.schema.json",
+          "src/globals/WeMeditateWebTranslations/translationsSchema.json"
+        ],
+        "generated": [
+          "src/payload-types.ts"
         ]
       }
     }
