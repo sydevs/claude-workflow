@@ -2825,6 +2825,22 @@ review requested on push, re-asked for a review nothing had changed. A base merg
 `address-review`, `fix-ci` and continued `implement`, and is pushed only with the work or when it
 resolved a conflict.
 
+## A grounding read goes stale inside one lease
+
+Thirteen sessions over four days found the item they held had changed under them. The authors are
+awake while the loop works: on sydevs/SahajCloud#1271 a push arrived after nine commits, on
+sydevs/SahajCloud#1262 a ticket gained a fourth key after three were built, on
+sydevs/WeMeditateWeb#328 the record's `head.sha` was superseded two minutes before `firedAt`.
+
+The ones that noticed were saved by the lock re-check, which returns the whole item and so returns
+a fresh body for free. The one that did not, sydevs/SahajAtlasWeb#482, shipped two wrong writes: a
+question thread claiming behaviour the author's own commit had already changed, holding the merge,
+and a body refresh that dropped the line describing that commit. Its relay marker named a head
+fetched 23 minutes earlier.
+
+So the re-check is a re-grounding as well as a lease check. It costs no extra call — the read
+already carries the body — and only the comparison was missing.
+
 # Retired
 
 Each entry is a failure someone paid for, under a mechanism that no longer exists. It stays so the

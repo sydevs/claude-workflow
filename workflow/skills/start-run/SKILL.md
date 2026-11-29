@@ -55,6 +55,10 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   passed. `get_labels` refuses a PR number. Past it, the label may
   be the next attempt's. Either fails → stop. Write nothing more. Journal a stop.
   (why: docs/why.md#a-session-past-its-deadline-owns-nothing)
+- **That read re-grounds the run too.** Where the body or the branch head has moved since
+  preflight, `git fetch` and rebuild on the new head before you write. A relay marker names the
+  head you fetched, never the record's.
+  (why: docs/why.md#a-grounding-read-goes-stale-inside-one-lease)
 - **Woken later?** Re-read the lock. You removed it. Stop. Never call `subscribe_pr_activity`.
   (why: docs/why.md#never-subscribe-to-pr-activity)
 - **Push and end.** Never wait for CI. Never mark a PR ready. Never merge.
