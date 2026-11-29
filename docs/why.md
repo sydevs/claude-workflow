@@ -1622,6 +1622,26 @@ that needs a decision. The same holds for audit-contracts findings where the sou
 right (a misdescribing doc, a missing changelog entry, a dead command); a ticket is kept for when
 the code may be the wrong side.
 
+## A contract flows from whichever repo owns the file
+
+`contractSync` named one `producer`, SahajCloud, and `affectedConsumers` returned `[]` for every
+other repo, so a copy could only flow outward. That matched where these files were written, not
+where they are decided. sydevs/SahajAtlasWeb#558 — "Each site owns the list of words it needs
+translated" — moves each site's translation schema into the site, because the code that reads a
+key is the one place that knows whether the key is still used. SahajCloud then has to receive a
+copy, and until this change the only way in was a hand-written PR per schema change.
+
+The pipe needed nothing new: the sync job already runs a consumer's own command on its `main` and
+opens one bot PR. Only the direction was fixed. Every `sources` entry now names the repo it comes
+from and the one `producer` key is gone, so no later reader can find a key spelling "the producer".
+SahajCloud is a consumer like any other, and a repo never syncs from itself: a source of its own
+in its own entry would re-sync on the sync PR's own merge, and again on that one's.
+
+A copy is the one file its holder may not hand-edit, so `kindOf` reads no copy as a translation
+file. The fast path is for a repo's own keys. The sync branch is one per consumer, so two
+producers merging into one consumer at once overlap: the loser's job fails and the next merge, or
+the audit, re-syncs.
+
 ## A verified contract sync is approved by Actions
 
 A contract sync has one correct content, so a person reading it checks nothing a machine cannot,
