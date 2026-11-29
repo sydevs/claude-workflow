@@ -2839,7 +2839,9 @@ and a body refresh that dropped the line describing that commit. Its relay marke
 fetched 23 minutes earlier.
 
 So the re-check is a re-grounding as well as a lease check. It costs no extra call — the read
-already carries the body — and only the comparison was missing.
+already carries the body — and only the comparison was missing. The marker's own fields are
+specified once, under [the relay](#the-relay), and the rule does not restate them: `sha` is the
+head the session pushed, never the one it fetched.
 
 ## Read the clock, never estimate it
 
@@ -2850,7 +2852,14 @@ plus four unread ones went with the lock. The reviewer then raised eight comment
 of them the critic's. On sydevs/SahajAtlasWeb#467 a ticket was nearly cut for a deadline 35 minutes
 away; on sydevs/SahajAtlasWeb#538 a finished review was nearly abandoned.
 
-A lease is wall-clock, and a session has no sense of how long its own tool calls took.
+A lease is wall-clock, and a session has no sense of how long its own tool calls took. Which clock
+to read is settled above, under
+[a blocked run cannot see that it is blocked](#a-blocked-run-cannot-see-that-it-is-blocked): a wake
+event's `current-time` where there is one, the local clock otherwise. This section is only about
+reading one at all.
+
+The failure that paid for it was a belief about a **subagent**, not about the lease, so the rule is
+about any judgement of elapsed time rather than the deadline alone.
 
 ## A repo that publishes no preview has no off-host
 
