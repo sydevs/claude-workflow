@@ -88,31 +88,24 @@ export function fixtureHost(fixture, pr) {
 export const VERDICTS = ['ON_HOST', 'OFF_HOST', 'NO_PREVIEW']
 
 /**
- * Whether the repo declares a preview at all.
+ * The verdict for one link: the word `review-pr` keys on.
  *
- * ⚠ **Read from the input, never from the plan.** Both hosts come back null for
- * a repo that names no pattern *and* for one whose pattern cannot be used — a
- * `http:` scheme, a non-digit PR. Only the first is `NO_PREVIEW`. A pattern that
- * exists and fails stays `OFF_HOST`, or a broken config would silently pass
- * every link it cannot check.
+ * Exported, so the precedence is what a test reads rather than what a reader of
+ * the CLI block infers — `workflow/lib/*.test.mjs` is this repo's only gate.
+ *
+ * ⚠ **The first line reads the input, never the plan.** Both hosts come back
+ * null for a repo that names no pattern *and* for one whose pattern cannot be
+ * used — a `http:` scheme, a non-digit PR. Only the first is `NO_PREVIEW`. A
+ * pattern that exists and fails stays `OFF_HOST`, or a broken config would
+ * silently pass every link it cannot check.
  *
  * It reads `fixture.link`, not `fixture.path`: a repo may commit fixture records
  * and still publish no host to open them on, which is the data rule's question
  * rather than this one.
  * (why: docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
  */
-export function declaresPreview(input) {
-  return Boolean(text(input?.previewUrl?.pattern) || text(input?.fixture?.link))
-}
-
-/**
- * The verdict for one link: the word `review-pr` keys on.
- *
- * Exported, so the precedence is what a test reads rather than what a reader of
- * the CLI block infers — `workflow/lib/*.test.mjs` is this repo's only gate.
- */
 export function hostVerdict(input, target) {
-  if (!declaresPreview(input)) return 'NO_PREVIEW'
+  if (!text(input?.previewUrl?.pattern) && !text(input?.fixture?.link)) return 'NO_PREVIEW'
   const plan = previewPlan(input)
   return onHost(plan.host, target) || onHost(plan.fixtureHost, target) ? 'ON_HOST' : 'OFF_HOST'
 }

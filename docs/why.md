@@ -2873,7 +2873,7 @@ Each declined to post the manufactured finding and spent its lease deriving why,
 fix it: `.claude/workflow.json` is a protected path.
 
 The verdict is a third word rather than a skip in prose, because the computation is the script's.
-`declaresPreview` carries why it reads the input and not the plan.
+`hostVerdict`'s first line carries why it reads the input and not the plan.
 
 ⚠ **`NO_PREVIEW` says the config names no host, not that the repo ships no preview.** SahajAtlasWeb
 and WeMeditateWeb both publish a Cloudflare preview per branch, and neither can spell a

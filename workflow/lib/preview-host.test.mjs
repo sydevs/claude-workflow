@@ -2,7 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import {
-  declaresPreview,
   fixtureHost,
   hostVerdict,
   onHost,
@@ -129,18 +128,6 @@ test('a link off the plan\'s host is off-host, however it is spelled', () => {
   assert.equal(onHost(null, `${host}/x`), false)
 })
 
-test('a repo declares a preview by naming one, not by naming a usable one', () => {
-  // ⚠ Declared is not usable. See `declaresPreview`.
-  assert.equal(declaresPreview({ previewUrl: null, fixture: null }), false)
-  assert.equal(declaresPreview({}), false)
-  // `fixture.path` without a `link` publishes no host to open a record on.
-  assert.equal(declaresPreview({ previewUrl: {}, fixture: { path: 'src/fixture/' } }), false)
-
-  assert.equal(declaresPreview({ previewUrl: GATED }), true)
-  assert.equal(declaresPreview({ fixture: FIXTURE }), true)
-  assert.equal(declaresPreview({ previewUrl: { pattern: 'http://x.invalid/{pr}' } }), true)
-})
-
 test('the verdict takes NO_PREVIEW ahead of the host comparison, and only there', () => {
   const declared = { previewUrl: GATED, fixture: FIXTURE, pr: 7 }
   const own = 'https://pr-7.preview.invalid/admin'
@@ -151,6 +138,12 @@ test('the verdict takes NO_PREVIEW ahead of the host comparison, and only there'
   // Declaring nothing is the only route to the third word.
   assert.equal(hostVerdict({ previewUrl: null, fixture: null, pr: 7 }, own), 'NO_PREVIEW')
   assert.equal(hostVerdict({ pr: 7 }, own), 'NO_PREVIEW')
+  // `fixture.path` without a `link` publishes no host to open a record on.
+  assert.equal(hostVerdict({ previewUrl: {}, fixture: { path: 'src/fixture/' } }, own), 'NO_PREVIEW')
+
+  // Either block alone declares one, so neither alone reaches the third word.
+  assert.equal(hostVerdict({ fixture: FIXTURE, pr: 7 }, own), 'OFF_HOST')
+  assert.equal(hostVerdict({ previewUrl: GATED, pr: 7 }, own), 'ON_HOST')
 
   // ⚠ A pattern that exists and cannot be used plans two nulls, exactly as an
   // absent one does — and must still refuse the link rather than wave it past.
