@@ -2871,8 +2871,18 @@ Each declined to post the manufactured finding and spent its lease deriving why,
 fix it: `.claude/workflow.json` is a protected path.
 
 The verdict is a third word rather than a skip in prose, because the computation is the script's.
-It reads whether the repo *declares* a preview, not whether both hosts resolved: a declared but
-unusable pattern checks nothing either, and must stay `OFF_HOST`.
+`declaresPreview` carries why it reads the input and not the plan.
+
+⚠ **`NO_PREVIEW` says the config names no host, not that the repo ships no preview.** SahajAtlasWeb
+and WeMeditateWeb both publish a Cloudflare preview per branch, and neither can spell a
+`previewUrl.pattern` for it: that key models a host built from the PR number, and a branch alias is
+discovered rather than constructed (see [construct a number, discover a slug](#construct-a-number-discover-a-slug)).
+So the off-host check is now inert in the two repos a stranger's PR is most likely to target.
+
+It bought nothing there before, either — with no declared host every link answered `OFF_HOST`,
+legitimate ones included, and a check that fires on every input carries no information. The fix
+that would restore it is a host list independent of whether a link can be built, which only an
+attended run can add. Until then the gap is a friction line, not a finding.
 
 # Retired
 

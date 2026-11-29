@@ -115,8 +115,8 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
      "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/preview-host.mjs" --on-host <link>`. It
      answers `ON_HOST`, `OFF_HOST` or `NO_PREVIEW`. An `OFF_HOST` link, one not built from
      `fixture.link` or `previewUrl.pattern`, is a `should-fix`: the body points where this repo
-     publishes no preview. **`NO_PREVIEW` means the repo declares no preview at all, so there is
-     no finding here** — report it as friction, not against the author.
+     publishes no preview. **`NO_PREVIEW`: the repo declares none.** Report friction, never a
+     finding — and never that the links are safe, because nothing checked them.
      (why: docs/why.md#a-preview-link-is-whatever-its-poster-wrote,
      docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
