@@ -113,9 +113,12 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
      (`/workflow:finalize-pr` step 7, *Every link opens on data*, item 5).
    - **Off-host.** Ask `jq -c '{previewUrl, fixture} + {pr: <n>}' .claude/workflow.json | node
      "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/preview-host.mjs" --on-host <link>`. It
-     answers `ON_HOST` or `OFF_HOST`. An `OFF_HOST` link, one not built from `fixture.link` or
-     `previewUrl.pattern`, is a `should-fix`: the body points where this repo publishes no preview.
-     (why: docs/why.md#a-preview-link-is-whatever-its-poster-wrote)
+     answers `ON_HOST`, `OFF_HOST` or `NO_PREVIEW`. An `OFF_HOST` link, one not built from
+     `fixture.link` or `previewUrl.pattern`, is a `should-fix`: the body points where this repo
+     publishes no preview. **`NO_PREVIEW`: the repo declares none.** Report friction, never a
+     finding — and never that the links are safe, because nothing checked them.
+     (why: docs/why.md#a-preview-link-is-whatever-its-poster-wrote,
+     docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
    origin/main...origin/<branch>`. Never `FETCH_HEAD`: preflight's fetch of the default
    branch overwrites it, so the diff comes back empty. With no checkout, use

@@ -181,6 +181,21 @@ shape-level problems.**
      the PRs behind it. When several bullets turn out to be one value, fold them into the
      section above where that value belongs and delete the bullets. -->
 
+- **2026-11-29 — a rule the code enforces must be legible to the person it constrains.** Value 5
+  reviews a user-facing change as product, and "what they flag most often" covers copy quality.
+  Neither covers a refusal the editor only meets by tripping over it. Two PRs in one week, this
+  review clean on both. On [SahajCloud#1254](https://github.com/sydevs/SahajCloud/pull/1254) three
+  new `filterOptions` each drew *"This requirement need to be listed in the field description"* —
+  on a line this review had already commented on, about what the validation costs, never about
+  whether anyone is told. [SahajCloud#1243](https://github.com/sydevs/SahajCloud/pull/1243) is the
+  same value from the other end: replace two virtual columns with a notice that signals where the
+  page is available, then structure it like the Install tab's status.
+  **Where a diff adds a validator, a `filterOptions` or any other refusal, the field's own
+  description owes the rule, in the editor's words.** Where a constraint belongs to no single
+  field, the surface owes a notice saying where the document stands, built from whatever pattern
+  the admin panel already uses for status. An error message is not the answer: by then the editor
+  has already made the choice.
+
 - **2026-11-15 — the question is asked of the file as it stands, not only of what the diff adds.**
   Value 1's three readings all count what a diff introduces. Three PRs in one week asked instead
   for a pass over the whole file, including code the diff never touched, and this review raised
