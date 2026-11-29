@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { CHECK_APPROVAL_MARKER, affectedConsumers, changedPaths, contractSyncAttestedAt, contractVerifyGate, isContractSyncOnly, planContractSync, pickFeaturePr, producerRepos, verifyContractSync } from '../contracts.mjs'
+import { CHECK_APPROVAL_MARKER, affectedConsumers, changedPaths, contractSyncAttestedAt, contractVerifyGate, isContractSyncOnly, planContractSync, pickFeaturePr, verifyContractSync } from '../contracts.mjs'
 import { evaluatePr } from '../decide.mjs'
 
 const from = (producer, path) => ({ producer, path })
@@ -57,7 +57,6 @@ test('a site merge touching the schema it owns re-syncs SahajCloud, and only it'
 
 test('a repo no source names produces nothing, and nothing ever syncs from itself', () => {
   assert.deepEqual(affectedConsumers(config, 'claude-workflow', ['loop-config.json']), [])
-  assert.deepEqual([...producerRepos(config)], ['SahajCloud', 'SahajAtlasWeb', 'WeMeditateWeb'])
   // A source of its own in its own entry would re-sync on the sync's own merge.
   const consumers = config.contractSync.consumers
   const selfFed = { ...config, contractSync: { ...config.contractSync, consumers: { ...consumers, SahajCloud: { ...consumers.SahajCloud, sources: [from('SahajCloud', 'src/payload-types.ts')] } } } }

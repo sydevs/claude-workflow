@@ -19,12 +19,6 @@
 import { dispatcherLogins, isLogin } from './predicates.mjs'
 import { installRetry } from './retry.mjs'
 
-/** Every repo some consumer copies a file from. Pure. */
-export function producerRepos(config) {
-  const sources = Object.values(config.contractSync?.consumers || {}).flatMap((c) => c.sources || [])
-  return new Set(sources.map((s) => s.producer).filter(Boolean))
-}
-
 /**
  * The consumers whose copy one of `changedFiles` feeds. Pure. A repo never
  * syncs from itself: SahajCloud both produces and consumes, and a source of
@@ -60,7 +54,8 @@ export async function planContractSync({ github, context, core, config }) {
   const pr = context.payload.pull_request
   const { owner, repo } = context.repo
   if (!pr?.merged) return []
-  if (!producerRepos(config).has(repo)) {
+  const sources = Object.values(config.contractSync?.consumers || {}).flatMap((c) => c.sources || [])
+  if (!sources.some((s) => s.producer === repo)) {
     core.info(`${repo} produces no synced contract`)
     return []
   }
