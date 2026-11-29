@@ -68,12 +68,12 @@ test('the real config carries both directions, and every producer is one of the 
   assert.deepEqual(affectedConsumers(real, 'SahajCloud', ['src/payload-types.ts']).map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
   assert.deepEqual(affectedConsumers(real, 'SahajAtlasWeb', ['src/config/translations/schema.json']).map((c) => c.name), ['SahajCloud'])
   assert.deepEqual(affectedConsumers(real, 'WeMeditateWeb', ['lib/i18n/schema.json']).map((c) => c.name), ['SahajCloud'])
-  for (const p of producerRepos(real)) assert.ok(real.repos.includes(p), `${p} is not one of loop-config.json repos`)
   for (const [name, c] of Object.entries(real.contractSync.consumers)) {
     for (const s of c.sources) {
       // A source with no producer, or a misspelled one, would fire no sync and
       // say nothing. The shape is the only thing that reports it.
       assert.ok(s.path, `${name} has a source with no path`)
+      assert.ok(real.repos.includes(s.producer), `${name}'s source ${s.path} names no known producer`)
       assert.notEqual(s.producer, name, `${name} is configured to sync from itself`)
     }
     // A command re-states what `sources` declares, so the two must agree:
