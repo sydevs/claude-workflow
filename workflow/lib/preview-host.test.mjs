@@ -1,7 +1,15 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { declaresPreview, fixtureHost, onHost, previewHost, previewPlan } from './preview-host.mjs'
+import {
+  declaresPreview,
+  fixtureHost,
+  hostVerdict,
+  onHost,
+  previewHost,
+  previewPlan,
+  VERDICTS,
+} from './preview-host.mjs'
 
 /**
  * Deliberately not a real host: nothing in this repo may spell a producing
@@ -122,20 +130,39 @@ test('a link off the plan\'s host is off-host, however it is spelled', () => {
 })
 
 test('a repo declares a preview by naming one, not by naming a usable one', () => {
-  // ⚠ The distinction the third verdict rests on. SahajAtlasWeb and
-  // WeMeditateWeb both set `previewUrl: null, fixture: null`, so every link
-  // they post answers OFF_HOST and `review-pr` reads that as a finding against
-  // the author. A declared-but-broken pattern must NOT reach the same answer:
-  // nothing can be checked against it either, so it stays off-host.
+  // ⚠ Declared is not usable. See `declaresPreview`.
   assert.equal(declaresPreview({ previewUrl: null, fixture: null }), false)
   assert.equal(declaresPreview({}), false)
+  // `fixture.path` without a `link` publishes no host to open a record on.
   assert.equal(declaresPreview({ previewUrl: {}, fixture: { path: 'src/fixture/' } }), false)
 
   assert.equal(declaresPreview({ previewUrl: GATED }), true)
   assert.equal(declaresPreview({ fixture: FIXTURE }), true)
-  // Declared and unusable: both hosts plan to null, and this still reads true.
   assert.equal(declaresPreview({ previewUrl: { pattern: 'http://x.invalid/{pr}' } }), true)
-  assert.equal(planFor({ pattern: 'http://x.invalid/{pr}' }, undefined).host, null)
+})
+
+test('the verdict takes NO_PREVIEW ahead of the host comparison, and only there', () => {
+  const declared = { previewUrl: GATED, fixture: FIXTURE, pr: 7 }
+  const own = 'https://pr-7.preview.invalid/admin'
+
+  assert.equal(hostVerdict(declared, own), 'ON_HOST')
+  assert.equal(hostVerdict(declared, 'https://collector.evil.example/x'), 'OFF_HOST')
+
+  // Declaring nothing is the only route to the third word.
+  assert.equal(hostVerdict({ previewUrl: null, fixture: null, pr: 7 }, own), 'NO_PREVIEW')
+  assert.equal(hostVerdict({ pr: 7 }, own), 'NO_PREVIEW')
+
+  // ⚠ A pattern that exists and cannot be used plans two nulls, exactly as an
+  // absent one does — and must still refuse the link rather than wave it past.
+  const broken = { previewUrl: { pattern: 'http://x.invalid/{pr}' }, pr: 7 }
+  assert.equal(planFor(broken.previewUrl, undefined).host, null)
+  assert.equal(hostVerdict(broken, 'http://x.invalid/7'), 'OFF_HOST')
+  assert.equal(hostVerdict({ previewUrl: GATED, pr: 'not-digits' }, own), 'OFF_HOST')
+
+  // Every word it can answer is one the skills are allowed to key on.
+  for (const input of [declared, { previewUrl: null, fixture: null }, broken]) {
+    assert.ok(VERDICTS.includes(hostVerdict(input, own)))
+  }
 })
 
 test('a plan whose host is not https matches nothing either', () => {

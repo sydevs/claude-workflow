@@ -23,8 +23,9 @@
  * stdout: `{ host, fixtureHost }`: the origin each block names, or null.
  * exit: 0, or 1 when stdin holds no JSON.
  *
- * With `--on-host <url>` it answers `ON_HOST` or `OFF_HOST` for that one URL
- * instead: `ON_HOST` when the URL's origin is `host` or `fixtureHost`.
+ * With `--on-host <url>` it answers one of `VERDICTS` for that one URL
+ * instead: `ON_HOST` when the URL's origin is `host` or `fixtureHost`,
+ * `NO_PREVIEW` when the repo declares none at all, `OFF_HOST` otherwise.
  */
 
 import { flag } from './config.mjs'
@@ -90,13 +91,30 @@ export const VERDICTS = ['ON_HOST', 'OFF_HOST', 'NO_PREVIEW']
  * Whether the repo declares a preview at all.
  *
  * ⚠ **Read from the input, never from the plan.** Both hosts come back null for
- * a repo that declares none *and* for one whose pattern is unusable — a `http:`
- * scheme, a non-digit PR. Only the first is `NO_PREVIEW`; the second must stay
- * `OFF_HOST`, or a broken config would silently pass every link it cannot
- * check. (why: docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
+ * a repo that names no pattern *and* for one whose pattern cannot be used — a
+ * `http:` scheme, a non-digit PR. Only the first is `NO_PREVIEW`. A pattern that
+ * exists and fails stays `OFF_HOST`, or a broken config would silently pass
+ * every link it cannot check.
+ *
+ * It reads `fixture.link`, not `fixture.path`: a repo may commit fixture records
+ * and still publish no host to open them on, which is the data rule's question
+ * rather than this one.
+ * (why: docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
  */
 export function declaresPreview(input) {
   return Boolean(text(input?.previewUrl?.pattern) || text(input?.fixture?.link))
+}
+
+/**
+ * The verdict for one link: the word `review-pr` keys on.
+ *
+ * Exported, so the precedence is what a test reads rather than what a reader of
+ * the CLI block infers — `workflow/lib/*.test.mjs` is this repo's only gate.
+ */
+export function hostVerdict(input, target) {
+  if (!declaresPreview(input)) return 'NO_PREVIEW'
+  const plan = previewPlan(input)
+  return onHost(plan.host, target) || onHost(plan.fixtureHost, target) ? 'ON_HOST' : 'OFF_HOST'
 }
 
 /**
@@ -141,15 +159,11 @@ if (isMain) {
   process.stdin.on('end', () => {
     try {
       const input = extractJson(stdin)
-      const plan = previewPlan(input)
       const target = flag(argv, 'on-host')
       // A verdict word, so a caller reads the answer and never an exit code.
-      const verdict = !declaresPreview(input)
-        ? 'NO_PREVIEW'
-        : onHost(plan.host, target) || onHost(plan.fixtureHost, target)
-          ? 'ON_HOST'
-          : 'OFF_HOST'
-      console.log(target ? verdict : JSON.stringify(plan, null, 2))
+      console.log(
+        target ? hostVerdict(input, target) : JSON.stringify(previewPlan(input), null, 2),
+      )
     } catch (err) {
       console.error(`preview-host: ${err.message}`)
       process.exit(1)
