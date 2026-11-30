@@ -128,6 +128,18 @@ test('an unreadable or empty ruleset counts every check, as before', async () =>
   }
 })
 
+// Verbatim in shape from sydevs/SahajAtlasWeb#562 on 2026-11-30: 139 check runs on one
+// head, every required one green, and `filter: 'latest'` keeps a name per dispatch leg, so
+// the required checks sat on page 2. One page read as no check runs at all.
+test('a required check past the first page of check runs is still read', async () => {
+  const legs = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `dispatch / act (sydevs, SahajAtlasWeb, sydevs/SahajAtlasWeb, pr, 562, event-${i}, x)`, status: 'completed', conclusion: 'success' }))
+  const pages = [legs, [{ id: 900, name: 'Lint, Typecheck & Build', status: 'completed', conclusion: 'success' }]]
+  const gh = withRules([], { required: ['Lint, Typecheck & Build'] })
+  gh.rest.checks.listForRef = async ({ page = 1 }) => ({ data: { total_count: 101, check_runs: pages[page - 1] || [] } })
+  const s = await gather(gh, target, config, when)
+  assert.equal(s.ci.green, true, s.ci.reason)
+})
+
 // ---- an infrastructure failure is re-run, not repaired (why: docs/why.md#an-infrastructure-failure-is-re-run-not-repaired)
 
 test('timed out, startup failures and labelled failures are infrastructure; a plain failure is the change', async () => {
