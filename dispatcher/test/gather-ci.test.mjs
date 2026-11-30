@@ -135,7 +135,9 @@ test('a required check past the first page of check runs is still read', async (
   const legs = Array.from({ length: 100 }, (_, i) => ({ id: i + 1, name: `dispatch / act (sydevs, SahajAtlasWeb, sydevs/SahajAtlasWeb, pr, 562, event-${i}, x)`, status: 'completed', conclusion: 'success' }))
   const pages = [legs, [{ id: 900, name: 'Lint, Typecheck & Build', status: 'completed', conclusion: 'success' }]]
   const gh = withRules([], { required: ['Lint, Typecheck & Build'] })
-  gh.rest.checks.listForRef = async ({ page = 1 }) => ({ data: { total_count: 101, check_runs: pages[page - 1] || [] } })
+  // No `total_count`: the pages themselves say where they end, as the API's own count may
+  // not match the rows a filter returns.
+  gh.rest.checks.listForRef = async ({ page = 1 }) => ({ data: { check_runs: pages[page - 1] || [] } })
   const s = await gather(gh, target, config, when)
   assert.equal(s.ci.green, true, s.ci.reason)
 })

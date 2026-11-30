@@ -377,11 +377,13 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // names and the required checks land on page 2. One page then reads as no check runs at all,
   // and the record explains that absence as a merge conflict on a PR that has none
   // (SahajAtlasWeb#562: 139 runs, every required one green, read as unmergeable).
+  const perPage = 100
   const everyRun = []
   for (let page = 1; ; page++) {
-    const { data } = await gh.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: 100, filter: 'latest', page })
-    everyRun.push(...(data.check_runs || []))
-    if (!data.check_runs?.length || everyRun.length >= (data.total_count ?? everyRun.length)) break
+    const { data } = await gh.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: perPage, filter: 'latest', page })
+    const runs = data.check_runs || []
+    everyRun.push(...runs)
+    if (runs.length < perPage) break
   }
   const { data: st } = await gh.rest.repos.getCombinedStatusForRef({ owner, repo, ref: pr.head.sha })
   // Green is what the base branch's ruleset requires, newest run per name.
