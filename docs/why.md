@@ -928,6 +928,14 @@ cause. Truncation drops the newest rows, where the decision lives, and fails bot
 So `reviewsLookTruncated` makes the gate refuse a list that ends on a page boundary, where "I cannot
 tell" is the correct verdict.
 
+**It recurred in the check-run list.** `SahajAtlasWeb#562` carried **139 check runs** on one head.
+`filter: 'latest'` keeps a row per NAME, and the dispatcher's own `dispatch / act (…)` legs mint a
+fresh name per event, so page 1 held nothing but names `ci.ignoreCheckNames` drops and the required
+checks sat on page 2, every one of them green. `gather` read one page, reported no check runs at
+all, and the record explained that absence as a merge conflict — on a PR whose `mergeable` was
+`true`. A short page ends that read, not the API's own `total_count`, which need not match the rows
+a filter returns.
+
 ## A conflicted PR schedules zero CI runs
 
 A conflicted PR has no computable merge commit, so GitHub schedules **zero** workflow runs for it,
@@ -935,6 +943,10 @@ silently. The checks list shows only non-Actions entries (a Railway or Cloudflar
 happens, since those build the branch head), and the run list stays empty. It reads like a stuck
 scheduler. Waiting is futile. A run that predates the base moving is stale, and it makes a
 conflicted PR look tested when it is not.
+
+⚠ **An empty checks list is not proof of a conflict.** A truncated read of a long list looks
+identical, and did ([A review list arrives one page at a
+time](#a-review-list-arrives-one-page-at-a-time)). Read `mergeable` before believing the reason.
 
 ## A conflicted draft is resolved too
 
