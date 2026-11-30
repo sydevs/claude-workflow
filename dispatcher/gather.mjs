@@ -372,13 +372,25 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // (why: docs/why.md#our-own-check-runs-are-not-ci)
   const ignored = config.ci?.ignoreCheckNames || []
   const ignore = (name) => ignored.some((i) => name === i || name.startsWith(`${i} (`))
-  const { data: cr } = await gh.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: 100, filter: 'latest' })
+  // Read every page. `filter: 'latest'` still returns one run per NAME, and the dispatcher's
+  // own matrix legs give a PR a fresh name per event, so a PR that has seen a few passes 100
+  // names and the required checks land on page 2. One page then reads as no check runs at all,
+  // and the record explains that absence as a merge conflict on a PR that has none
+  // (SahajAtlasWeb#562: 139 runs, every required one green, read as unmergeable).
+  const perPage = 100
+  const everyRun = []
+  for (let page = 1; ; page++) {
+    const { data } = await gh.rest.checks.listForRef({ owner, repo, ref: pr.head.sha, per_page: perPage, filter: 'latest', page })
+    const runs = data.check_runs || []
+    everyRun.push(...runs)
+    if (runs.length < perPage) break
+  }
   const { data: st } = await gh.rest.repos.getCombinedStatusForRef({ owner, repo, ref: pr.head.sha })
   // Green is what the base branch's ruleset requires, newest run per name.
   // A status keeps its link: a red preview's `target_url` is its build log.
   // (why: docs/why.md#only-required-checks-are-ci)
   const gate = requiredOnly({
-    checkRuns: { check_runs: (cr.check_runs || []).filter((c) => !ignore(c.name)).map((c) => ({ id: c.id, name: c.name, status: c.status, conclusion: c.conclusion, details_url: c.details_url })) },
+    checkRuns: { check_runs: everyRun.filter((c) => !ignore(c.name)).map((c) => ({ id: c.id, name: c.name, status: c.status, conclusion: c.conclusion, details_url: c.details_url })) },
     statuses: { statuses: (st.statuses || []).map((x) => ({ context: x.context, state: x.state, target_url: x.target_url || null, description: x.description || null })) },
     required: await requiredContexts(gh, { owner, repo }, pr.base?.ref),
   })
