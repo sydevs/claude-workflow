@@ -371,7 +371,7 @@
             "path": "lib/i18n/schema.json"
           }
         ],
-        "command": "pnpm run sync:translation-schemas",
+        "command": "curl -fsSL --retry 3 -o src/globals/SahajAtlasTranslations/widget.schema.json https://raw.githubusercontent.com/sydevs/SahajAtlasWeb/main/src/config/translations/schema.json && curl -fsSL --retry 3 -o src/globals/WeMeditateWebTranslations/translationsSchema.json https://raw.githubusercontent.com/sydevs/WeMeditateWeb/main/lib/i18n/schema.json",
         "paths": [
           "src/globals/SahajAtlasTranslations/widget.schema.json",
           "src/globals/WeMeditateWebTranslations/translationsSchema.json"
