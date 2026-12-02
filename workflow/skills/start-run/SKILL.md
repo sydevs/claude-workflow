@@ -87,8 +87,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   (why: docs/why.md#a-routine-cannot-reach-the-github-api)
 - **Editing a body starts by reading it to disk:** `gh api
   repos/<org>/<repo>/<pulls|issues>/<n> --jq .body > body.md`. Edit the file, write the whole
-  file back through `update_pull_request` or `issue_write`, or `-F body=@body.md`, then diff a
-  fresh read against it.
+  file back through `update_pull_request` or `issue_write`, then diff a fresh read against it.
   Neither tool takes a patch, so a body retyped from the thread ships stale or corrupted.
   **Send the file's bytes, whatever the size.** `body` is the whole document, and the readback
   makes a long one safe. A body left stale because it looked unwritable is the failure this rule
