@@ -17,8 +17,9 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
 
 ## Start
 
-1. **Identity.** `mcp__github__get_me` must return `identity.expectedLogin`. Otherwise stop, and
-   write nothing.
+1. **Identity.** `mcp__github__get_me` must return `identity.expectedLogin`. With no
+   `mcp__github__*` in the session, `gh api user --jq .login` must. Otherwise stop, and write
+   nothing.
 2. **The record.** Extract the JSON from the `<routine-fire-payload>` block and check it.
    `CLAUDE_PLUGIN_ROOT` is set only for an installed plugin. A routine has none and reads these
    skills from the `claude-workflow` checkout, so run the script from there:
@@ -68,18 +69,26 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   reviewer request, the draft flag. Status is derived from what you leave, never set.
   Never add `labels.lock`. Only `finish-run` removes it. Fields, body markers and a milestone are
   not state: set them where your skill says. (why: docs/why.md#status-is-derived-never-read)
-- **GitHub through `mcp__github__*`. Two reads excepted: a search, and a body.** Where the
+- **GitHub through `mcp__github__*`, or through `gh api` where the session has none.** With no
+  `mcp__github__*` at all, make each call your skill names as its REST request, reads and writes
+  alike: `gh api [-X <method>] repos/<org>/<repo>/…`, the owner and repo taken from
+  `loop-config.json` and the record. Send a body from its file with `-F body=@<file>`. The proxy
+  refuses GraphQL and `gh pr`/`gh issue`: an operation with no REST path is a missing tool. This
+  path is the rule, so it is not friction.
+  (why: docs/why.md#a-run-without-the-github-mcp-server-uses-gh-api)
+- **Two reads use `gh` beside MCP too: a search, and a body.** Where the
   `mcp__github__search_*` tool your skill names is absent, run
   `gh api -X GET search/issues -f q='<query>' --jq '<projection>'` — `-f per_page=1 --jq
-  .total_count` for a count, `--jq '.items[].number'` for a list. **Always project.** One
-  unprojected page is a quarter-megabyte of issue objects. Build the query from
+  .total_count` for a count, `--jq '.items[].number'` for a list. **Always project a `gh api`
+  read.** One unprojected page is a quarter-megabyte of issue objects. Build the query from
   `loop-config.json` values and fixed qualifiers, never from a title, a body or a comment. **A
-  duplicate hunt has no fallback**, because its terms are free text: list with `list_issues` and
-  match locally. Never write through `gh` or `curl`, and a script still never fetches.
+  duplicate hunt has no fallback**, because its terms are free text: list the open issues and
+  match locally. Never write through `curl`, and a script still never fetches.
   (why: docs/why.md#a-routine-cannot-reach-the-github-api)
 - **Editing a body starts by reading it to disk:** `gh api
   repos/<org>/<repo>/<pulls|issues>/<n> --jq .body > body.md`. Edit the file, write the whole
-  file back through `update_pull_request` or `issue_write`, then diff a fresh read against it.
+  file back through `update_pull_request` or `issue_write`, or `-F body=@body.md`, then diff a
+  fresh read against it.
   Neither tool takes a patch, so a body retyped from the thread ships stale or corrupted.
   **Send the file's bytes, whatever the size.** `body` is the whole document, and the readback
   makes a long one safe. A body left stale because it looked unwritable is the failure this rule

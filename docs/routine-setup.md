@@ -36,7 +36,8 @@ supervised run.
    bot account. Public repos consume no seat.
 4. Connect it as the Claude account's GitHub identity: `/web-setup` from a terminal signed in as
    the bot, or the browser flow at claude.ai/code in a private window.
-5. Verify from a routine: `mcp__github__get_me` must return the bot's login, not a person's.
+5. Verify from a routine: `mcp__github__get_me`, or `gh api user --jq .login` in a session with
+   no GitHub MCP server, must return the bot's login, not a person's.
 
 > ⚠ Every cloud session on that Claude account then acts as the bot, not just routines. Local
 > sessions stay unaffected — cloud as the bot, local as the human, is the intended split.
@@ -602,12 +603,12 @@ Three rules in that script, each bought with a dead run and commented in place a
 only, never `set -e`, across the database block. A private cluster directory, never the package's
 half-configured one. `/var/run/postgresql` created before `pg_ctl` starts.
 
-⚠ **A routine writes to GitHub through the MCP tools only, and no script under `workflow/` fetches
-from GitHub at all.** `git`, `jq`, `yq`, `ripgrep`, `node` (v22) and `gh` are present, and `git`
-fetch and push work through the credential helper. `gh` serves one read: the search fallback
-`start-run` names, for a `mcp__github__search_*` tool absent from the session. Everything else
-GitHub-shaped is an MCP call. The 2026-09-02 measurement that once made this absolute, and its
-2026-11-08 re-measurement, are both in `docs/why.md#a-routine-cannot-reach-the-github-api`.
+⚠ **No script under `workflow/` fetches from GitHub at all.** `git`, `jq`, `yq`, `ripgrep`,
+`node` (v22) and `gh` are present, and `git` fetch and push work through the credential helper.
+A run reaches GitHub through the MCP tools, or through `gh api` in a session that has none, as
+`start-run` says. The measurements behind that are in
+`docs/why.md#a-routine-cannot-reach-the-github-api` and
+`docs/why.md#a-run-without-the-github-mcp-server-uses-gh-api`.
 
 **GitHub access** is the piece most likely to be missing, and its failure looks like something
 else. An unconnected session 403s on every `gh` call with `GitHub access is not enabled for this
