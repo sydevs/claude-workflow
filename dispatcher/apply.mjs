@@ -461,7 +461,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
           } catch { /* the journal is not the deadline's keeper */ }
         }
         if (!cur || attempt > max) {
-          rec.handback = { reason: `${cur?.handler || 'the session'} did not finish after ${max} attempts`, at: now.toISOString() }
+          rec.handback = { reason: `${cur?.handler || 'the session'} did not finish after ${max} attempts`, at: now.toISOString(), exhausted: cur?.handler || null }
           // On a PR only a mention, a review or a push wakes the bot; on an
           // issue, a verb or a bare mention. (why: docs/why.md#a-bot-pr-answers-a-mention-or-a-review)
           const p = config.dispatch.commandPrefix

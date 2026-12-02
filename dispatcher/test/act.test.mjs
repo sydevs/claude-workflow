@@ -508,6 +508,8 @@ test('attempts-exhausted on a PR asks for a mention or a push', async () => {
   const body = exhaustedNotice(github)
   assert.match(body, /A mention \(`@sydevs-bot`\) or a push from you starts me again\./)
   assert.doesNotMatch(body, /A comment/)
+  const record = github.calls.filter((c) => c.name === 'createComment' || c.name === 'updateComment').map((c) => String(c.args.body)).filter((b) => b.startsWith('<!-- sydevs-status')).pop()
+  assert.match(record, /"exhausted":"fix-ci"/, 'the hand-back names the handler that gave up')
 })
 
 // ---- a dispatcher-owned marker is qualified by its author ----------------

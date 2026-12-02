@@ -685,6 +685,18 @@ test('a mention on a bot PR ends a hand-back and dispatches address-review', () 
   assert.ok(p.some((a) => a.type === 'fire' && a.handler === 'address-review'))
 })
 
+// (why: docs/why.md#a-timeout-that-gives-up-stays-given-up)
+test('a handler out of attempts is not fired again until a person acts', () => {
+  const gaveUp = { fixCi: 0, status: 'awaiting', current: null, handback: { reason: 'review-pr did not finish after 3 attempts', at: '2026-12-01T20:07:23Z', exhausted: 'review-pr' } }
+  // The timeout removed the lock itself, so its own `unlabeled` arrives with no session on record.
+  assert.deepEqual(types(decide({ reason: 'unlock', facts: {} }, prSnap({ record: gaveUp }), config)), ['unlocked', 'note'])
+  assert.deepEqual(types(decide({ reason: 'sweep-pr', facts: {} }, prSnap({ record: gaveUp }), config)), ['note'])
+  const s = prSnap({ comments: [humanComment('@sydevs-bot review')], record: gaveUp })
+  const p = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot review', association: 'OWNER' } }, s, config)
+  assert.ok(p.some((a) => a.type === 'record' && a.patch.handback === null))
+  assert.ok(p.some((a) => a.type === 'fire' && a.handler === 'review-pr'), 'a mention starts it again')
+})
+
 test('a mention stays owed when a plain comment follows it', () => {
   const s = prSnap({ comments: [humanComment('@sydevs-bot rename this', '2026-10-09T10:00:00Z'), humanComment('also, nice work', '2026-10-09T10:05:00Z')] })
   assert.ok(evaluatePr(s, config).some((a) => a.handler === 'address-review'))

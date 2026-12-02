@@ -2635,6 +2635,20 @@ A fire the lease refused recorded only `recheck`, which an unlock drains — and
 the lease never unlocked. Now it also sets `rec.pending` with a retry in ten minutes, so the item
 reads Pending and the reconciler fires it again. An unlock drops a refused retry and re-derives.
 
+## A timeout that gives up stays given up
+
+The last timeout hands the item back and takes the lock label off itself. That removal is an
+`unlabeled` event like a session's, and `unlock` read it as one. With no session on record it
+re-derived the PR, found the critic still owed, and fired `review-pr` again as attempt 1. On
+sydevs/claude-workflow#340 on 2026-12-01 that came 19 seconds after the "I have stopped retrying"
+comment. Firing clears the hand-back, so the item never stayed Awaiting, and every third timeout
+would have re-armed it the same way. The sweep re-derives every unlocked PR each pass, so closing
+the unlock path alone would only have delayed the re-fire to the next sweep.
+
+So the hand-back names the handler that ran out (`exhausted`), and `decide` drops a fire of that
+handler from any plan that does not also clear the hand-back. Only a person's verb, mention, review
+or push clears it, which is what the exhaustion comment asks for.
+
 ## A GitHub 5xx is retried, not fatal
 
 One 503 mid-plan ended the `act` leg with the lease taken and no label written. Every call the
