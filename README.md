@@ -101,8 +101,8 @@ dependency PR is open. A quiet day costs no session.
 noted on the PR and fires nothing. Each product repo's CI also calls the shared
 `dependency-review.yml`, which fails a PR only for a vulnerable dependency it adds, and a repo that
 wires it in calls `secret-scan.yml`, which fails a PR only for a secret its own commits add. A
-contract consumer's calls `actions/contract-check`, which fails a PR only for a copied contract it
-changes to something its source does not produce.
+contract consumer's CI calls `actions/contract-check`, which fails a PR only for a copied contract
+it changes to something its source does not produce.
 
 **A PR of nothing but new translation keys** (`translationOnly` in `loop-config.json`) skips the
 critic, and a bot's own is approved by Actions, as a contract sync is. `actions/change-scope`'s
