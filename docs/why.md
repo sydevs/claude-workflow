@@ -2274,6 +2274,29 @@ advisories are the daily check's. It is a reusable workflow called from each rep
 required check blocks every merge. It runs in the merge queue against the queue's base and passes
 at once on other events, so the required name always reports.
 
+## A secret scan reads the event's commit range
+
+A live Sentry token and a Cloudflare key sat in SahajCloud's tracked `.env` on a public repo
+(SahajCloud#877). GitHub push protection, enabled 2026-11-30, rejects a push carrying a known
+provider token, but it knows nothing about a repo's own `PAYLOAD_SECRET` or any high-entropy
+string, and its generic patterns need a licence this organization does not hold. A pinned gitleaks
+CLI covers the gap with no account to create.
+
+It scans the event's base..head range, never the working tree: a secret committed and then deleted
+inside one pull request is still published on the branch. The range is also what keeps the gate
+usable — #877's tokens are public in main's history for good, and scanning it would fail every
+pull request forever. An event carrying neither SHA fails the job rather than scanning an empty
+range, the green-on-nothing shape that hid a dead smoke lane for weeks (SahajCloud#661).
+
+All five repos are public and leak the same way, so the pin, the release checksum and both `:?`
+guards live here once, called from each repo's CI as [dependency
+review](#dependency-review-checks-what-a-pr-adds) is. One line of the call is this gate's own: an
+`if:` holding it to `pull_request` and `merge_group`. Dependency review needs none, because it
+skips an event it cannot compare and this one fails, so a caller whose CI also runs on `push`
+would red every push to main. Each caller keeps its own `.gitleaks.toml`,
+read from the branch under test, and allowlists a value, never a path: `.env` is the file a real
+credential is likeliest to reach, so a `paths` entry blinds the gate where it matters most.
+
 ## A contract check checks what a PR changes
 
 `wisdom_sidetext` was typed into WeMeditateWeb's `server/payload-types.ts` and its English mirror
