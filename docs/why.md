@@ -2260,8 +2260,11 @@ pull request forever. An event carrying neither SHA fails the job rather than sc
 range, the green-on-nothing shape that hid a dead smoke lane for weeks (SahajCloud#661).
 
 All five repos are public and leak the same way, so the pin, the release checksum and both `:?`
-guards live here once, called as [dependency
-review](#dependency-review-checks-what-a-pr-adds) is. Each caller keeps its own `.gitleaks.toml`,
+guards live here once, called from each repo's CI as [dependency
+review](#dependency-review-checks-what-a-pr-adds) is. One line of the call is this gate's own: an
+`if:` holding it to `pull_request` and `merge_group`. Dependency review needs none, because it
+skips an event it cannot compare and this one fails, so a caller whose CI also runs on `push`
+would red every push to main. Each caller keeps its own `.gitleaks.toml`,
 read from the branch under test, and allowlists a value, never a path: `.env` is the file a real
 credential is likeliest to reach, so a `paths` entry blinds the gate where it matters most.
 
