@@ -78,7 +78,11 @@ so a broken edit to either blocks every merge in the consumers that call it.
 (why: docs/why.md#a-contract-check-checks-what-a-pr-changes) `actions/change-scope/` is the first step of each
 product repo's CI, and decides whether a PR gets the full lane, so a broken edit to it either
 blocks every merge or lets an untested one through.
-(why: docs/why.md#a-docs-only-change-takes-the-light-lane)
+(why: docs/why.md#a-docs-only-change-takes-the-light-lane) `secret-scan.yml` becomes a fourth in
+each repo that wires it in, called from that repo's CI on `pull_request` and `merge_group` only. It
+owns the pinned gitleaks binary and the commit range it scans; each caller keeps its own
+`.gitleaks.toml`, read from the branch under test.
+(why: docs/why.md#a-secret-scan-reads-the-events-commit-range)
 
 The real gate is a **supervised dispatch**: `BOT_DISPATCH=dry` logs every plan without writing,
 and a scratch `@sydevs-bot revise …` watched end to end (`docs/routine-setup.md` §6). A green
