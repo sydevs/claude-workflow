@@ -11,7 +11,8 @@ allowed-tools: Bash(gh issue:*), Bash(gh api:*), Read, Grep
 Every GitHub operation in a handler uses `mcp__github__*`. That is not a cloud concession — it
 is the better interface in both places: bodies pass as parameters (no `mktemp`, no `--body-file`,
 no markdown mangling), type and fields set in the same call as the create, and one set of
-instructions reads the same locally and in a routine.
+instructions reads the same locally and in a routine. A session with no `mcp__github__*` at all
+makes each of these calls through `gh api` instead, as `start-run` says.
 
 **The first exception is Relationships**, which no MCP tool exposes. A local session may set
 them with `gh`. A cloud session writes the body marker instead, and the dispatcher converts it —

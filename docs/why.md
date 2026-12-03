@@ -640,6 +640,35 @@ ceiling is one integer. The bare command answers it with 195,787 bytes — 30 is
 full — against 2 bytes for `-f per_page=1 --jq .total_count`, measured 2026-11-08. The five
 `list_issues` calls it buys out cost less than that.
 
+## A run without the GitHub MCP server uses `gh api`
+
+Since 2026-11-30 the routine sessions have had no `mcp__github__*`. The server refuses to register
+with HTTP 403 ("sessions are bound to their configured repositories"), or asks for a sign-in no
+routine can give. The last journal entry naming an MCP call was posted at 01:48Z that day, and the
+first naming the `gh` fallback at 22:52Z. `start-run` then required `mcp__github__get_me` before
+anything else and forbade a `gh` write, while each session's own GitHub instructions named
+`gh api` as the stand-in for an absent `mcp__github__` tool. Each run picked a side.
+
+Most picked `gh`. From 22:52Z on 2026-11-30 to 23:25Z on 2026-12-01, 78 of the 79 runs that
+journalled (sydevs/claude-workflow#337, sydevs/claude-workflow#339) made their reads and writes
+through `gh api`, finished, and logged the breach as friction. The runs that kept the rule did
+nothing at all. Five of the six `review-pr` dispatches on sydevs/claude-workflow#340 stopped at
+identity within two minutes, wrote nothing, and held the lock to its 45-minute deadline. The sixth
+used `gh` and posted the review. A rule that most runs broke to get anything done, and the rest
+died on, protected nothing.
+
+The reason writes stayed on MCP no longer tells the two clients apart. The 2026-11-08 paragraph
+above kept them there because MCP is scoped to the session's repositories, so a mistyped owner
+cannot reach one nobody attached. The proxy now scopes `gh api` the same way: a `claude-workflow`
+run on 2026-12-01 read its own repository and was refused the other four. So `gh api` is the rule
+wherever MCP is absent, for reads and writes, with the owner and repo taken from config. MCP stays
+first where a session has it: one set of calls reads the same locally and in a routine
+(`format-ticket`).
+
+The REST path needs no new tool. A review is one `POST pulls/<n>/reviews` carrying its inline
+comments, which is what that sixth run sent. GraphQL stays refused, so an operation only GraphQL
+offers is still a missing tool.
+
 ## A body is read to disk before it is edited
 
 A ticket body is the spec and a PR body is the map, and both are state the next run grounds from
@@ -2663,6 +2692,20 @@ are already serialized by its concurrency group.
 A fire the lease refused recorded only `recheck`, which an unlock drains — and the item that held
 the lease never unlocked. Now it also sets `rec.pending` with a retry in ten minutes, so the item
 reads Pending and the reconciler fires it again. An unlock drops a refused retry and re-derives.
+
+## A timeout that gives up stays given up
+
+The last timeout hands the item back and takes the lock label off itself. That removal is an
+`unlabeled` event like a session's, and `unlock` read it as one. With no session on record it
+re-derived the PR, found the critic still owed, and fired `review-pr` again as attempt 1. On
+sydevs/claude-workflow#340 on 2026-12-01 that came 19 seconds after the "I have stopped retrying"
+comment. Firing clears the hand-back, so the item never stayed Awaiting, and every third timeout
+would have re-armed it the same way. The sweep re-derives every unlocked PR each pass, so closing
+the unlock path alone would only have delayed the re-fire to the next sweep.
+
+So the hand-back names the handler that ran out (`exhausted`), and `decide` drops a fire of that
+handler from any plan that does not also clear the hand-back. Only a person's verb, mention, review
+or push clears it, which is what the exhaustion comment asks for.
 
 ## A GitHub 5xx is retried, not fatal
 

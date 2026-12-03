@@ -128,9 +128,10 @@ threshold there instead of typing it into a `SKILL.md`.
 the **rule** in the skill that enforces it, the **story** in `docs/why.md`. A `$comment` earns its
 place only when a bare value is unclear alone, and then in one line.
 
-**Scripts, not prose, own mechanical rules.** No script here talks to GitHub — a routine cannot
-reach the API by any client, with any credential, so the run gathers data with MCP and a script
-only decides, on JSON piped to stdin. (why: docs/why.md#a-routine-cannot-reach-the-github-api)
+**Scripts, not prose, own mechanical rules.** No script here talks to GitHub, so the run gathers
+the data and a script only decides, on JSON piped to stdin. Which client the run gathers with is
+`start-run`'s rule, and it changes with what a session is given.
+(why: docs/why.md#a-run-without-the-github-mcp-server-uses-gh-api)
 `workflow/lib/merge-gate.mjs` and the scripts under `skills/*/` exist for the same reason: a
 computation re-derived nine times a day is nine chances to derive it differently. Evaluate a rule
 wherever a rule can be evaluated. (why: docs/why.md#a-script-here-never-fetches)

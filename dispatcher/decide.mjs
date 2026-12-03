@@ -860,6 +860,15 @@ export function decide(target, s, config) {
   // item: every rule that waits for a lock already says what that means.
   const next = drained.some((a) => TURN_TAKEN.has(a.type)) ? route(target, { ...s, locked: true }, config) : own
   let plan = withPushRoute(drained.concat(next), s, config)
+  // A handler that ran out of attempts waits for a person, whose verb, mention,
+  // review or push clears the hand-back in the same plan. Every other path —
+  // the timeout's own unlock, the sweep — derives it as owed and would start
+  // the count again. (why: docs/why.md#a-timeout-that-gives-up-stays-given-up)
+  const gaveUp = s.record?.handback?.exhausted
+  const refires = (a) => a.type === 'fire' && a.handler === gaveUp
+  if (gaveUp && plan.some(refires) && !plan.some((a) => a.type === 'record' && a.patch?.handback === null)) {
+    plan = plan.filter((a) => !refires(a)).concat(note(`${gaveUp} ran out of attempts — it waits for you`))
+  }
   // A fresh implement or address-review starts its own count of continuations.
   if (s.record?.continues && plan.some((a) => a.type === 'fire' && CONTINUES.has(a.handler) && !a.flags?.continuation)) plan = plan.concat(record({ continues: 0 }))
   if (untouched(s, config)) return plan

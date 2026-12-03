@@ -24,8 +24,8 @@ review led by `review.bodyHeader` already exists, or a fallback comment led by i
 `flags.onDemand` is false → post nothing, journal that, and end. A question review is not yours,
 and never stops you.
 
-GitHub access follows the loop's rule: `mcp__github__*` in a routine or subagent, `gh` only when
-invoked locally. Names and values below come from `loop-config.json` — read it first.
+GitHub access follows `start-run`'s rule in a routine or subagent, and uses `gh` when invoked
+locally. Names and values below come from `loop-config.json` — read it first.
 
 ## Stance
 
@@ -177,6 +177,10 @@ mcp__github__add_comment_to_pending_review  … path:<file> line:<n> body:<findi
 mcp__github__pull_request_review_write   method:"submit_pending" … event:"COMMENT" body:<the body below>
 ```
 
+With no `mcp__github__*`, those three calls are one: `gh api -X POST
+repos/$ORG/$REPO/pulls/<n>/reviews --input review.json`, carrying `event: "COMMENT"`, the body,
+and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
+
 End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`. Anchor every finding to a line **inside a
 diff hunk**, the unchanged context lines of a hunk included. The call refuses any line outside
 one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
@@ -212,7 +216,7 @@ budget counts the marker, so no run buys room by dropping it.
 own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks the merge.
 (why: docs/why.md#reviews-are-comment-only)
 
-## If the pending-review tools do not resolve
+## If no review call resolves
 
 Fall back to **one PR issue comment** carrying the identical body, findings referenced as
 `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
