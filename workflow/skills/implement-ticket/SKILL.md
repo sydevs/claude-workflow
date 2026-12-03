@@ -75,11 +75,15 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    destructive work. In a routine nobody can answer, a decision goes as step 4 says.
 
 6. **Worktree by default, on its final branch.** `EnterWorktree` names its own branch, and a
-   rename afterwards breaks `ExitWorktree`. Create the worktree yourself, then enter it by path:
+   rename afterwards breaks `ExitWorktree`. `cd` into the repo's own checkout, create the worktree
+   there, then enter it by path:
    ```bash
-   git worktree add .claude/worktrees/<slug> -b claude/<type>-<number>-<slug> origin/<default-branch>
+   cd <repo-checkout> && git worktree add .claude/worktrees/<slug> -b claude/<type>-<number>-<slug> origin/<default-branch>
    ```
-   Then `EnterWorktree path:.claude/worktrees/<slug>`. The branch is
+   Then `EnterWorktree path:.claude/worktrees/<slug>`. ⚠ **Never call `EnterWorktree` from another
+   repo's checkout or worktree.** That switch is a safety prompt auto mode cannot approve, and
+   the run waits on it until its lease is gone. (why: docs/why.md#a-worktree-is-entered-from-its-own-checkout)
+   The branch is
    **`claude/<type>-<number>-<slug>`** — a cloud session pushes only to `claude/*`, and the
    number is what step 2 finds next time. `--no-worktree` falls back to a plain branch. Set the
    checkout up as preflight says, then `/workflow:dev-server` if the work needs one.
@@ -149,6 +153,9 @@ The record points at the roadmap goal, and you hold its lock. `flags.children` l
 children the set builds — one per repo, a producer and the consumers whose `Blocked by:` names
 it. Build them all in this session, through the steps above, each in its own repo's checkout,
 worktree and branch. (why: docs/why.md#a-cross-repo-set-is-built-together)
+
+- **Move between children through the checkout.** `ExitWorktree action:"keep"`, `cd` into the
+  next child's checkout, then step 6 — to return to a child's worktree as much as to start one.
 
 - **The steps read each child, not the goal.** Step 1's criteria are the child's. The
   authorisation is the `implement` on the goal, which the dispatcher carried to every child.

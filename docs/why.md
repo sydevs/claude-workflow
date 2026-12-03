@@ -56,11 +56,29 @@ An approval prompt in an unattended run does not fail. It **waits**, and the run
 memory of the gap. One WeMeditateWeb run lost about 75 minutes this way, against Claude Code's
 Protected Paths guard. When wall-clock time jumps, being blocked *is* the explanation.
 
-From outside it is visible: the routines API reports a stalled session as
-`worker_status: requires_action` within about 90 seconds. Six consecutive `loop-WeMeditateWeb` runs
-sat in that state on WeMeditateWeb#97, each burning its full 150-minute lease, because the
-dispatcher does not poll for it. Until that known gap closes, `start-run`'s protected-path check is
-what keeps runs out of the trap.
+Three ways in are known:
+
+- **A Protected Path.** Six consecutive `loop-WeMeditateWeb` runs stalled on an `.npmrc` write
+  on WeMeditateWeb#97, each burning its full 150-minute lease.
+- **A safety check auto mode cannot approve.** The SahajCloud#1078 set build spent 360 minutes on
+  an `EnterWorktree` called from another repo's checkout (claude-workflow#268).
+- **Repeated classifier blocks**, which auto mode escalates to a prompt
+  ([scheduled tasks docs](https://code.claude.com/docs/en/routines)).
+
+From outside it is visible, but not to the dispatcher. The session record reports
+`session_status: SESSION_STATUS_REQUIRES_ACTION` (bucket `BLOCKED`), where a finished run reports
+`SESSION_STATUS_IDLE`, and its events name the pending tool call. Only a claude.ai sign-in reads
+either:
+
+- The routine token "grants no read access"
+  ([fire reference](https://platform.claude.com/docs/en/api/claude-code/routines-fire)).
+- No documented endpoint returns a Claude Code session's status.
+- Neither a fired nor a cron routine session carries `get_session`.
+
+So the sweep still charges a stall as `timed out` and re-fires it into the same prompt, and charges
+a session that sat queued behind a usage limit the same way. claude-workflow#268 holds the fix,
+parked until such a reader exists. Until then, prevention is the whole defence: `start-run`'s
+protected-path check, and a skill rule for each other way in as it is found.
 
 Wake events carry an authoritative `current-time` in GitHub's own frame. Prefer it over the local
 clock for anything compared against a GitHub timestamp.
@@ -2531,6 +2549,23 @@ merging closes its ticket, which frees the consumer through `unblock-check` with
 session, and the contract re-sync lands on the consumer's PR
 (see [Docs fixes and re-syncs ride the feature](#docs-fixes-and-re-syncs-ride-the-feature)). A
 child blocked by anything outside the set still waits, and starts alone once its blocker clears.
+
+## A worktree is entered from its own checkout
+
+The set build for SahajCloud#1078 spent its whole 360-minute lease on 2026-11-16 and left no
+branch, no PR and no journal entry (claude-workflow#268). It had built claude-workflow#258 in that
+repo's worktree and left it with `ExitWorktree`, which put the session back in the claude-workflow
+checkout. From there it called `EnterWorktree` on SahajCloud's worktree, to finish #1168.
+
+`EnterWorktree` switches by path only to a worktree of the repository the session stands in. A
+nested repo's worktree is reachable only on the first entry from the launch directory. Anything
+else is a permission-root relocation, a safety check that auto mode cannot approve. The prompt
+waited, and the session sat at `SESSION_STATUS_REQUIRES_ACTION` until the deadline. Three minutes
+earlier the same call into claude-workflow's worktree, made after a `cd` into claude-workflow, had
+gone through.
+
+No protected path was involved, so `start-run`'s check could not see it coming. `cd` first is the
+whole fix.
 
 ## The reviewer's ask is the spec
 
