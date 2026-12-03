@@ -2503,6 +2503,23 @@ session, and the contract re-sync lands on the consumer's PR
 (see [Docs fixes and re-syncs ride the feature](#docs-fixes-and-re-syncs-ride-the-feature)). A
 child blocked by anything outside the set still waits, and starts alone once its blocker clears.
 
+## A worktree is entered from its own checkout
+
+The set build for SahajCloud#1078 spent its whole 360-minute lease on 2026-11-16 and left no
+branch, no PR and no journal entry (claude-workflow#268). It had built claude-workflow#258 in that
+repo's worktree and left it with `ExitWorktree`, which put the session back in the claude-workflow
+checkout. From there it called `EnterWorktree` on SahajCloud's worktree, to finish #1168.
+
+`EnterWorktree` switches by path only to a worktree of the repository the session stands in. A
+nested repo's worktree is reachable only on the first entry from the launch directory. Anything
+else is a permission-root relocation, a safety check that auto mode cannot approve. The prompt
+waited, and the session sat at `SESSION_STATUS_REQUIRES_ACTION` until the deadline. Three minutes
+earlier the same call into claude-workflow's worktree, made after a `cd` into claude-workflow, had
+gone through.
+
+No protected path was involved, so `start-run`'s check could not see it coming. `cd` first is the
+whole fix.
+
 ## The reviewer's ask is the spec
 
 **This amends [The work you hold takes what joins it](#the-work-you-hold-takes-what-joins-it)**,
