@@ -76,9 +76,10 @@ either:
 - Neither a fired nor a cron routine session carries `get_session`.
 
 So the sweep still charges a stall as `timed out` and re-fires it into the same prompt, and charges
-a session that sat queued behind a usage limit the same way. claude-workflow#268 holds the fix,
-parked until such a reader exists. Until then, prevention is the whole defence: `start-run`'s
-protected-path check, and a skill rule for each other way in as it is found.
+a session that sat queued behind a usage limit the same way. claude-workflow#268 specifies that
+fix and closed unbuilt on 2026-12-03, because no such reader exists: reopen it when one does.
+Prevention is the whole defence meanwhile: `start-run`'s protected-path check, and a skill rule
+for each other way in as it is found.
 
 Wake events carry an authoritative `current-time` in GitHub's own frame. Prefer it over the local
 clock for anything compared against a GitHub timestamp.
