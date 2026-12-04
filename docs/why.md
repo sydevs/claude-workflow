@@ -1761,6 +1761,12 @@ the critic and a human approval, a copy-only one still needs neither. It costs o
 site schema change, which is what `contractSyncPlan` already asks for whenever the check cannot
 vouch.
 
+One rebuilt file is a `paths` entry anyway: SahajAtlasWeb's `src/types/payload/provenance.json`,
+the commit and a hash of each copy its `types:cms` fetched. It is JSON that no build reads, so it
+lands nothing at module scope, and its command writes it byte for byte from the copies beside it.
+As a `generated` entry it would have cost a human approval on every type re-sync there; as a
+`paths` one the contract check also refuses a hand edit to it.
+
 ## A translation key is approved by Actions
 
 SahajCloud#1273 added two atlas strings: one schema leaf each, the same two keys in nine locale

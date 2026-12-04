@@ -345,7 +345,8 @@
         "paths": [
           "src/types/payload/payload-types.ts",
           "src/types/payload/response-types.ts",
-          "src/lib/shape/atlas-url-contract.json"
+          "src/lib/shape/atlas-url-contract.json",
+          "src/types/payload/provenance.json"
         ]
       },
       "SahajAtlasWordpress": {
