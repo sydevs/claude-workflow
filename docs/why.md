@@ -853,6 +853,41 @@ beside "shorten by leaving things out, never by compressing", since `write-ticke
 with exit 0, which hid this gap for three weeks, so `workflow/lib/budget.test.mjs` now fails for
 any `--kind` a skill names that `writing.budgets` does not.
 
+## A budget charges prose, not boilerplate
+
+`writing.budgets` was written to bound what a later run pays to read, and `budget.mjs` counts the
+whole artefact so that no container can hide text. Two of the things it counted were not the run's
+to shorten: `identity.commentMarker`, 124 characters that `start-run` requires and forbids cutting,
+and the harness attribution footer, 56 more that the server writes and rewrites. A fixed 180 the
+author cannot vary means the number permits a different amount of prose in every artefact.
+
+**The week of 2026-11-29 measured the cost.** Eight sessions over four distinct days spent four to
+seven rounds of cut-and-remeasure, and two of them cut what a skill requires rather than prose —
+*"seven trim rounds against What was checked, which the skill requires to carry its evidence"*
+(sydevs/SahajCloud#1354), *"four trim rounds to hold 4 findings plus the evidence"*
+(sydevs/SahajCloud#1351). The arithmetic was exact and repeated: of `comment`'s 1200, nine
+`#discussion_r<id>` links cost 585 (sydevs/SahajCloud#1357) and the mandated blocks 180, leaving
+about 435 for words. `reviewReply`'s 600 left about 476 (sydevs/SahajCloud#1324).
+
+So the limit is compared against what the run chose to write, and `reason` names both numbers.
+
+- **A mandated block is not a container.** `<details>` is the author's choice and holds anything; a
+  mandated block is one fixed literal, matched exactly, counted once however often it appears.
+  Nothing can be hidden inside it, and paying per copy would reward repeating it.
+- **No number in `loop-config.json` moves**, so the cap on prose is unchanged and the decision
+  stays a data edit. `review.bodyHeader`'s 24 characters are still charged: a heading is the run's
+  own text.
+- **For `reviewBody` this is a real raise of 180 for prose**, because its 2000 was sized *including*
+  the boilerplate and set to bind at an observed 1913-character outlier. Three sessions on two days
+  show the outlier is now the ordinary case, and that what binds is the findings list and the
+  evidence the skill demands.
+- **The literal is the harness's, so it can drift.** A drifted literal stops matching and charges
+  the footer again, which is the safe direction; `budget.test.mjs` pins the fallback to the config
+  and refuses a second copy of the marker.
+- **It does not answer the variable half.** Thread permalinks scale with the thread count and no
+  exemption can bound them. That is the part still worth a decision, and the counts are in the
+  weekly usage report.
+
 ## The marker check belongs in the script
 
 `start-run` says to append `identity.commentMarker` to every comment, and that the budget may never
