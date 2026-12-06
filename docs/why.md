@@ -876,9 +876,9 @@ So the limit is compared against what the run chose to write, and `reason` names
 
 - **A mandated block is not a container.** `<details>` is the author's choice and holds anything; a
   mandated block is one fixed literal, matched exactly, counted once however often it appears.
-  Nothing can be hidden inside it, and paying per copy would reward repeating it. A block found
-  inside another found block is dropped rather than added, because the blocks come from two config
-  homes and summing an overlap would hand back room nobody granted.
+  Nothing can be hidden inside it, and paying per copy would reward repeating it. A block contained
+  in another found block is dropped rather than added, since the blocks come from two config homes;
+  two that merely share text are not caught, and nothing overlaps today.
 - **No number in `loop-config.json` moves, and that is the point: the room for prose rises by
   exactly what the rules mandate**, which is 182 where both blocks land and 58 on a `journalEntry`,
   whose marker is not mandated. Five numbers each hand-encoding its own offset is the computation
