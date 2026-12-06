@@ -871,11 +871,14 @@ seven rounds of cut-and-remeasure, and two of them cut what a skill requires rat
 leaving about 433 for words. `reviewReply`'s 600 left about 476 (sydevs/SahajCloud#1324).
 
 **A run measures its draft, and the footer is not in it yet.** The server writes that block after
-the check, so the relief a session feels is the marker's 124, and the footer's 58 is what makes a
-re-measure of the posted artefact charge the same number as the draft did.
-sydevs/claude-workflow#352's own adversarial review is the pair: GitHub hands back 2054 characters
+the check, so the relief a session feels is the marker's 124, and the footer's 58 is what keeps a
+re-measure of the posted artefact within a newline of the draft's charge.
+sydevs/claude-workflow#352's own adversarial review is one pair: GitHub hands back 2054 characters
 ending in the 58-character footer, so the draft was 1996 — `OK` on `main` with 4 to spare, while
-the posted artefact measures `OVER` by 54. This branch charges 1872 for both.
+the posted artefact measures `OVER` by 54. This branch charges 1872 for both. That PR's
+`address-review` summary comment is the second pair, on the kind that binds: 1289 drafted, 1347
+posted, charged 1165 and 1166 — the comment separator is `\n\n\n`, so the posted shape pays its one
+spare newline and nothing else.
 
 So the limit is compared against what the run chose to write, and `reason` names both numbers.
 
