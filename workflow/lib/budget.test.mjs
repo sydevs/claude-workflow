@@ -133,8 +133,7 @@ test('an unbudgeted kind is reported, not cut', () => {
 })
 
 // fit() answered OK on an unmarked comment while check() answered
-// MISSING_MARKER on the same text, so a run that only fits could post
-// unmarked. The marker also counts toward the limit.
+// MISSING_MARKER on the same text, so a run that only fits could post unmarked.
 test('fit answers MISSING_MARKER on a kind that requires one, and cuts nothing', () => {
   const opts = { markerRequired: ['comment'], marker: '<sub>marker</sub>' }
   const f = fit(entry('z'.repeat(4000)), 'comment', budgets, opts)
