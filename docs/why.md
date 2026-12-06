@@ -868,9 +868,14 @@ seven rounds of cut-and-remeasure, and two of them cut what a skill requires rat
 (sydevs/SahajCloud#1354), *"four trim rounds to hold 4 findings plus the evidence"*
 (sydevs/SahajCloud#1351). The arithmetic was exact and repeated: of `comment`'s 1200, nine
 `#discussion_r<id>` links cost 585 (sydevs/SahajCloud#1357) and the mandated blocks 182, leaving
-about 433 for words. `reviewReply`'s 600 left about 476 (sydevs/SahajCloud#1324). Measured against
-the three artefacts posted that week, the relief is exactly 182 on an issue comment and on a
-submitted review body alike, so it is not a bodies-only effect.
+about 433 for words. `reviewReply`'s 600 left about 476 (sydevs/SahajCloud#1324).
+
+**A run measures its draft, and the footer is not in it yet.** The server writes that block after
+the check, so the relief a session feels is the marker's 124, and the footer's 58 is what makes a
+re-measure of the posted artefact charge the same number as the draft did.
+sydevs/claude-workflow#352's own adversarial review is the pair: GitHub hands back 2054 characters
+ending in the 58-character footer, so the draft was 1996 — `OK` on `main` with 4 to spare, while
+the posted artefact measures `OVER` by 54. This branch charges 1872 for both.
 
 So the limit is compared against what the run chose to write, and `reason` names both numbers.
 
