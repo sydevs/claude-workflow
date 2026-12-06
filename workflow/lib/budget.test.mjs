@@ -126,10 +126,13 @@ test('check still reports over and under on the whole artefact', () => {
   assert.equal(check('x'.repeat(1200), 'comment', budgets, noMarker).verdict, 'OK')
 })
 
+// A result that cut nothing answers the same question as one that cut: an
+// early return without `written` left a caller unable to ask either.
 test('an unbudgeted kind is reported, not cut', () => {
   const f = fit(entry(), 'review', budgets)
   assert.equal(f.verdict, 'UNBUDGETED')
   assert.equal(f.dropped, 0)
+  assert.equal(f.written, entry().length)
 })
 
 // fit() answered OK on an unmarked comment while check() answered
@@ -140,6 +143,7 @@ test('fit answers MISSING_MARKER on a kind that requires one, and cuts nothing',
   assert.equal(f.verdict, 'MISSING_MARKER')
   assert.equal(f.dropped, 0)
   assert.equal(f.text, entry('z'.repeat(4000)), 'the text comes back untouched')
+  assert.equal(f.written, entry('z'.repeat(4000)).length)
 })
 
 test('fit cuts once the marker is there', () => {
