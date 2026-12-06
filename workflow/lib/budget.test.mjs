@@ -252,7 +252,7 @@ test('a kind outside markerRequired passes without a marker', () => {
   assert.equal(check('x', 'journalEntry', budgets, { markerRequired, marker }).verdict, 'OK')
 })
 
-// MISSING_MARKER comes first because the marker is 124 characters and counts.
+// MISSING_MARKER comes first: an artefact missing it is incomplete, not long.
 test('a missing marker is reported before an overage', () => {
   const over = 'x'.repeat(budgets.comment + 1)
   assert.equal(check(over, 'comment', budgets, { markerRequired, marker }).verdict, 'MISSING_MARKER')

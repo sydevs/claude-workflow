@@ -199,7 +199,7 @@ assessment, which is where it reads better anyway.
    is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
-budget counts the marker, so no run buys room by dropping it.
+budget does not charge the marker, so dropping it buys no room and `budget.mjs` refuses the body.
 (why: docs/why.md#a-review-body-has-its-own-budget)
 
 ## Verdicts
