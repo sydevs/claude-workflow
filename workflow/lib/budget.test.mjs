@@ -320,7 +320,7 @@ test('a mandated block is written but not charged', () => {
   assert.equal(r.verdict, 'OK', r.reason)
   assert.equal(r.chars, budgets.comment, 'prose alone is charged')
   assert.equal(r.written, prose.length + marker.length + FOOTER.length)
-  assert.equal(r.mandated, marker.length + FOOTER.length)
+  assert.equal(r.written - r.chars, marker.length + FOOTER.length)
 })
 
 test('prose over the budget is still OVER, mandated blocks or not', () => {
@@ -343,7 +343,7 @@ test('a mandated block repeated is uncounted once', () => {
 test('a block inside another found block is dropped, not added', () => {
   const opts = { markerRequired: [], marker, uncounted: [FOOTER, FOOTER, '_Generated'] }
   const r = check(`x${FOOTER}`, 'comment', budgets, opts)
-  assert.equal(r.mandated, FOOTER.length)
+  assert.equal(r.written - r.chars, FOOTER.length)
 })
 
 // fit() cutting against the raw length while check() compares the charged one

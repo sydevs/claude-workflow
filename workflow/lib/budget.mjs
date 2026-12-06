@@ -96,7 +96,7 @@ export function counted(text, options = {}) {
   const mandated = found
     .filter((b) => !found.some((other) => other !== b && other.includes(b)))
     .reduce((n, b) => n + b.length, 0)
-  return { chars: body.length - mandated, written: body.length, mandated }
+  return { chars: body.length - mandated, written: body.length }
 }
 
 /**
@@ -196,8 +196,8 @@ export function fit(text, kind, budgets = DEFAULT_BUDGETS, options = {}) {
   // once. Only the verb a caller is told to repeat differs.
   const pre = check(text, kind, budgets, options)
   if (pre.verdict === 'UNBUDGETED' || pre.verdict === 'MISSING_MARKER') {
-    return { text: String(text), dropped: 0, chars: pre.chars, limit: pre.limit,
-      verdict: pre.verdict, reason: pre.reason.replace(/re-check$/, 're-fit') }
+    return { text: String(text), dropped: 0, chars: pre.chars, written: pre.written,
+      limit: pre.limit, verdict: pre.verdict, reason: pre.reason.replace(/re-check$/, 're-fit') }
   }
   const limit = pre.limit
   // The same length `check()` compares, or a fit would cut lines to pay for a
