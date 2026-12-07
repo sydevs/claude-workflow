@@ -319,11 +319,16 @@
           {
             "producer": "SahajCloud",
             "path": "src/payload-types.ts"
+          },
+          {
+            "producer": "SahajCloud",
+            "path": "src/lib/livePreview/translationPreview.ts"
           }
         ],
-        "command": "pnpm run types:cms",
+        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o lib/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts",
         "paths": [
-          "types/payload/payload-types.ts"
+          "types/payload/payload-types.ts",
+          "lib/live-preview/translation-preview.ts"
         ]
       },
       "SahajAtlasWeb": {
@@ -339,14 +344,19 @@
           {
             "producer": "SahajCloud",
             "path": "src/lib/atlas/atlas-url-contract.json"
+          },
+          {
+            "producer": "SahajCloud",
+            "path": "src/lib/livePreview/translationPreview.ts"
           }
         ],
-        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o src/lib/shape/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json",
+        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o src/lib/shape/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json && curl -fsSL --retry 3 -o src/config/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts",
         "paths": [
           "src/types/payload/payload-types.ts",
           "src/types/payload/response-types.ts",
           "src/lib/shape/atlas-url-contract.json",
-          "src/types/payload/provenance.json"
+          "src/types/payload/provenance.json",
+          "src/config/live-preview/translation-preview.ts"
         ]
       },
       "SahajAtlasWordpress": {
