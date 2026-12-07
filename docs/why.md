@@ -853,6 +853,57 @@ beside "shorten by leaving things out, never by compressing", since `write-ticke
 with exit 0, which hid this gap for three weeks, so `workflow/lib/budget.test.mjs` now fails for
 any `--kind` a skill names that `writing.budgets` does not.
 
+## A budget charges prose, not the blocks a rule mandates
+
+`writing.budgets` was written to bound what a later run pays to read, and `budget.mjs` counts the
+whole artefact so that no container can hide text. Two of the things it counted were not the run's
+to shorten: `identity.commentMarker`, which `start-run` requires and forbids cutting, and the
+harness attribution footer, which the server writes and rewrites — the blank line before `---`
+included, because the separator is the server's too. 124 + 58: a fixed 182 the author cannot vary
+means the number permits a different amount of prose in every artefact.
+
+**The week of 2026-11-29 measured the cost.** Eight sessions over four distinct days spent four to
+seven rounds of cut-and-remeasure, and two of them cut what a skill requires rather than prose —
+*"seven trim rounds against What was checked, which the skill requires to carry its evidence"*
+(sydevs/SahajCloud#1354), *"four trim rounds to hold 4 findings plus the evidence"*
+(sydevs/SahajCloud#1351). The arithmetic was exact and repeated: of `comment`'s 1200, nine
+`#discussion_r<id>` links cost 585 (sydevs/SahajCloud#1357) and the mandated blocks the 182 above,
+leaving about 433 for words. `reviewReply`'s 600 left about 476 (sydevs/SahajCloud#1324).
+
+**A run measures its draft, and the footer is not in it yet.** The server writes that block after
+the check, so the relief a session feels is the marker's 124, and the footer's 58 is what keeps a
+re-measure of the posted artefact within a newline of the draft's charge.
+sydevs/claude-workflow#352's own adversarial review is one pair: GitHub hands back 2054 characters
+ending in the 58-character footer, so the draft was 1996 — `OK` on `main` with 4 to spare, while
+the posted artefact measures `OVER` by 54. This branch charges 1872 for both. That PR's
+`address-review` summary comment is the second pair, on the kind that binds: 1289 drafted, 1347
+posted, charged 1165 and 1166 — the comment separator is `\n\n\n`, so the posted shape pays its one
+spare newline and nothing else.
+
+So the limit is compared against what the run chose to write, and `reason` names both numbers.
+
+- **A mandated block is not a container.** `<details>` is the author's choice and holds anything; a
+  mandated block is one fixed literal, matched exactly. It is counted once however often it appears,
+  because paying per copy would reward repeating it, and a contained duplicate is dropped rather
+  than added; two blocks that merely share text are not caught, and nothing overlaps today.
+  `budget.test.mjs` holds the cases.
+- **No number in `loop-config.json` moves, and that is the point: the room for prose rises by
+  exactly what the rules mandate** — and by nothing at all on a `journalEntry` draft, which carries
+  no marker. Five numbers each hand-encoding its own offset is the computation
+  re-derived five times that `CLAUDE.md` forbids, and a number cannot say *only when the block is
+  there*. `review.bodyHeader`'s 24 characters stay charged: a heading is the run's own text.
+- **For `reviewBody` that raise is real, not a restoration.** Its 2000 was sized *including* the
+  mandated blocks, to bind at an observed 1913-character outlier. Three sessions on two days show the
+  outlier is now the ordinary case, and that what binds is the findings list and the evidence the
+  skill demands.
+- **The literal is the harness's, so it can drift.** A drifted literal stops matching and charges
+  the footer again, which is the safe direction; `budget.test.mjs` pins the fallback to the config.
+- **It answers about a sixth of the measured pressure, and no more.** Thread permalinks scale with
+  the thread count and no literal can bound them: 124 against 585 for nine links out of 1200. It
+  would have spared the one- and two-round sessions, not sydevs/SahajCloud#1354's seven. The rest
+  is a ceiling or a skill question, each reviewable only on its own, and the counts are in the
+  weekly usage report.
+
 ## The marker check belongs in the script
 
 `start-run` says to append `identity.commentMarker` to every comment, and that the budget may never
@@ -867,8 +918,8 @@ on stdin and the marker through `loadLoopConfig()`.
 - **`--fit` answers the rule too, before it cuts.** It applied no marker rule at all, so
   `--fit --kind comment` printed `OK` on a comment carrying no `identity.commentMarker` — the one
   answer `start-run` says it cannot give. Two runs read that `OK` and posted unmarked
-  (sydevs/SahajCloud#1127 and #1135, 2026-11-12). The marker counts toward the limit, so a body
-  cut without it is cut to the wrong length. `journalEntry`, the one kind `finish-run` fits, is
+  (sydevs/SahajCloud#1127 and #1135, 2026-11-12). An artefact missing the marker is incomplete, so
+  nothing should be cut from it yet. `journalEntry`, the one kind `finish-run` fits, is
   outside `markerRequired`, so no shipped caller changes behaviour and the fix's own tests are
   its only exercise.
 - **Presence, not position.** A loop comment carries the harness footer after the marker, so an
