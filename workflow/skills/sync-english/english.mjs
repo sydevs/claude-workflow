@@ -23,7 +23,6 @@ import { flag } from '../../lib/config.mjs'
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const filled = (v) => typeof v === 'string' && v.trim() !== ''
-const FORMS = ['zero', 'one', 'two', 'few', 'many', 'other']
 
 /** Every leaf of a schema as `[path, node]`, in declaration order. */
 function* leaves(node, path = []) {
@@ -44,9 +43,9 @@ function overrideFor(node, stored, path) {
   if (node.plural) {
     const declared = isObj(node.default) ? node.default : {}
     const next = { ...declared }
-    for (const f of FORMS) {
+    for (const f of new Set(['one', 'other', ...Object.keys(declared)])) {
       const v = parent[`${key}_${f}`]
-      if ((f === 'one' || f === 'other' || Object.hasOwn(declared, f)) && filled(v)) next[f] = v
+      if (filled(v)) next[f] = v
     }
     return same(next, declared) ? undefined : next
   }
