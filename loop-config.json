@@ -219,7 +219,7 @@
     ]
   },
   "auditCalendar": {
-    "$comment": "UTC weekday → audit skill, or a list taking turns from rotationEpoch; monthly.<weekday>.<n> overrides the nth such weekday.",
+    "$comment": "UTC weekday → audit skill, or a list taking turns from rotationEpoch; monthly.<weekday>.<n> overrides the nth such weekday; chores.<weekday> run first, every week.",
     "monday": [
       "audit-deps",
       "audit-contracts"
@@ -230,6 +230,11 @@
     "friday": "cut-release",
     "saturday": "audit-code",
     "sunday": "improve-loop",
+    "chores": {
+      "monday": [
+        "sync-english"
+      ]
+    },
     "rotationEpoch": "2026-10-05"
   },
   "auditAngles": {
@@ -396,6 +401,25 @@
         "generated": [
           "src/payload-types.ts"
         ]
+      }
+    }
+  },
+  "englishSync": {
+    "$comment": "sync-english: where each translations global is read in production, and the schema whose defaults its English overrides become.",
+    "api": "https://cloud.sydevelopers.com/api/globals",
+    "keyEnv": "SAHAJCLOUD_API_KEY",
+    "globals": {
+      "sy-atlas-translations": {
+        "repo": "SahajAtlasWeb",
+        "schema": "src/config/translations/schema.json"
+      },
+      "wm-web-translations": {
+        "repo": "WeMeditateWeb",
+        "schema": "lib/i18n/schema.json"
+      },
+      "wm-app-translations": {
+        "repo": "SahajCloud",
+        "schema": "src/globals/WeMeditateAppTranslations/translationsSchema.json"
       }
     }
   },

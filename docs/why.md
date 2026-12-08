@@ -1890,6 +1890,30 @@ SahajCloud's CI proves is today's English. A dropped key, or new words for an un
 still gets a person, as a rename or removal always did. The translation check then carries the
 PR, and refuses it alone once it outgrows that, so the contract check stays quiet.
 
+## English flows back to the repo that declares it
+
+An editor may reword English in SahajCloud's admin. The override wins at once, in English and in
+every locale that falls back to it, but machine translation, review marks and the declaring site
+read the schema's `default`. Nothing moved it there, so the override and the default would drift
+apart for good. Reading the normal API cannot tell an override from a default, so the read is
+`?merge=false`, which returns the published overrides alone, with the loop's read-only client key.
+
+The move is a weekly `sync-english` chore, one PR per declaring repo, through `finalize-pr`. A
+person reviews each, because an override can be older than a default a developer has since
+reworded, and moving it would undo that rewording. Once the PR merges and the schema syncs back,
+the override equals the default, and SahajCloud's nightly prune drops it. A richText override is
+Lexical, which the script cannot write as the schema's Markdown, so the session converts it by
+hand.
+
+## A weekly chore takes no audit's night
+
+Every night already ran one audit, and the English sync needed a weekly slot. Taking a night from
+`audit-code` would have dropped a whole family's rotation; a routine of its own would have needed
+one more routine created by hand. A chore is three reads and usually nothing to move, so
+`auditCalendar.chores.<weekday>` runs it before that night's audit instead, whichever audit that
+is, override included. The proposal ceiling does not cap it: a chore opens upkeep PRs, not
+proposals (owner decision, 2026-12-08).
+
 ## The lease is a ref, not a label
 
 The label was taken too late to be a mutex: `gather` read `locked`, `decide` ran on that snapshot,

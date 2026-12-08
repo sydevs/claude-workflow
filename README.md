@@ -194,6 +194,7 @@ Run by the nightly routine through `run-audit`:
 | `cut-release` | the changelog and version-bump PR; merging it publishes the release |
 | `audit-contracts` | alternate Mondays: checks the cross-repo contracts, and opens PRs where the source is plainly right |
 | `improve-loop` | grades the week, reports usage, and proposes loop changes as a PR, and goals as Roadmap proposals |
+| `sync-english` | a weekly chore, before Monday's audit: each English override an editor saved in SahajCloud, moved into its declaring schema's default, one PR per repo |
 
 Every run begins with `start-run` and ends with `finish-run`, which writes one comment on the day's
 `ops-journal` issue in this repo. Every ticket follows `format-ticket`. A merged SahajCloud PR that

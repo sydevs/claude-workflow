@@ -14,8 +14,11 @@
  * override never skips an angle. Counting dates rather than reading
  * the journal means a missed night does not break the rotation.
  *
+ * `auditCalendar.chores.<weekday>` names the weekly chores that run before
+ * that night's audit, whatever it is, so a chore takes no audit's night.
+ *
  * Usage:  node calendar.mjs [--date YYYY-MM-DD] [--config path]
- * stdout: { date, day, skill, override, family?, angle?, index?, of? }
+ * stdout: { date, day, skill, override, chores, family?, angle?, index?, of? }
  * Pure: it never fetches.
  */
 
@@ -50,7 +53,7 @@ export function tonight(config, date = new Date()) {
   // A list takes turns: Mondays alternate audit-deps and audit-contracts.
   const slot = cal[day] ?? null
   const skill = override ?? (Array.isArray(slot) ? slot[runsBefore(cal, day, d) % slot.length] ?? null : slot)
-  const out = { date: isoDay(d), day, skill, override: Boolean(override) }
+  const out = { date: isoDay(d), day, skill, override: Boolean(override), chores: cal.chores?.[day] || [] }
   const rotation = config.auditAngles?.[day]
   if (skill !== 'audit-code' || override || !rotation?.angles?.length) return out
 
