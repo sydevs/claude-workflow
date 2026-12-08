@@ -104,8 +104,8 @@ wires it in calls `secret-scan.yml`, which fails a PR only for a secret its own 
 contract consumer's CI calls `actions/contract-check`, which fails a PR only for a copied contract
 it changes to something its source does not produce.
 
-**A PR of nothing but new translation keys** (`translationOnly` in `loop-config.json`) skips the
-critic, and a bot's own is approved by Actions, as a contract sync is. `actions/change-scope`'s
+**A PR of nothing but new translation keys**, or of the machine text a schema sync owes
+(`translationOnly` in `loop-config.json`), skips the critic, and a bot's own is approved by Actions, as a contract sync is. `actions/change-scope`'s
 `narrow` lane lets its CI run only the targeted tests.
 
 ## Skills you run
@@ -182,6 +182,7 @@ Fired by the dispatcher (GitHub Actions) on events:
 | `fix-ci` | a red required check on a bot PR, up to 3 times; a failed Railway preview, once per head | one fix commit, or a comment naming the log line |
 | `audit-deps` | the daily check finding a Dependabot alert due | PRs that fix the vulnerable dependencies in that repo |
 | `resolve-conflicts` | a bot PR that conflicts, draft or ready, once per head | `main` merged in, conflicts resolved |
+| `translate-sync` | a contract-sync PR in a repo that commits machine text, once per head the sync wrote | the machine translations the synced schemas owe |
 
 Run by the nightly routine through `run-audit`:
 

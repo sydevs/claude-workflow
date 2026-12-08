@@ -76,6 +76,10 @@
       "model": "sonnet",
       "skill": "resolve-conflicts"
     },
+    "translate": {
+      "model": "opus",
+      "skill": "translate-sync"
+    },
     "review-pr": {
       "model": "opus",
       "skill": "review-pr"
@@ -104,6 +108,7 @@
       "address-review",
       "fix-ci",
       "resolve-conflicts",
+      "translate",
       "review-pr",
       "audit-deps"
     ],
@@ -150,6 +155,7 @@
       "address-review": 150,
       "fix-ci": 60,
       "resolve-conflicts": 45,
+      "translate": 60,
       "review-pr": 45,
       "audit-deps": 90
     },
@@ -394,15 +400,15 @@
     }
   },
   "translationOnly": {
-    "$comment": "Per repo, the files a new translation key touches. A PR changing only these, and only by adding keys (dispatcher/translations.mjs), skips the critic, and a bot's own is approved by Actions (why: docs/why.md#a-translation-key-is-approved-by-actions).",
-    "maxFiles": 40,
+    "$comment": "Per repo, the files a new translation key touches. A PR changing only these, and only by adding keys or translating them afresh (dispatcher/translations.mjs), skips the critic, and a bot's own is approved by Actions (why: docs/why.md#a-translation-key-is-approved-by-actions).",
+    "maxFiles": 64,
     "repos": {
       "SahajCloud": {
         "schemas": [
           "src/globals/*Translations/translationsSchema.json"
         ],
-        "seeds": [
-          "seeds/*-translations/data.*.json"
+        "machine": [
+          "src/lib/translations/machine/*/*.json"
         ],
         "generated": [
           "src/payload-types.ts"

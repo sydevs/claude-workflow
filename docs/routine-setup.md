@@ -649,6 +649,7 @@ The handlers in `dispatch.handlers`, and the skill each names:
 | `revise-roadmap` | `revise-roadmap` | new |
 | `review-pr` | `review-pr` | handler `adversarial-review` |
 | `address-review`, `fix-ci`, `resolve-conflicts` | same name | — |
+| `translate` | `translate-sync` | new |
 | `audit-nightly` (cron, not dispatched) | `run-audit` | handler `survey-nightly`, skill `survey-routine` |
 
 `payload.mjs` refuses a record whose handler `loop-config.json` does not name, so a record fired

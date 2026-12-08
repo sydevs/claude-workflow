@@ -418,9 +418,11 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.pr.contractSync = syncBranch ? await contractSyncFacts(gh, base, pr, reviews, config) : null
   // A PR of nothing but new translation keys needs no critic, and a bot's own
   // is approved by Actions. Contents are read only when every path qualifies.
-  // (why: docs/why.md#a-translation-key-is-approved-by-actions)
-  const translation = !syncBranch && pr.state === 'open' && translationRules(config, repo)
-    ? await translationFacts(gh, { owner, repo }, pr, config) : { ok: false }
+  // A sync PR the machine text was translated onto is one too.
+  // (why: docs/why.md#a-translation-key-is-approved-by-actions,
+  // docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  const translation = !s.pr.contractSyncOnly && pr.state === 'open' && translationRules(config, repo)
+    ? await translationFacts(gh, { owner, repo }, pr, config, { sync: syncBranch }) : { ok: false }
   s.pr.translationOnly = translation.ok
   s.pr.translationReason = translation.reason || null
   s.pr.translationCheck = checkFacts(reviews, pr.head?.sha, TRANSLATION_APPROVAL_MARKER, translation.ok)

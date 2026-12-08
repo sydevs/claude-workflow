@@ -1826,9 +1826,9 @@ paid for a critic, an `address-review` and two full CI runs of about 11 minutes,
 whole unit and integration suite. Most of those files are mirrors of one decision, and the decision
 is small: a key that did not exist cannot break a reader of the keys that did.
 
-So `translationOnly` in loop-config.json names, per repo, the translation schemas, the locale
-seeds and the generated types such a PR touches, and `dispatcher/translations.mjs` decides from
-**contents**, not paths. A path check alone would pass a PR that renames a key the consumers read,
+So `translationOnly` in loop-config.json names, per repo, the translation schemas, the committed
+machine translations (the locale seeds, until SahajCloud#1377 replaced them) and the generated
+types such a PR touches, and `dispatcher/translations.mjs` decides from **contents**, not paths. A path check alone would pass a PR that renames a key the consumers read,
 or puts `maxLength` on a leaf that production data already breaks. What counts as add-only lives
 in `translations.mjs`, case by case in its test. Base and head are read at the compare's merge
 base, so a base that moved on adds nothing. Anything unread, unparsable or outside those shapes is
@@ -1863,6 +1863,32 @@ when every changed file matches one or the other: the caller then runs its cheap
 its targeted tests in place of the whole suite. CI cannot see add-only, and needs not: it answers
 whether the tests that read these files pass, and the approval answers whether a person must read
 them.
+
+## A schema sync is translated as it opens
+
+SahajCloud#1377 moved every non-English string out of the database and into committed machine
+files, one per global and locale, each value with a hash of the English it was translated from.
+SahajCloud's CI fails a file that lacks a declared key or whose English has moved since. So every
+schema sync that adds or rewords a key arrives red. Left to CI, it waited about 11 minutes for the
+failure, then a `fix-ci` pass whose job is reading a log, not translating 19 languages.
+
+So the dispatcher fires `translate` on the sync PR's own head, ahead of CI, in a repo whose
+`translationOnly` rules name machine files. It fires once per head the contract sync wrote: the
+head the session pushes is not the sync's, and a later producer merge's commit is, so each asks
+exactly once. A sync that only rewords a description costs one short session that finds nothing
+owed. That is cheaper than reading the copies' defaults here to predict it.
+
+Before machine text, a sync that added keys was already reviewed by a person: the seeds and the
+rebuilt types took it past the copy-only lane. Machine text would have made every English
+rewording upstream cost the owner an approval in SahajCloud as well. The owner decided against
+that (2026-12-08): a machine re-translation that comes with an English change is still
+translation-only. So on the sync's own PR, and only there, a copy counts as a translation file. It
+is never read: the consumer's CI holds it to exactly what the sync command writes
+([A contract check checks what a PR changes](#a-contract-check-checks-what-a-pr-changes)). A
+machine file may gain keys, and may change a value only beside a changed source hash, which
+SahajCloud's CI proves is today's English. A dropped key, or new words for an unmoved English,
+still gets a person, as a rename or removal always did. The translation check then carries the
+PR, and refuses it alone once it outgrows that, so the contract check stays quiet.
 
 ## The lease is a ref, not a label
 

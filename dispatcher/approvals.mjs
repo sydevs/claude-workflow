@@ -144,7 +144,9 @@ export function checkRefusal(key, why) {
  */
 export function contractSyncPlan(s, config) {
   const c = s.pr?.contractSync
-  if (!c) return []
+  // Machine text translated onto it is the translation check's to carry, and
+  // to refuse once outgrown. (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  if (!c || s.pr.translationOnly || s.pr.translationCheck?.ever) return []
   const late = c.attestedAt && !c.approvedByCheck
     && nowOf(s) - new Date(c.attestedAt) > (config.contractSync?.approveWithinMinutes ?? 30) * 60_000
   const why = !s.pr.contractSyncOnly ? 'it changes more than the copied contract'

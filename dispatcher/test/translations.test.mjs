@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, schemaAdds, seedAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
+import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
 import { checkFacts } from '../approvals.mjs'
 import { evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
@@ -23,11 +23,12 @@ const config = {
     repos: {
       SahajCloud: {
         schemas: ['src/globals/*Translations/translationsSchema.json'],
-        seeds: ['seeds/*-translations/data.*.json'],
+        machine: ['src/lib/translations/machine/*/*.json'],
         generated: ['src/payload-types.ts'],
       },
     },
   },
+  contractSync: { branch: 'claude/chore-sync-contracts', consumers: { SahajCloud: { paths: ['src/globals/SahajAtlasTranslations/widget.schema.json'] } } },
 }
 
 // Fixture pre-mortem: the config above stands in for the shape of the rules,
@@ -45,6 +46,8 @@ test('a file the contract sync writes is never translation-only', () => {
     }
   }
   assert.ok(checked, 'no synced copy was checked — is SahajCloud still a contract consumer?')
+  // On the sync's own PR the copy counts, unread.
+  for (const copy of real.contractSync.consumers.SahajCloud.paths) assert.equal(kindOf(translationRules(real, 'SahajCloud', { sync: true }), copy), 'copies')
   // The glob still covers the schemas SahajCloud writes itself.
   assert.equal(kindOf(translationRules(real, 'SahajCloud'), 'src/globals/WeMeditateAppTranslations/translationsSchema.json'), 'schemas')
 })
@@ -61,7 +64,7 @@ test('a file the sync regenerates is still the repo own translation file', () =>
 })
 
 const SCHEMA = 'src/globals/SahajAtlasTranslations/translationsSchema.json'
-const SEED = 'seeds/sy-atlas-translations/data.de.json'
+const MACHINE = 'src/lib/translations/machine/sy-atlas-translations/de.json'
 const TYPES = 'src/payload-types.ts'
 
 const leaf = (description, extra = {}) => ({ type: 'string', description, ...extra })
@@ -85,21 +88,25 @@ const TYPES_PATCH = [
   '   /**',
 ].join('\n')
 
+const machine = (strings, sources = Object.fromEntries(Object.keys(strings).map((k) => [k, `h-${k}`]))) => ({ strings, sources })
+const BASE_MACHINE = machine({ 'countries.title': 'Kurse' })
+const ADDED_MACHINE = machine({ 'countries.title': 'Kurse', 'countries.browse_heading': 'Oder nach Land' })
+
 const files = (over = []) => [
   { filename: SCHEMA, status: 'modified' },
-  { filename: SEED, status: 'modified' },
+  { filename: MACHINE, status: 'modified' },
   { filename: TYPES, status: 'modified', patch: TYPES_PATCH },
   ...over,
 ]
-const contents = (schemaHead = ADDED_SCHEMA, seedHead = { countries: { title: 'Kurse', browse_heading: 'Oder nach Land' } }) => ({
+const contents = (schemaHead = ADDED_SCHEMA, machineHead = ADDED_MACHINE) => ({
   [SCHEMA]: { base: JSON.stringify(BASE_SCHEMA), head: JSON.stringify(schemaHead) },
-  [SEED]: { base: JSON.stringify({ countries: { title: 'Kurse' } }), head: JSON.stringify(seedHead) },
+  [MACHINE]: { base: JSON.stringify(BASE_MACHINE), head: JSON.stringify(machineHead) },
 })
 
-test('a schema, its seeds and its types adding one key is translation-only', () => {
+test('a schema, its machine text and its types adding one key is translation-only', () => {
   const v = translationVerdict(config, 'SahajCloud', files(), contents())
   assert.equal(v.ok, true, v.reason)
-  assert.match(v.reason, /adds 2 translation key/)
+  assert.match(v.reason, /adds or translates 2 translation key/)
 })
 
 test('a new key may be a closed group of string leaves', () => {
@@ -126,13 +133,19 @@ test('reordering keys is not a change', () => {
   assert.equal(schemaAdds(BASE_SCHEMA, reordered), 0)
 })
 
-test('a seed may only gain keys, never edit, move or drop one', () => {
-  const base = { countries: { title: 'Kurse' }, online: { title: 'Online' } }
-  assert.equal(seedAdds(base, { ...base, countries: { title: 'Kurse', more: 'x' } }), 1)
-  assert.equal(seedAdds(base, { ...base, countries: { title: 'Kurse neu' } }), -1, 'an edited value')
-  assert.equal(seedAdds(base, { countries: base.countries }), -1, 'a dropped group')
-  assert.equal(seedAdds(base, { ...base, countries: 'Kurse' }), -1, 'a group turned string')
-  assert.equal(seedAdds(base, { ...base, extra: 3 }), -1, 'a non-string value')
+test('machine text may gain keys, or change a value only beside its source hash', () => {
+  const base = machine({ a: 'A', n: { one: '1', other: 'n' } })
+  assert.equal(machineChanges(base, machine({ ...base.strings, b: 'B' })), 1, 'a new key')
+  assert.equal(machineChanges(base, machine({ a: 'A neu', n: base.strings.n }, { a: 'h-a2', n: 'h-n' })), 1, 'a re-translation of moved English')
+  assert.equal(machineChanges(base, machine(base.strings, { a: 'h-a2', n: 'h-n' })), 1, 'moved English, same words')
+  assert.equal(machineChanges(base, machine({ a: 'A neu', n: base.strings.n })), -1, 'new words for the same English')
+  assert.equal(machineChanges(base, machine({ a: 'A' })), -1, 'a dropped key')
+  assert.equal(machineChanges(base, { strings: base.strings, sources: { a: 'h-a' } }), -1, 'a dropped source')
+  assert.equal(machineChanges(base, machine({ ...base.strings, b: 3 })), -1, 'a value that is not text')
+  assert.equal(machineChanges(base, machine({ ...base.strings, b: {} })), -1, 'an empty plural')
+  assert.equal(machineChanges(base, { ...machine({ ...base.strings, b: 'B' }), extra: 1 }), -1, 'a field beside strings and sources')
+  assert.equal(machineChanges(base, { strings: { ...base.strings, b: 'B' }, sources: base.sources }), -1, 'a key with no source')
+  assert.equal(machineChanges(base, base), 0)
 })
 
 test('generated types may only gain doc comments and optional fields', () => {
@@ -166,27 +179,43 @@ test('a doc-comment body may not close the comment', () => {
 test('a PR is refused for a file outside the rules, an added or renamed file, no key, or no rules', () => {
   const no = (fs, c = contents(), repo = 'SahajCloud') => translationVerdict(config, repo, fs, c).ok
   assert.equal(no(files([{ filename: 'src/lib/thing.ts', status: 'modified', patch: '+x' }])), false)
-  assert.equal(no([{ filename: 'seeds/sy-atlas-translations/data.it.json', status: 'added' }]), false)
+  assert.equal(no([{ filename: 'src/lib/translations/machine/sy-atlas-translations/it.json', status: 'added' }]), false)
   assert.equal(no([{ filename: TYPES, status: 'modified', patch: TYPES_PATCH }]), false, 'types alone add no key')
-  assert.equal(no(files(), contents(BASE_SCHEMA, { countries: { title: 'Kurse' } })), false, 'nothing added')
+  assert.equal(no(files(), contents(BASE_SCHEMA, BASE_MACHINE)), false, 'nothing added')
   assert.equal(no(files(), { [SCHEMA]: { base: '{', head: '{}' } }), false, 'unreadable JSON')
   assert.equal(no(files(), contents(), 'WeMeditateWeb'), false, 'no rules for the repo')
   assert.equal(no([]), false)
 })
 
+const COPY = 'src/globals/SahajAtlasTranslations/widget.schema.json'
+
+test("on the sync's own PR a copy counts, unread, beside the machine text translated for it", () => {
+  const fs = [{ filename: COPY, status: 'modified' }, { filename: MACHINE, status: 'modified' }, { filename: TYPES, status: 'modified', patch: TYPES_PATCH }]
+  const c = { [MACHINE]: contents()[MACHINE] }
+  const v = translationVerdict(config, 'SahajCloud', fs, c, { sync: true })
+  assert.equal(v.ok, true, v.reason)
+  assert.match(v.reason, /translates 1 translation key/)
+  assert.match(translationVerdict(config, 'SahajCloud', fs, c).reason, /widget\.schema\.json is not a translation file/, 'off the sync PR a copy is never one')
+  assert.equal(translationVerdict(config, 'SahajCloud', fs.slice(0, 1), {}, { sync: true }).ok, false, 'the copy alone translates nothing')
+  assert.equal(translationVerdict(config, 'SahajCloud', [{ filename: COPY, status: 'removed' }, ...fs.slice(1)], c, { sync: true }).ok, false, 'a removed copy')
+})
+
 test('translationFacts reads only when every path qualifies, from the merge base, and never throws', async () => {
   const reads = []
-  const body = { [`${SCHEMA}@mb`]: JSON.stringify(BASE_SCHEMA), [`${SCHEMA}@h`]: JSON.stringify(ADDED_SCHEMA), [`${SEED}@mb`]: contents()[SEED].base, [`${SEED}@h`]: contents()[SEED].head }
+  const body = { [`${SCHEMA}@mb`]: JSON.stringify(BASE_SCHEMA), [`${SCHEMA}@h`]: JSON.stringify(ADDED_SCHEMA), [`${MACHINE}@mb`]: contents()[MACHINE].base, [`${MACHINE}@h`]: contents()[MACHINE].head }
   const gh = (fs) => ({ rest: { repos: {
     compareCommitsWithBasehead: async () => ({ data: { files: fs, merge_base_commit: { sha: 'mb' } } }),
     getContent: async ({ path, ref }) => { reads.push(`${path}@${ref}`); return { data: body[`${path}@${ref}`] } },
   } } })
   const pr = { base: { sha: 'b' }, head: { sha: 'h' }, changed_files: 3 }
   assert.equal((await translationFacts(gh(files()), { owner: 'sydevs', repo: 'SahajCloud' }, pr, config)).ok, true)
-  assert.deepEqual(reads.sort(), [`${SCHEMA}@h`, `${SCHEMA}@mb`, `${SEED}@h`, `${SEED}@mb`].sort())
+  assert.deepEqual(reads.sort(), [`${SCHEMA}@h`, `${SCHEMA}@mb`, `${MACHINE}@h`, `${MACHINE}@mb`].sort())
   reads.length = 0
   assert.equal((await translationFacts(gh(files([{ filename: 'src/x.ts', status: 'modified' }])), { owner: 'sydevs', repo: 'SahajCloud' }, pr, config)).ok, false)
   assert.equal(reads.length, 0, 'no content fetched for a PR a path already refuses')
+  reads.length = 0
+  assert.equal((await translationFacts(gh([{ filename: COPY, status: 'modified' }, { filename: MACHINE, status: 'modified' }]), { owner: 'sydevs', repo: 'SahajCloud' }, pr, config, { sync: true })).ok, true)
+  assert.deepEqual(reads.sort(), [`${MACHINE}@h`, `${MACHINE}@mb`].sort(), 'a copy is never read')
   const broken = { rest: { repos: { compareCommitsWithBasehead: async () => { throw Object.assign(new Error('boom'), { status: 502 }) } } } }
   assert.match((await translationFacts(broken, { owner: 'sydevs', repo: 'SahajCloud' }, pr, config)).reason, /unread: 502/)
 })
@@ -280,4 +309,40 @@ test('checkApprove approves with ACTIONS_TOKEN in its own repo only, pinned to t
   const [dismiss] = await run(here, undefined, [{ type: 'dismissCheck', ids: [5] }])
   assert.equal(dismiss.url, 'https://api.github.com/repos/sydevs/SahajCloud/pulls/1273/reviews/5/dismissals')
   assert.equal(dismiss.init.method, 'PUT')
+})
+
+// A schema sync is translated as it opens, ahead of CI.
+// (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+const syncSnap = (pr = {}, rest = {}) => snap({
+  number: 1380, head: { sha: 'sync111', ref: 'claude/chore-sync-contracts' }, translationOnly: false,
+  contractSyncOnly: false, contractSync: { attestedAt: '2026-12-08T10:00:00Z', approvedByCheck: false, decision: null }, ...pr,
+}, rest)
+const fires = (plan) => plan.filter((a) => a.type === 'fire').map((a) => a.handler)
+
+test('a sync PR the sync wrote is translated first, whatever CI says, once per head', () => {
+  assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'running', running: ['test'], failing: [] } }), config)), ['translate'])
+  assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'red', running: [], failing: [{ name: 'test' }] } }), config)), ['translate'], 'ahead of fix-ci')
+  const ran = { fixCi: 0, dispatches: [{ handler: 'translate', sha: 'sync111', outcome: '✅' }] }
+  assert.ok(!fires(evaluatePr(syncSnap({}, { record: ran }), config)).includes('translate'), 'this head had its pass')
+  assert.ok(!fires(evaluatePr(syncSnap({}, { record: { fixCi: 0, current: { handler: 'translate', sha: 'sync111' } } }), config)).includes('translate'), 'its pass is running')
+  assert.ok(!fires(evaluatePr(syncSnap({ contractSync: { attestedAt: null } }), config)).includes('translate'), 'a head the sync did not write')
+  assert.ok(!fires(evaluatePr(syncSnap({ head: { sha: 'x', ref: 'claude/feat-x' } }), config)).includes('translate'), 'not the sync branch')
+  const noMachine = { ...config, translationOnly: { repos: { SahajCloud: { schemas: [], generated: [] } } } }
+  assert.ok(!fires(evaluatePr(syncSnap(), noMachine)).includes('translate'), 'a repo that commits no machine text')
+  assert.deepEqual(types(evaluatePr(syncSnap({}, { locked: true }), config)), ['recheck'], 'never past the lock')
+})
+
+test('a translated sync PR is carried by the translation check, not refused by the contract check', () => {
+  const translated = { head: { sha: 'tr222', ref: 'claude/chore-sync-contracts' }, contractSync: { attestedAt: null, approvedByCheck: false, decision: null } }
+  const draft = evaluatePr(syncSnap({ ...translated, translationOnly: true }), config)
+  assert.ok(!fires(draft).length, 'no critic, no second translate pass')
+  assert.deepEqual(types(draft).filter((t) => ['markReady', 'checkApprove', 'requestReviewer'].includes(t)), ['markReady', 'checkApprove'])
+  const ready = evaluatePr(syncSnap({ ...translated, draft: false, autoMergeArmed: true, translationOnly: true }), config)
+  assert.ok(!types(ready).includes('requestReviewer'))
+  assert.ok(!ready.some((a) => a.type === 'comment' && /contract/.test(a.key || '')), 'the contract check stays quiet')
+  // Outgrown and past the critic, it is refused once, by the check that carried it.
+  const critic = [{ user: { login: 'sydevs-bot' }, state: 'COMMENTED', body: '## 🧐 Adversarial review\nfine', commit_id: 'tr222' }]
+  const outgrown = evaluatePr(syncSnap({ ...translated, draft: false, autoMergeArmed: true, translationReason: 'src/x.ts is not a translation file', translationCheck: { ever: true, approvedAtHead: false, staleIds: [], decision: null } }, { reviews: critic }), config)
+  const refusals = outgrown.filter((a) => a.type === 'comment' && /Not approved automatically/.test(a.body || ''))
+  assert.deepEqual(refusals.map((a) => a.key), ['translation-check outgrew'])
 })
