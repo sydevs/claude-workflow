@@ -405,17 +405,15 @@
     }
   },
   "englishSync": {
-    "$comment": "sync-english: where each translations global is read in production, and the schema whose defaults its English overrides become.",
+    "$comment": "sync-english: where each translations global is read in production, and the repo whose schema defaults its English overrides become; schema only where no contractSync source row names that repo's path.",
     "api": "https://cloud.sydevelopers.com/api/globals",
     "keyEnv": "SAHAJCLOUD_API_KEY",
     "globals": {
       "sy-atlas-translations": {
-        "repo": "SahajAtlasWeb",
-        "schema": "src/config/translations/schema.json"
+        "repo": "SahajAtlasWeb"
       },
       "wm-web-translations": {
-        "repo": "WeMeditateWeb",
-        "schema": "lib/i18n/schema.json"
+        "repo": "WeMeditateWeb"
       },
       "wm-app-translations": {
         "repo": "SahajCloud",

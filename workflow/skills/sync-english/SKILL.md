@@ -23,7 +23,9 @@ override equals the default, and SahajCloud's prune drops it.
      "<englishSync.api>/<global>?locale=en&merge=false&depth=0" > overrides.json
    ```
    A 401 or 403: the key cannot read this global. Journal it under `⚠️ Failed`, and go on.
-3. **Decide with the script**, in the declaring repo's checkout, on a fresh `origin/main`:
+3. **Decide with the script**, in the declaring repo's checkout, on a fresh `origin/main`. The
+   schema is the entry's `schema`, or, where it names none, the `path` of the
+   `contractSync.consumers.SahajCloud.sources` row whose `producer` is that repo:
    ```bash
    node <claude-workflow>/workflow/skills/sync-english/english.mjs --schema <schema> < overrides.json
    ```
