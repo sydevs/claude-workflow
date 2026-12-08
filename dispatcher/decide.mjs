@@ -15,7 +15,7 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting, firedFor } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, contractSyncPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
@@ -478,9 +478,10 @@ function evaluateOpenPr(s, config) {
   if (why) return [note(why), fire('address-review')]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)
-  // Ahead of CI, whose machine-text check is only the backstop.
+  // Ahead of CI, whose machine-text check is only the backstop. Once per head
+  // the sync wrote is the fact's own rule, in `gather`.
   // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
-  if (pr.translationOwed && !firedFor(s.record, 'translate', pr.head?.sha)) return [fire('translate')]
+  if (pr.translationOwed) return [fire('translate')]
 
   if (s.ci.failing.length) {
     // Red only on infrastructure: re-run it, never spend a repair on it.

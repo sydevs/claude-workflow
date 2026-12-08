@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
 import { checkFacts } from '../approvals.mjs'
+import { firedFor } from '../predicates.mjs'
 import { evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
 
@@ -319,15 +320,22 @@ const syncSnap = (pr = {}, rest = {}) => snap({
 }, rest)
 const fires = (plan) => plan.filter((a) => a.type === 'fire').map((a) => a.handler)
 
-test('a sync PR that owes machine text is translated first, whatever CI says, once per head', () => {
+test('a sync PR that owes machine text is translated first, whatever CI says', () => {
   assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'running', running: ['test'], failing: [] } }), config)), ['translate'])
   assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'red', running: [], failing: [{ name: 'test' }] } }), config)), ['translate'], 'ahead of fix-ci')
-  const ran = { fixCi: 0, dispatches: [{ handler: 'translate', sha: 'sync111', outcome: '✅' }] }
-  assert.ok(!fires(evaluatePr(syncSnap({}, { record: ran }), config)).includes('translate'), 'this head had its pass')
-  assert.ok(!fires(evaluatePr(syncSnap({}, { record: { fixCi: 0, current: { handler: 'translate', sha: 'sync111' } } }), config)).includes('translate'), 'its pass is running')
   assert.ok(!fires(evaluatePr(syncSnap({ translationOwed: false }), config)).includes('translate'), 'nothing owed')
   assert.ok(!fires(evaluatePr(syncSnap({}, { mergeable: 'CONFLICTING' }), config)).includes('translate'), 'a conflict is resolved first')
   assert.deepEqual(types(evaluatePr(syncSnap({}, { locked: true }), config)), ['recheck'], 'never past the lock')
+})
+
+// Once per head is the fact's own rule, where `gather` builds it.
+test('firedFor finds the pass this head already had, running or ended', () => {
+  const ran = { fixCi: 0, dispatches: [{ handler: 'translate', sha: 'sync111', outcome: '✅' }] }
+  assert.ok(firedFor(ran, 'translate', 'sync111'), 'this head had its pass')
+  assert.ok(firedFor({ current: { handler: 'translate', sha: 'sync111' } }, 'translate', 'sync111'), 'its pass is running')
+  assert.equal(firedFor(ran, 'translate', 'other222'), null, 'another head')
+  assert.equal(firedFor(ran, 'fix-ci', 'sync111'), null, 'another handler')
+  assert.equal(firedFor(ran, 'translate', undefined), null, 'no head is no pass')
 })
 
 test('a translated sync PR is carried by the translation check, not refused by the contract check', () => {
