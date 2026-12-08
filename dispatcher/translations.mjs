@@ -104,8 +104,7 @@ export function machineChanges(base, head) {
   for (const k of strings) {
     const source = head.sources[k]
     if (!isMachineValue(head.strings[k]) || typeof source !== 'string' || !source) return -1
-    if (!Object.hasOwn(base.strings, k)) { changes++; continue }
-    if (base.sources[k] !== source) { changes++; continue }
+    if (!Object.hasOwn(base.strings, k) || base.sources[k] !== source) { changes++; continue }
     if (!same(base.strings[k], head.strings[k])) return -1
   }
   return changes
@@ -180,6 +179,37 @@ export function translationVerdict(config, repoName, files, contents, { sync = f
   return adds ? { ok: true, reason: `adds or translates ${adds} translation key(s) and nothing else` } : no('adds no key')
 }
 
+const readRaw = async (gh, { owner, repo }, path, ref) => {
+  const { data } = await gh.rest.repos.getContent({ owner, repo, path, ref, mediaType: { format: 'raw' } })
+  return typeof data === 'string' ? data : null
+}
+
+/** What a translation reads of a schema: everything but its descriptions. */
+function translated(node) {
+  if (Array.isArray(node)) return node.map(translated)
+  if (!isObj(node)) return node
+  return Object.fromEntries(Object.entries(node).filter(([k]) => k !== 'description').map(([k, v]) => [k, translated(v)]))
+}
+
+/**
+ * Whether a sync PR's copies move anything machine text reads: a key, an
+ * English, a limit. A description alone moves none. Unread is yes: a failed
+ * read costs a session that finds nothing owed, never a missed translation.
+ * (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+ */
+export async function syncOwesTranslation(gh, { owner, repo }, pr, paths, config) {
+  const copies = (translationRules(config, repo)?.copies || []).filter((p) => paths.includes(p))
+  try {
+    for (const path of copies) {
+      const [base, head] = await Promise.all([pr.base.sha, pr.head.sha].map((ref) => readRaw(gh, { owner, repo }, path, ref)))
+      if (!same(translated(JSON.parse(base)), translated(JSON.parse(head)))) return true
+    }
+    return false
+  } catch {
+    return true
+  }
+}
+
 /**
  * Fetch what `translationVerdict` reads, for one open PR, and return its
  * verdict. The file list is the merge base's, so a base that moved on adds
@@ -195,14 +225,11 @@ export async function translationFacts(gh, { owner, repo }, pr, config, { sync =
     const files = cmp.files || []
     const early = files.find((f) => !kindOf(rules, f.filename))
     if (early) return { ok: false, reason: `${early.filename} is not a translation file` }
-    const raw = async (path, ref) => {
-      const { data } = await gh.rest.repos.getContent({ owner, repo, path, ref, mediaType: { format: 'raw' } })
-      return typeof data === 'string' ? data : null
-    }
     const contents = {}
     for (const f of files) {
       if (['generated', 'copies'].includes(kindOf(rules, f.filename)) || f.status !== 'modified') continue
-      contents[f.filename] = { base: await raw(f.filename, cmp.merge_base_commit.sha), head: await raw(f.filename, pr.head.sha) }
+      const [base, head] = await Promise.all([cmp.merge_base_commit.sha, pr.head.sha].map((ref) => readRaw(gh, { owner, repo }, f.filename, ref)))
+      contents[f.filename] = { base, head }
     }
     return translationVerdict(config, repo, files, contents, { sync })
   } catch (e) {

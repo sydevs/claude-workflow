@@ -43,11 +43,12 @@ function overrideFor(node, stored, path) {
   if (!isObj(parent)) return undefined
   if (node.plural) {
     const declared = isObj(node.default) ? node.default : {}
-    const wanted = FORMS.filter((f) => f === 'one' || f === 'other' || Object.hasOwn(declared, f))
-    const forms = Object.fromEntries(wanted.filter((f) => filled(parent[`${key}_${f}`])).map((f) => [f, parent[`${key}_${f}`]]))
-    if (!Object.keys(forms).length) return undefined
-    const next = { ...declared, ...forms }
-    return same(next, node.default) ? undefined : next
+    const next = { ...declared }
+    for (const f of FORMS) {
+      const v = parent[`${key}_${f}`]
+      if ((f === 'one' || f === 'other' || Object.hasOwn(declared, f)) && filled(v)) next[f] = v
+    }
+    return same(next, declared) ? undefined : next
   }
   const value = parent[key]
   return filled(value) && value !== node.default ? value : undefined

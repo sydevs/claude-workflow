@@ -71,6 +71,12 @@ export function isBot(login, config) {
 export function respondTo(login, config) {
   return (config.assignment?.respondTo || []).some((l) => lower(l) === lower(login))
 }
+/** The `handler` session fired at this head: running, just unlocked, or ended. */
+export function firedFor(record, handler, sha) {
+  if (!sha) return null
+  return [record?.current, ...(record?.dispatches || [])].find((d) => d?.handler === handler && d.sha === sha) || null
+}
+
 /**
  * The last repair pass, when it pushed nothing: the head it ended on is the
  * head it was fired on. Only such a pass carries the red checks it saw.

@@ -33,8 +33,8 @@ it is `src/lib/translations/AGENTS.md`. Read it before your first command.
    answers in the file shape `apply` reads, from the entries alone: every placeholder, link, line
    break, plural form and `strict` limit an entry names, and the list's style note and glossary
    terms.
-4. `pnpm translations:machine apply <answers…>`. Fix each value it refuses and apply again, at most
-   twice. Then leave the rest out, and name them in the journal: CI names them too.
+4. `pnpm translations:machine apply <answers…>`. Fix each value it refuses, and apply once more.
+   Leave out what it still refuses, and name it in the journal: CI names it too.
 5. `pnpm translations:machine check`, then the lean gate from `.claude/workflow.json`.
 6. Commit only files the repo's `translationOnly.repos.<repo>.machine` globs match, as
    `chore(translations): machine text for <the source PR the commit names>`. Any other changed

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
+import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, syncOwesTranslation, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
 import { checkFacts } from '../approvals.mjs'
 import { evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
@@ -314,26 +314,39 @@ test('checkApprove approves with ACTIONS_TOKEN in its own repo only, pinned to t
 // A schema sync is translated as it opens, ahead of CI.
 // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
 const syncSnap = (pr = {}, rest = {}) => snap({
-  number: 1380, head: { sha: 'sync111', ref: 'claude/chore-sync-contracts' }, translationOnly: false,
+  number: 1380, head: { sha: 'sync111', ref: 'claude/chore-sync-contracts' }, translationOnly: false, translationOwed: true,
   contractSyncOnly: false, contractSync: { attestedAt: '2026-12-08T10:00:00Z', approvedByCheck: false, decision: null }, ...pr,
 }, rest)
 const fires = (plan) => plan.filter((a) => a.type === 'fire').map((a) => a.handler)
 
-test('a sync PR the sync wrote is translated first, whatever CI says, once per head', () => {
+test('a sync PR that owes machine text is translated first, whatever CI says, once per head', () => {
   assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'running', running: ['test'], failing: [] } }), config)), ['translate'])
   assert.deepEqual(fires(evaluatePr(syncSnap({}, { ci: { green: false, reason: 'red', running: [], failing: [{ name: 'test' }] } }), config)), ['translate'], 'ahead of fix-ci')
   const ran = { fixCi: 0, dispatches: [{ handler: 'translate', sha: 'sync111', outcome: '✅' }] }
   assert.ok(!fires(evaluatePr(syncSnap({}, { record: ran }), config)).includes('translate'), 'this head had its pass')
   assert.ok(!fires(evaluatePr(syncSnap({}, { record: { fixCi: 0, current: { handler: 'translate', sha: 'sync111' } } }), config)).includes('translate'), 'its pass is running')
-  assert.ok(!fires(evaluatePr(syncSnap({ contractSync: { attestedAt: null } }), config)).includes('translate'), 'a head the sync did not write')
-  assert.ok(!fires(evaluatePr(syncSnap({ head: { sha: 'x', ref: 'claude/feat-x' } }), config)).includes('translate'), 'not the sync branch')
-  const noMachine = { ...config, translationOnly: { repos: { SahajCloud: { schemas: [], generated: [] } } } }
-  assert.ok(!fires(evaluatePr(syncSnap(), noMachine)).includes('translate'), 'a repo that commits no machine text')
+  assert.ok(!fires(evaluatePr(syncSnap({ translationOwed: false }), config)).includes('translate'), 'nothing owed')
+  assert.ok(!fires(evaluatePr(syncSnap({}, { mergeable: 'CONFLICTING' }), config)).includes('translate'), 'a conflict is resolved first')
   assert.deepEqual(types(evaluatePr(syncSnap({}, { locked: true }), config)), ['recheck'], 'never past the lock')
 })
 
+test('a sync owes machine text when a copy moves a key, an English or a limit, never for a description alone', async () => {
+  const COPY_SCHEMA = (title, extra = {}) => schema({ title: leaf('Heading', { default: title, ...extra }) })
+  const read = (bodies) => ({ rest: { repos: { getContent: async ({ ref }) => ({ data: JSON.stringify(bodies[ref]) }) } } })
+  const pr = { base: { sha: 'b' }, head: { sha: 'h' } }
+  const owes = (base, head, paths = [COPY]) => syncOwesTranslation(read({ b: base, h: head }), { owner: 'sydevs', repo: 'SahajCloud' }, pr, paths, config)
+  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries')), false)
+  assert.equal(await owes(COPY_SCHEMA('Countries'), schema({ title: leaf('Heading, reworded', { default: 'Countries' }) })), false, 'a description')
+  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries by name')), true, 'an English')
+  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries', { maxLength: 9, strict: true })), true, 'a limit')
+  assert.equal(await owes(COPY_SCHEMA('Countries'), ADDED_SCHEMA), true, 'a key')
+  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries by name'), ['src/x.ts']), false, 'no copy changed')
+  const broken = { rest: { repos: { getContent: async () => { throw Object.assign(new Error('gone'), { status: 404 }) } } } }
+  assert.equal(await syncOwesTranslation(broken, { owner: 'sydevs', repo: 'SahajCloud' }, pr, [COPY], config), true, 'unread is owed')
+})
+
 test('a translated sync PR is carried by the translation check, not refused by the contract check', () => {
-  const translated = { head: { sha: 'tr222', ref: 'claude/chore-sync-contracts' }, contractSync: { attestedAt: null, approvedByCheck: false, decision: null } }
+  const translated = { head: { sha: 'tr222', ref: 'claude/chore-sync-contracts' }, translationOwed: false, contractSync: { attestedAt: null, approvedByCheck: false, decision: null } }
   const draft = evaluatePr(syncSnap({ ...translated, translationOnly: true }), config)
   assert.ok(!fires(draft).length, 'no critic, no second translate pass')
   assert.deepEqual(types(draft).filter((t) => ['markReady', 'checkApprove', 'requestReviewer'].includes(t)), ['markReady', 'checkApprove'])

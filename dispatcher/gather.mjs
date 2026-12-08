@@ -8,9 +8,9 @@
 import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
-import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi } from './predicates.mjs'
+import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor } from './predicates.mjs'
 import { checkFacts, proxyApproves } from './approvals.mjs'
-import { TRANSLATION_APPROVAL_MARKER, translationFacts, translationRules } from './translations.mjs'
+import { TRANSLATION_APPROVAL_MARKER, syncOwesTranslation, translationFacts, translationRules } from './translations.mjs'
 import { isDispatcherComment } from './decide.mjs'
 import { CHECK_APPROVAL_MARKER, changedPaths, contractSyncAttestedAt, isContractSyncOnly } from './contracts.mjs'
 
@@ -416,6 +416,10 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // the ruleset counts its approval: GitHub's own reviewDecision, read only
   // once the check has approved. (why: docs/why.md#a-verified-contract-sync-is-approved-by-actions)
   s.pr.contractSync = syncBranch ? await contractSyncFacts(gh, base, pr, reviews, config) : null
+  // Read only at a head the sync wrote, in a repo that commits machine text,
+  // until its translate pass fires. (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  s.pr.translationOwed = Boolean(s.pr.contractSync?.attestedAt && translationRules(config, repo)?.machine?.length && !firedFor(s.record, 'translate', pr.head?.sha))
+    && await syncOwesTranslation(gh, { owner, repo }, pr, paths, config)
   // A PR of nothing but new translation keys needs no critic, and a bot's own
   // is approved by Actions. Contents are read only when every path qualifies.
   // A sync PR the machine text was translated onto is one too.

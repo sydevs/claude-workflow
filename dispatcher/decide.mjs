@@ -15,7 +15,7 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting, firedFor } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, contractSyncPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
@@ -472,16 +472,15 @@ function evaluateOpenPr(s, config) {
   // fires while implement is still pushing.
   // (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
   if (s.linkedLocked?.length) return [note(`${String(s.linkedLocked[0]).includes('#') ? '' : '#'}${s.linkedLocked[0]} is still locked — its session owns this branch`)]
-  // Ahead of CI, whose machine-text check is only the backstop.
-  // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
-  if (translationOwed(s, config)) return [fire('translate')]
-
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
   if (why) return [note(why), fire('address-review')]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)
+  // Ahead of CI, whose machine-text check is only the backstop.
+  // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  if (pr.translationOwed && !firedFor(s.record, 'translate', pr.head?.sha)) return [fire('translate')]
 
   if (s.ci.failing.length) {
     // Red only on infrastructure: re-run it, never spend a repair on it.
@@ -497,19 +496,6 @@ function evaluateOpenPr(s, config) {
   const queued = queueFailure(s)
   if (queued) return repairPlan(s, config, 'the merge queue run failed', queued.run ? { queueRun: queued.run } : {})
   return deployPass(s, config) || evaluateGreenPr(s, config).concat(advisoryNote(s))
-}
-
-/**
- * A sync PR, in a repo that commits machine text, at a head the contract sync
- * wrote and no `translate` session has had. The head a session pushes is not
- * the sync's, so it never asks twice; a later producer merge's commit is.
- */
-function translationOwed(s, config) {
-  const pr = s.pr
-  if (!config.translationOnly?.repos?.[s.repo?.name]?.machine?.length) return false
-  if (pr.head?.ref !== config.contractSync?.branch || !isBot(pr.user?.login, config) || !pr.contractSync?.attestedAt) return false
-  const sha = pr.head.sha
-  return Boolean(sha) && ![s.record?.current, ...(s.record?.dispatches || [])].some((d) => d?.handler === 'translate' && d.sha === sha)
 }
 
 /**

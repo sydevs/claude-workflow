@@ -360,7 +360,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
           if (dryRun) break
           await handOver('approve a translation-only PR', () => call('POST', '', {
             commit_id: a.sha, event: 'APPROVE',
-            body: `${TRANSLATION_APPROVAL_MARKER}\nThis PR only adds translation keys: every file is a declared translation schema, seed or generated type, and every change adds a key. Approved by the translation check; the merge queue still runs CI.`,
+            body: `${TRANSLATION_APPROVAL_MARKER}\nThis PR only adds or translates keys: every file is a declared translation schema, machine translation or generated type, or on a contract sync a copy CI holds to its source, and every change adds a key or translates one afresh. Approved by the translation check; the merge queue still runs CI.`,
           }))
           break
         }
