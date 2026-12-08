@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, syncOwesTranslation, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
+import { TRANSLATION_APPROVAL_MARKER, generatedAddsOnly, kindOf, machineChanges, schemaAdds, translationFacts, translationRules, translationVerdict } from '../translations.mjs'
 import { checkFacts } from '../approvals.mjs'
 import { evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
@@ -328,21 +328,6 @@ test('a sync PR that owes machine text is translated first, whatever CI says, on
   assert.ok(!fires(evaluatePr(syncSnap({ translationOwed: false }), config)).includes('translate'), 'nothing owed')
   assert.ok(!fires(evaluatePr(syncSnap({}, { mergeable: 'CONFLICTING' }), config)).includes('translate'), 'a conflict is resolved first')
   assert.deepEqual(types(evaluatePr(syncSnap({}, { locked: true }), config)), ['recheck'], 'never past the lock')
-})
-
-test('a sync owes machine text when a copy moves a key, an English or a limit, never for a description alone', async () => {
-  const COPY_SCHEMA = (title, extra = {}) => schema({ title: leaf('Heading', { default: title, ...extra }) })
-  const read = (bodies) => ({ rest: { repos: { getContent: async ({ ref }) => ({ data: JSON.stringify(bodies[ref]) }) } } })
-  const pr = { base: { sha: 'b' }, head: { sha: 'h' } }
-  const owes = (base, head, paths = [COPY]) => syncOwesTranslation(read({ b: base, h: head }), { owner: 'sydevs', repo: 'SahajCloud' }, pr, paths, config)
-  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries')), false)
-  assert.equal(await owes(COPY_SCHEMA('Countries'), schema({ title: leaf('Heading, reworded', { default: 'Countries' }) })), false, 'a description')
-  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries by name')), true, 'an English')
-  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries', { maxLength: 9, strict: true })), true, 'a limit')
-  assert.equal(await owes(COPY_SCHEMA('Countries'), ADDED_SCHEMA), true, 'a key')
-  assert.equal(await owes(COPY_SCHEMA('Countries'), COPY_SCHEMA('Countries by name'), ['src/x.ts']), false, 'no copy changed')
-  const broken = { rest: { repos: { getContent: async () => { throw Object.assign(new Error('gone'), { status: 404 }) } } } }
-  assert.equal(await syncOwesTranslation(broken, { owner: 'sydevs', repo: 'SahajCloud' }, pr, [COPY], config), true, 'unread is owed')
 })
 
 test('a translated sync PR is carried by the translation check, not refused by the contract check', () => {

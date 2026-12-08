@@ -1875,9 +1875,10 @@ failure, then a `fix-ci` pass whose job is reading a log, not translating 19 lan
 So the dispatcher fires `translate` on the sync PR's own head, ahead of CI, in a repo whose
 `translationOnly` rules name machine files. It fires once per head the contract sync wrote: the
 head the session pushes is not the sync's, and a later producer merge's commit is, so each asks
-exactly once. A sync that only rewords a description owes nothing, so `gather` compares each
-changed copy with its base, descriptions dropped, before a session is spent on it. A copy it cannot
-read counts as owed: a failed read costs a session that finds nothing, never a missed translation.
+exactly once. `gather` asks only whether the PR changes a copy at all. Which keys that owes is the
+repo's own `translations:machine todo` to answer, in the session: a sync that rewords a description
+alone finds nothing owed, journals it and pushes nothing. Counting those syncs in the dispatcher
+first would buy an unmeasured saving with a second home for the question.
 
 Before machine text, a sync that added keys was already reviewed by a person: the seeds and the
 rebuilt types took it past the copy-only lane. Machine text would have made every English
