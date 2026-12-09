@@ -641,18 +641,17 @@ prompt serves every handler. (why: docs/why.md#one-routine-per-repo-one-prompt)
 
 The handlers in `dispatch.handlers`, and the skill each names:
 
-| Handler | Skill | Was |
-| --- | --- | --- |
-| `implement` | `implement-ticket` | `implement-issue` |
-| `implement-roadmap` | `implement-roadmap` | new; absorbs `cross-repo-issue` |
-| `revise` | `write-ticket` | `revise-ticket`, plus `answer`/`answer-ticket` |
-| `revise-roadmap` | `revise-roadmap` | new |
-| `review-pr` | `review-pr` | handler `adversarial-review` |
-| `address-review`, `fix-ci`, `resolve-conflicts` | same name | — |
-| `audit-nightly` (cron, not dispatched) | `run-audit` | handler `survey-nightly`, skill `survey-routine` |
+| Handler | Skill |
+| --- | --- |
+| `implement` | `implement-ticket` |
+| `implement-roadmap` | `implement-roadmap` |
+| `revise` | `write-ticket` |
+| `revise-roadmap` | `revise-roadmap` |
+| `review-pr` | `review-pr` |
+| `address-review`, `fix-ci`, `resolve-conflicts`, `audit-deps` | same name |
+| `audit-nightly` (cron, not dispatched) | `run-audit` |
 
-`payload.mjs` refuses a record whose handler `loop-config.json` does not name, so a record fired
-under an old name before the rename merged fails validation. Post the verb again.
+`payload.mjs` refuses a record whose handler `loop-config.json` does not name.
 
 | Routine | Clones | Fired by |
 | --- | --- | --- |
@@ -710,9 +709,8 @@ that could wake you.
 ```
 
 `sydevs-audit-nightly` keeps its own prompt, which must invoke `run-audit/SKILL.md`, because cron
-gives it no record. **That prompt is not in this repo, so a skill rename never reaches it.** After
-the roadmap-tier PR merges, change it from `survey-routine` to `run-audit`, and rename the routine
-from `sydevs-survey-nightly` if the UI still shows the old name.
+gives it no record. **That prompt is not in this repo, so a skill rename never reaches it.** Rename
+the skill, and edit that prompt by hand in the same change.
 (why: docs/why.md#the-routine-prompt-is-not-the-specification)
 
 Create them **disabled**, with the `RemoteTrigger` tool (`action: "create"`) or `/schedule`. Then
