@@ -101,8 +101,10 @@ link itself is the *why*), **data-literal semantics** (a literal cannot show its
 
 - **`SahajAtlasWeb/src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a
   visitor-facing brand name appears in any file its `COPY_FILES` lists. Read that list once
-  per sweep, before editing a comment in SahajAtlasWeb. The hyphenated form is safe. The spaced
-  form is not.
+  per sweep, before editing a comment in SahajAtlasWeb. Its pattern is
+  `/sahaj\s*atlas|we\s?meditate/i`, which allows zero whitespace, so `SahajAtlasWeb` and
+  `WeMeditateWeb` fail it as surely as the spaced form. **The hyphenated form is the only safe
+  spelling**, a `<Repo>#NNN` sync pointer included.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** Lint stays green and
   the comment now documents its neighbour. Do not edit a comment inside a JSX opening element. Move
   it above the element first, as its own reviewed change.
