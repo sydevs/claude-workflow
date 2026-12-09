@@ -170,7 +170,7 @@ export function botTranslationOnly(s, config) {
  */
 export function translationStalePlan(s, config) {
   const ids = s.pr?.state === 'open' ? s.pr.translationCheck?.staleIds || [] : []
-  return ids.length ? [dismissCheck(ids)] : []
+  return ids.length ? [dismissCheck(ids, 'translation')] : []
 }
 
 /**
@@ -186,16 +186,11 @@ export function translationPlan(s, config) {
     return c?.ever ? checkRefusal('translation-check outgrew', s.pr?.translationReason || 'it changes more than new translation keys') : []
   }
   if (!isBot(s.pr.user?.login, config)) return []
-  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha)]
+  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, 'translation')]
   if (c.decision && c.decision !== 'APPROVED') {
     return checkRefusal(`translation-check ${s.pr.head?.sha}`, "the ruleset does not count the translation check's approval")
   }
   return []
-}
-
-/** A bot PR the docs check carries: nothing but documentation, by the loop's own login. */
-export function botDocsOnly(s, config) {
-  return Boolean(s.pr?.docsOnly) && isBot(s.pr?.user?.login, config)
 }
 
 /**
@@ -209,19 +204,20 @@ export function docsStalePlan(s) {
 }
 
 /**
- * A green, ready bot PR of nothing but documentation, past the critic or
- * under `review.skipWhen`, is approved by the check, pinned to its head. An
- * unresolved thread holds the merge anyway, so its reviewer is asked instead,
- * as when the PR outgrew docs after an approval, or the ruleset does not
- * count the check's approval.
+ * A green, ready bot PR of nothing but documentation (`gather` reads only a
+ * bot's), past the critic or under `review.skipWhen`, is approved by the
+ * check, pinned to its head. Its reviewer is asked instead while any thread
+ * is open, when the PR outgrew docs after an approval, or when the ruleset
+ * does not count the check's approval.
  * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
  */
-export function docsPlan(s, config) {
+export function docsPlan(s) {
   const c = s.pr?.docsCheck
   if (!s.pr?.docsOnly) {
     return c?.ever ? checkRefusal('docs-check outgrew', s.pr?.docsReason || 'it changes more than documentation') : []
   }
-  if (!isBot(s.pr.user?.login, config)) return []
+  // Every unresolved thread, not `threadsWaiting`: one whose last word is
+  // from outside `respondTo` holds the merge too, and nothing else says so.
   const open = (s.threads || []).filter((t) => !t.isResolved).length
   if (open) return checkRefusal(`docs-check threads ${s.pr.head?.sha}`, `${open} review thread(s) are still open`)
   if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, 'docs')]

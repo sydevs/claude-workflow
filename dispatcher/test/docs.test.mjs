@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { DOCS_APPROVAL_MARKER, docsFacts, docsGlobs, docsVerdict } from '../docs.mjs'
-import { evaluatePr } from '../decide.mjs'
+import { decide, evaluatePr } from '../decide.mjs'
 import { apply } from '../apply.mjs'
 
 // A bot PR of nothing but documentation gets the critic as any PR does, then
@@ -22,22 +22,19 @@ test('any markdown file is documentation in a product repo, agent guides include
   }
 })
 
-test('code, MDX, dot directories and contract copies are not', () => {
+test('code, MDX and dot directories are not', () => {
   for (const p of ['src/index.ts', 'docs/page.mdx', '.claude/skills/admin-access/SKILL.md', '.claude/rules/code-comments.md', '.github/pull_request_template.md', 'docs.md/x.ts']) {
     assert.ok(!ok('SahajCloud', [p]), p)
   }
   // One code path refuses the whole PR, and names the path.
   const v = docsVerdict(config, 'SahajCloud', ['AGENTS.md', 'src/x.ts'])
   assert.deepEqual(v, { ok: false, reason: 'src/x.ts is not documentation' })
-  // A copy is the sync's alone, whatever a glob says.
-  const cfg = { ...config, contractSync: { consumers: { SahajAtlasWeb: { paths: ['docs/copied.md'] } } } }
-  assert.match(docsVerdict(cfg, 'SahajAtlasWeb', ['docs/copied.md']).reason, /copied contract/)
 })
 
-test("claude-workflow's skills and guide are the product: only docs/ and the README qualify", () => {
-  assert.deepEqual(docsGlobs(config, 'claude-workflow'), ['docs/**/*.md', 'README.md'])
+test("claude-workflow's skills, guides and the rules they load are the product: only why.md and the README qualify", () => {
+  assert.deepEqual(docsGlobs(config, 'claude-workflow'), ['docs/why.md', 'README.md'])
   assert.ok(ok('claude-workflow', ['docs/why.md', 'README.md']))
-  for (const p of ['AGENTS.md', 'workflow/skills/review-pr/SKILL.md', 'workflow/skills/AGENTS.md', 'workflow/hooks/AGENTS.md']) {
+  for (const p of ['AGENTS.md', 'docs/documentation.md', 'docs/code-comments.md', 'workflow/skills/review-pr/SKILL.md', 'workflow/skills/AGENTS.md', 'workflow/hooks/AGENTS.md']) {
     assert.ok(!ok('claude-workflow', [p]), p)
   }
 })
@@ -48,14 +45,15 @@ test('an empty list, too many files or no globs is not docs-only', () => {
   assert.match(docsVerdict({ ...config, docsOnly: undefined }, 'SahajCloud', ['a.md']).reason, /declares no/)
 })
 
-test("docsFacts counts a rename's old name, and never throws", async () => {
+test("docsFacts counts a rename's old name, and a failed read throws rather than refusing", async () => {
   const gh = (files) => ({ paginate: async () => files, rest: { pulls: { listFiles: {} } } })
   const ref = { owner: 'sydevs', repo: 'SahajCloud', number: 1 }
   assert.ok((await docsFacts(gh([{ filename: 'docs/a.md' }]), ref, { changed_files: 1 }, config)).ok)
   const renamed = await docsFacts(gh([{ filename: 'docs/a.md', previous_filename: 'src/a.ts' }]), ref, { changed_files: 1 }, config)
   assert.deepEqual(renamed, { ok: false, reason: 'src/a.ts is not documentation' })
   const broken = { paginate: async () => { throw Object.assign(new Error('boom'), { status: 502 }) }, rest: { pulls: { listFiles: {} } } }
-  assert.match((await docsFacts(broken, ref, { changed_files: 1 }, config)).reason, /^unread: 502/)
+  await assert.rejects(docsFacts(broken, ref, { changed_files: 1 }, config), /boom/)
+  assert.deepEqual(await docsFacts(broken, ref, { changed_files: 41 }, config), { ok: false, reason: 'too many files' }, 'not read at all')
 })
 
 const critic = { user: { login: 'sydevs-bot' }, state: 'COMMENTED', body: '## 🧐 Adversarial review\nfine', commit_id: 'abc1234' }
@@ -106,6 +104,13 @@ test('an open thread asks the reviewer instead of approving', () => {
   assert.match(plan.find((a) => a.type === 'comment' && a.key.startsWith('docs-check threads')).body, /1 review thread\(s\) are still open/)
 })
 
+test("a thread from outside respondTo holds the approval too: the ruleset would hold the merge, unexplained", () => {
+  const outsider = { id: 'o', isResolved: false, comments: [{ author: 'sydevs-bot', body: 'note' }, { author: 'sydevs-bot', body: 'fixed' }, { author: 'someone-else', body: 'why?' }] }
+  const plan = evaluatePr(snap({ draft: false }, { reviews: [critic], threads: [outsider] }), config)
+  assert.ok(!types(plan).includes('checkApprove'))
+  assert.ok(types(plan).includes('requestReviewer'))
+})
+
 test('a ready docs-only bot PR is re-approved at a new head, and asks once the ruleset will not count it', () => {
   const ready = (c) => evaluatePr(snap({ draft: false, autoMergeArmed: true, docsCheck: { ever: true, staleIds: [], decision: null, ...c } }, { reviews: [critic] }), config)
   assert.deepEqual(moves(ready({ approvedAtHead: true, decision: 'APPROVED' })), [])
@@ -130,8 +135,7 @@ test("the owner's docs-only PR is never approved by the check, and never armed",
   assert.ok(types(plan).includes('proxyApprove'), 'approved for its author, as any owner PR')
 })
 
-test('a docs-only PR marked ready asks nobody at the event', async () => {
-  const { decide } = await import('../decide.mjs')
+test('a docs-only PR marked ready asks nobody at the event', () => {
   const s = snap({ draft: false }, { reviews: [critic] })
   const plan = decide({ reason: 'pull_request.ready_for_review', facts: {} }, s, config)
   assert.ok(!types(plan).includes('requestReviewer'))

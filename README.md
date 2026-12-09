@@ -109,7 +109,7 @@ critic, and a bot's own is approved by Actions, as a contract sync is.
 `.github/actions/change-scope`'s `narrow` lane lets its CI run only the targeted tests.
 
 **A bot PR of nothing but documentation** (`docsOnly`) still gets the critic, and is then approved
-by Actions once no review thread is open. In claude-workflow only `docs/` and the README count.
+by Actions once no review thread is open. In claude-workflow only `docs/why.md` and the README count.
 
 ## Skills you run
 

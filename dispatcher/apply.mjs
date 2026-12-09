@@ -87,14 +87,14 @@ async function labels(gh, t, snapshot, add, remove, dryRun, log) {
   snapshot.item.labels = [...current]
 }
 
-/** What each Actions check signs its approval with, and says in it. */
+/** What each Actions check signs its approval with, and says in it, by `checkApprove`'s `check`. */
 const CHECKS = {
   translation: {
-    name: 'translation check', what: 'translation-only', marker: TRANSLATION_APPROVAL_MARKER,
+    marker: TRANSLATION_APPROVAL_MARKER,
     body: 'This PR only adds translation keys: every file is a declared translation schema, seed or generated type, and every change adds a key. Approved by the translation check; the merge queue still runs CI.',
   },
   docs: {
-    name: 'docs check', what: 'docs-only', marker: DOCS_APPROVAL_MARKER,
+    marker: DOCS_APPROVAL_MARKER,
     body: 'This PR only changes documentation: every path matches `docsOnly`, the critic has run or was skipped for its size, and no review thread is open. Approved by the docs check; the merge queue still runs CI.',
   },
 }
@@ -357,8 +357,8 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
       // docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
       case 'checkApprove':
       case 'dismissCheck': {
-        const check = CHECKS[a.check || 'translation']
-        if (!check) { log(`${a.type}: unknown check ${a.check} — nothing done`); break }
+        const { marker, body } = CHECKS[a.check]
+        const name = `${a.check} check`
         const here = env?.GITHUB_REPOSITORY && env.GITHUB_REPOSITORY.toLowerCase() === `${t.repo.owner}/${t.repo.name}`.toLowerCase()
         if (!here) { log(`${a.type}: not this repo's event — left for its own`); break }
         if (!env?.ACTIONS_TOKEN) { log(`${a.type}: no ACTIONS_TOKEN — nothing done`); break }
@@ -372,17 +372,17 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
           // lands, so a draft here is one whose mark-ready was denied. The
           // contract check refuses a draft outright for the same reason.
           if (snapshot.pr?.draft) { log('still a draft — no approval'); break }
-          log(`${check.name}: approve ${String(a.sha).slice(0, 7)}`)
+          log(`${name}: approve ${String(a.sha).slice(0, 7)}`)
           if (dryRun) break
-          await handOver(`approve a ${check.what} PR`, () => call('POST', '', {
-            commit_id: a.sha, event: 'APPROVE', body: `${check.marker}\n${check.body}`,
+          await handOver(`approve a ${a.check}-only PR`, () => call('POST', '', {
+            commit_id: a.sha, event: 'APPROVE', body: `${marker}\n${body}`,
           }))
           break
         }
         for (const id of a.ids) {
-          log(`${check.name}: dismiss its approval ${id}`)
+          log(`${name}: dismiss its approval ${id}`)
           if (dryRun) continue
-          await handOver(`dismiss the ${check.name}'s approval`, () => call('PUT', `/${id}/dismissals`, { message: `The head moved to a commit the ${check.name} has not vouched for.`, event: 'DISMISS' }))
+          await handOver(`dismiss the ${name}'s approval`, () => call('PUT', `/${id}/dismissals`, { message: `The head moved to a commit the ${name} has not vouched for.`, event: 'DISMISS' }))
         }
         break
       }

@@ -1869,32 +1869,30 @@ them.
 ## A docs-only bot PR is approved by Actions
 
 Of the 40 most recent merged bot PRs in each of the five repos, 13 changed nothing but markdown
-(sampled 2026-12-09), such as SahajAtlasWeb#632 and claude-workflow#347. Every one waited on the
-owner's approval, though nothing in it builds or runs. Contract syncs and translation keys had
-already stopped waiting, so docs were the largest kind of PR still parked on a person with nothing
-for them to catch that the critic and CI do not.
+(sampled 2026-12-09), such as SahajAtlasWeb#632 and claude-workflow#347. Each waited on the owner's
+approval, though nothing in it builds or runs. Contract syncs and translation keys had already
+stopped waiting.
 
 So `docsOnly` in loop-config.json names the globs a documentation file matches, and
-`dispatcher/docs.mjs` decides from paths alone, a rename's old name included. Contents are not
-read, unlike a translation key: nothing imports, builds or executes a `.md` file, and a test that
-pins a figure in one (SahajCloud's `tests/PERF.md`) still runs in the merge queue. `.mdx` is left
-out because it is JSX. `**` matches no dot directory, so `.claude/` (agent config, a protected path)
-and `.github/` never qualify. A contract copy is the sync's alone.
+`dispatcher/docs.mjs` decides from paths alone, a rename's old name included: no code in the five
+repos imports a `.md` file. The tests that read one still run in the merge queue, because each
+repo's CI keeps those files out of its light lane (SahajAtlasWeb's `docs/embedding.md`,
+WeMeditateWeb's `docs/DESIGN_SYSTEM.md`). `.mdx` is left out because it is JSX. `**` matches no
+dot directory, so `.claude/` and `.github/` never qualify.
 
-Unlike a contract sync or a translation key, a doc can be wrong, so the critic still runs, under
-the usual `review.skipWhen`. The approval comes once the critic is done and every thread is
-resolved: an open thread, such as a question, holds the merge anyway, so the reviewer is asked
-instead. After that the PR goes the translation key's way: `github-actions[bot]` approves from `act`,
-pinned to the head and marked, and the approval is dismissed once the head moves or the PR outgrows
-docs. A PR that outgrows docs gets its reviewer, and GitHub's own `reviewDecision` says whether the
-ruleset counts the approval.
+A doc can be wrong, so unlike a contract sync or a translation key, the critic still runs, under
+the usual `review.skipWhen`. Approval comes once every thread is resolved. An open thread holds
+the merge anyway, so the reviewer is asked instead. From there it works as the translation check
+does (see [A translation key is approved by Actions](#a-translation-key-is-approved-by-actions)).
+What this gives up: the critic reads a PR once, so a commit after its read, such as an
+`address-review` fix or a `fix-ci` repair, is checked by CI alone.
 
-Agent guides (`AGENTS.md`, `CLAUDE.md`) count as docs in the product repos, with only the critic
-reading them before merge: 6 of the 13 PRs touched one, and leaving them out would keep about half
-the waiting. claude-workflow is the exception. Its skills and guide are the product, and a merge is
-the deploy, so its own `docsOnly.repos` entry admits only `docs/` and the README. The owner's own
-docs PRs keep the owner arming them (see [The owner arms their own PR](#the-owner-arms-their-own-pr)):
-the check approves bot PRs only.
+In the product repos the agent guides (`AGENTS.md`, `CLAUDE.md`) count as docs, read before merge
+by the critic alone: 6 of the 13 PRs touched one, and leaving them out would keep about half the
+waiting. claude-workflow is the exception, because there the skills, the guides and the rule files
+they load (`docs/documentation.md`, `docs/code-comments.md`) are the product, and a merge is the
+deploy. Its own entry admits only `docs/why.md` and the README. The check approves bot PRs only.
+The owner still arms their own (see [The owner arms their own PR](#the-owner-arms-their-own-pr)).
 
 ## The lease is a ref, not a label
 

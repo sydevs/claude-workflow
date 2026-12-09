@@ -25,7 +25,7 @@ function fake() {
   return {
     rest: {
       issues: { get: async () => ({ data: { number: 742, node_id: 'PR', state: 'open', title: 't', body: '', labels: [], user: bot, pull_request: {}, html_url: 'u', comments: 0 } }), listComments: async () => ({ data: [] }) },
-      pulls: { get: async () => ({ data: pr }), listReviews: async () => ({ data: [] }), listReviewComments: async () => ({ data: [] }), list: async () => ({ data: [] }) },
+      pulls: { get: async () => ({ data: pr }), listReviews: async () => ({ data: [] }), listReviewComments: async () => ({ data: [] }), list: async () => ({ data: [] }), listFiles: async () => ({ data: [{ filename: 'src/x.ts' }] }) },
       checks: { listForRef: async () => ({ data: { check_runs: CHECKS } }) },
       repos: { getCombinedStatusForRef: async () => ({ data: { statuses: [], state: 'pending' } }) },
     },
@@ -209,4 +209,21 @@ test('the PR\'s commits are read only when an approval sits below the head', asy
   const s = await gather(gh, target, config, { now: new Date('2026-11-20T10:00:00Z') })
   assert.equal(read, 1)
   assert.deepEqual(s.prCommits, [{ sha: 'abc', author: 'sydevs-bot', parents: ['old', 'm1'] }])
+})
+
+// ---- (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+
+test("a bot PR's file list decides docsOnly; a member PR's is never read", async () => {
+  const target = { repo: { owner: 'sydevs', name: 'SahajCloud', full: 'sydevs/SahajCloud' }, kind: 'pr', number: 742, reason: 'push', facts: {} }
+  const when = { now: new Date('2026-12-09T10:00:00Z') }
+  const gh = fake()
+  let reads = 0
+  gh.rest.pulls.listFiles = async () => { reads++; return { data: [{ filename: 'docs/a.md' }, { filename: 'AGENTS.md' }] } }
+  const s = await gather(gh, target, config, when)
+  assert.equal(s.pr.docsOnly, true)
+  assert.deepEqual(s.pr.docsCheck, { ever: false, approvedAtHead: false, staleIds: [], decision: null })
+  const member = await gh.rest.pulls.get()
+  gh.rest.pulls.get = async () => ({ data: { ...member.data, user: { login: 'Ardnived' } } })
+  assert.equal((await gather(gh, target, config, when)).pr.docsOnly, false)
+  assert.equal(reads, 1, 'read once, for the bot PR only')
 })

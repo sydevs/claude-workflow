@@ -16,7 +16,7 @@
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
 import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
-import { botArmedOwnerPr, botDocsOnly, botTranslationOnly, contractSyncPlan, docsPlan, docsStalePlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
+import { botArmedOwnerPr, botTranslationOnly, contractSyncPlan, docsPlan, docsStalePlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
 import { failedDeploys } from '../workflow/lib/railway.mjs'
@@ -551,7 +551,7 @@ function evaluateGreenPr(s, config) {
     // (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
     const plan = pr.contractSyncOnly ? [markReady()]
       : botTranslationOnly(s, config) ? [markReady(), ...translationPlan(s, config)]
-      : botDocsOnly(s, config) ? [markReady(), ...docsPlan(s, config)]
+      : pr.docsOnly ? [markReady(), ...docsPlan(s)]
       : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
     if (waitsOn) plan.push(commentOnce(`waits-on ${waitsOn}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
@@ -573,7 +573,7 @@ function evaluateGreenPr(s, config) {
   // The owner's own PR has no one to ask: the bot approves it at this point
   // instead, and `mayArm` leaves the merge to the owner.
   // (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
-  const plan = !member ? contractSyncPlan(s, config).concat(translationPlan(s, config), docsPlan(s, config)) : proxyApproves(pr.user?.login, config) ? proxyPlan(s, config) : [requestReviewer()]
+  const plan = !member ? contractSyncPlan(s, config).concat(translationPlan(s, config), docsPlan(s)) : proxyApproves(pr.user?.login, config) ? proxyPlan(s, config) : [requestReviewer()]
   // Said once per PR, not per head: this path runs on every pass, and a member
   // pushes to a ready PR. `commentOnce` carries the once-per-PR promise, so no
   // further guard is needed. (why: docs/why.md#the-critic-skips-small-prs)
@@ -1129,7 +1129,7 @@ function route(target, s, config) {
       // A member's ready PR asks for its reviewer after the critic, in evaluatePr.
       // A contract-only sync asks nobody here: `approvals.mjs`'s `contractSyncPlan` does, when the check cannot.
       // Nor does a translation-only or docs-only one: `translationPlan` and `docsPlan` do.
-      return (isBot(s.pr?.user?.login, config) && !s.pr?.contractSyncOnly && !botTranslationOnly(s, config) && !botDocsOnly(s, config) ? [requestReviewer()] : []).concat(evaluatePr(s, config))
+      return (isBot(s.pr?.user?.login, config) && !s.pr?.contractSyncOnly && !botTranslationOnly(s, config) && !s.pr?.docsOnly ? [requestReviewer()] : []).concat(evaluatePr(s, config))
     case 'pull_request.synchronize':
       // A person's push is the answer a hand-back waits for.
       if (!facts.pusherIsBot) plan.push(...clearHandback(s))

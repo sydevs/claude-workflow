@@ -411,7 +411,7 @@
     }
   },
   "docsOnly": {
-    "$comment": "A bot PR changing only paths these globs match gets the critic as usual, then is approved by Actions (dispatcher/docs.mjs; why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions). A repo's own globs replace the default.",
+    "$comment": "A repo's own globs replace the default (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions).",
     "maxFiles": 40,
     "globs": [
       "**/*.md"
@@ -419,7 +419,7 @@
     "repos": {
       "claude-workflow": {
         "globs": [
-          "docs/**/*.md",
+          "docs/why.md",
           "README.md"
         ]
       }

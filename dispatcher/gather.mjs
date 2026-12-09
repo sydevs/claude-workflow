@@ -427,7 +427,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.pr.translationCheck = checkFacts(reviews, pr.head?.sha, TRANSLATION_APPROVAL_MARKER, translation.ok)
   s.pr.translationCheck.decision = await checkDecision(gh, base, s.pr.translationCheck.approvedAtHead)
   // A bot PR of nothing but docs is approved by Actions once the critic is
-  // done. The file list is read only for a bot's open PR.
+  // done. Never alongside a translation verdict: `decide`'s first match wins.
   // (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
   const docs = !syncBranch && !translation.ok && pr.state === 'open' && isBot(pr.user?.login, config)
     ? await docsFacts(gh, base, pr, config) : { ok: false }
