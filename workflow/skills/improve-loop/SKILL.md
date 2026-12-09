@@ -103,6 +103,7 @@ added for one bad night outlives its cause.
 
 Prefer **removing** a rule to adding one. Every dispatch reads its skill in full, and a skill that
 grows a paragraph per incident becomes unreadable.
+(why: docs/why.md#the-rules-cost-more-than-the-output)
 
 **When your PR edits a skill, run the rule delta and account for every removal in the body:**
 
