@@ -634,25 +634,13 @@ If you do curate it, `raw.githubusercontent.com`, the Sentry regional host, the 
 
 ## 5. The routines
 
-**Seven routines: one per repo, the nightly audit, and the `loop-sonnet` lane.** A routine fixes
+**One routine per repo, plus the nightly audit and the `loop-sonnet` lane.** A routine fixes
 only which repositories it clones. What a session *does* comes from the dispatch record's `handler`
 field, which names a skill through `handlers.<handler>.skill` in `loop-config.json` — so one
 prompt serves every handler. (why: docs/why.md#one-routine-per-repo-one-prompt)
 
-The handlers in `dispatch.handlers`, and the skill each names:
-
-| Handler | Skill |
-| --- | --- |
-| `implement` | `implement-ticket` |
-| `implement-roadmap` | `implement-roadmap` |
-| `revise` | `write-ticket` |
-| `revise-roadmap` | `revise-roadmap` |
-| `review-pr` | `review-pr` |
-| `address-review`, `fix-ci`, `resolve-conflicts`, `audit-deps` | same name |
-| `translate` | `translate-sync` |
-| `audit-nightly` (cron, not dispatched) | `run-audit` |
-
-`payload.mjs` refuses a record whose handler `loop-config.json` does not name.
+`dispatch.handlers` is the dispatched set, and `payload.mjs` refuses a record whose handler
+`loop-config.json` does not name.
 
 | Routine | Clones | Fired by |
 | --- | --- | --- |
@@ -728,16 +716,11 @@ Three API quirks:
 - **The API creates and updates a routine but never deletes one, and never mints its token.** Both
   are the UI only. Deleting a routine is therefore a one-way door.
 
-### Current routine ids
+### Where the routine ids live
 
-| Routine | Id |
-| --- | --- |
-| `loop-SahajCloud` | `trig_01CiCX4hDrAiP32S2FAM2phy` |
-| `loop-SahajAtlasWeb` | `trig_01P1f8mXn767iQ6Ve6nZ5jcW` |
-| `loop-WeMeditateWeb` | `trig_01Gdqck1nQggS1Rxmrz9GuW9` |
-| `loop-SahajAtlasWordpress` | `trig_0144RjvvF3qRkqfugMyR6oY2` |
-| `loop-claude-workflow` | `trig_013eDcX1APf1f5NfUzodGE75` |
-| `sydevs-audit-nightly` | `trig_01WzJ2EnTKEk9BJ2Xf6AQ4x6` |
+The repo routines' ids are `dispatch.routines` in `loop-config.json`, each overridable by a
+`ROUTINE_ID_<REPO>` variable, and the nightly audit's is `handlers.audit-nightly.routine`. The
+`loop-sonnet` lane's is the `ROUTINE_ID_SONNET` variable, so no file here holds it.
 
 Environment: `WeMeditate` = `env_0132ox9g3YUmZVB8GjQrJKoR`. Manage at
 <https://claude.ai/code/routines>.
