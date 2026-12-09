@@ -112,7 +112,7 @@ results through the REST search, without an error. **No worklist query may filte
 
 ```bash
 gh api -X PUT repos/$ORG/$REPO/issues/<n>/issue-field-values --input - <<< \
-  '[{"field_id":14337938,"value":"High"}]'
+  '[{"field_id":<issueFields.priority.fieldId>,"value":"High"}]'
 ```
 
 `value` must be the option **name** — an option id returns `422 must be a string option name`.
@@ -458,13 +458,13 @@ re-derived next run. A malformed backlog must be cleaned up by hand.
 - [ ] Type set
 - [ ] **Priority set, always, by you** — a Priority the reviewer set stands
 - [ ] No label, no Status, no assignee
-- [ ] Blockers as `Blocked by:` lines. A date park as the `Hold Until` field, reason in a comment
+- [ ] Blockers as `Blocked by:` lines. A date park as the `Hold Until` field, reason under `## Notes`
 - [ ] Body in the tier's template. Checklist items are executable
 - [ ] Every open question is a decision, with options and a recommendation
 
 ## Hard rules
 
-- **Never** write a turn marker (start-run's list). The dispatcher owns them.
+- **Never** write state (start-run's list). The dispatcher derives it.
 - **Never** authorise work by editing a ticket. Only a `respondTo` human's `@sydevs-bot implement`
   does.
 - **Never** leave a ticket without a Priority field value.

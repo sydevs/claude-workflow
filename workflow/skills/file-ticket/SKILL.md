@@ -22,8 +22,10 @@ always adds a free-text answer. (why: docs/why.md#intake-asks-with-options)
 
 ```bash
 gh api user --jq .login
-gh api "repos/$ORG/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw' --jq .assignment
+gh api "repos/sydevs/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw'
 ```
+
+`org` (`$ORG`), `assignment.reviewer` and `assignment.respondTo` come from that file, read once.
 
 The login equal to `reviewer` → **technical**. A different login, or `gh` not logged in →
 **non-technical**: write every question and preview in plain language, and never ask a technical

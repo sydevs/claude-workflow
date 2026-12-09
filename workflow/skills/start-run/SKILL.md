@@ -156,8 +156,8 @@ the file are all answering a safety prompt with nobody present. Hand the ticket 
 ## Budgets and register
 
 `writing.budgets`: `comment` for a ticket or PR comment, `reviewReply` for a thread reply,
-`reviewBody` for a submitted review body, `journalEntry` for the run's journal entry. Ticket and PR
-bodies are unbudgeted. Measure with `node <claude-workflow>/workflow/lib/budget.mjs --kind <kind>`,
+`reviewBody` for a submitted review body, `journalEntry` for the run's journal entry, `notes` for a Roadmap
+ticket's Technical notes block. Other ticket and PR body text is unbudgeted. Measure with `node <claude-workflow>/workflow/lib/budget.mjs --kind <kind>`,
 `<details>` included. Act on the verdict word, never the exit code. `OVER` means cut prose, never
 `identity.commentMarker`, a finding, or a section the skill requires. `budget.mjs` decides the
 marker. `UNBUDGETED` means the kind is wrong, so fix it and cut nothing. Register: active voice,
