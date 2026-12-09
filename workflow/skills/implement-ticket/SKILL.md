@@ -105,7 +105,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
 
 8. **Contract step.** Run `contractStep.command` from `workflow.json` where the change needs
    it — Payload migrations in SahajCloud, `types:cms` in the consumers, the URL-contract diff in
-   the WordPress plugin. Honour `onExit124` where set: hand off rather than retry.
+   the WordPress plugin. On exit 124, do what `onExit124` says where it is set.
 
 9. **Tests.** Write them for what changed, and own the coverage check: every changed behaviour has
    a test that fails without it. Watch each one fail before you keep it. No routine has
