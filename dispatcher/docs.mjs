@@ -35,6 +35,7 @@ export function docsVerdict(config, repoName, paths) {
  * list decides nothing, rather than dismissing an approval on a guess.
  */
 export async function docsFacts(gh, { owner, repo, number }, pr, config) {
-  if ((pr.changed_files ?? Infinity) > config.docsOnly?.maxFiles) return { ok: false, reason: 'too many files' }
+  if (!docsGlobs(config, repo)) return { ok: false, reason: 'this repo declares no documentation files' }
+  if ((pr.changed_files ?? Infinity) > config.docsOnly.maxFiles) return { ok: false, reason: 'too many files' }
   return docsVerdict(config, repo, await changedPaths(gh, { owner, repo, number }))
 }
