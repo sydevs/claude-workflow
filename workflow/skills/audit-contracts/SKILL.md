@@ -12,10 +12,6 @@ couplings between these repos, and nothing enforces them, so they drift silently
 **fixes it in a PR** — a sync is the fix, not a proposal, so it needs no ticket.
 (why: docs/why.md#a-contract-sync-is-a-pr-not-a-ticket)
 
-Real precedent: SahajAtlasWeb's README told host sites to load a filename the build had never
-emitted, for months (#93). Nothing broke. The document was simply wrong, and only a reader
-could tell.
-
 ## What to check
 
 ### 1. The embed contract — `SahajAtlasWeb/docs/embedding.md`

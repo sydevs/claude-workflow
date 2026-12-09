@@ -134,8 +134,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
 
 Claude Code never auto-approves a write to a protected path. You cannot write one, and neither
 `permissions.allow` nor the routine's `allowed_tools` changes that. The prompt does not fail: your
-session waits until the lease expires, having written nothing and having journalled nothing. Six
-consecutive runs died this way on a one-line `.npmrc` change (WeMeditateWeb#97).
+session waits until the lease expires, having written nothing and having journalled nothing.
 
 The list lives in `AGENTS.md` and, authoritatively, in
 [Claude Code's docs](https://code.claude.com/docs/en/permission-modes#protected-paths). The ones

@@ -25,8 +25,7 @@ exception is the repo that matters most to end users.
 This repo wants no releases. Instead it has a **cache key**: an installed plugin lives in
 `~/.claude/plugins/cache/sydevs/workflow/<version>/`, pinned to the commit `main` pointed at on
 install. While `version` in `workflow/.claude-plugin/plugin.json` stays unchanged, a merge reaches
-only the cloud routines. `0.1.0` stood for 53 commits and cost a maintainer eight days of stale
-skills. (why: docs/why.md#an-installed-plugin-does-not-track-main)
+only the cloud routines. (why: docs/why.md#an-installed-plugin-does-not-track-main)
 
 - **Bump `version` in the same PR** that changes `workflow/skills/**`, `workflow/hooks/**`, or
   `workflow/lib/**`. A new skill or capability bumps minor. Wording and fixes bump patch — one

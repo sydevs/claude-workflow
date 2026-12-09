@@ -25,8 +25,7 @@ two attended local skills, `file-ticket` and `settle-roadmap`, also use `gh` for
 milestones and transfers.
 
 This is the one definition of a well-formed sydevs ticket. `file-ticket`, `write-ticket`, the
-roadmap skills, the audits and the handlers all read this rather than carry their own copy — the
-divergence that produced three forks of the workflow started exactly this way.
+roadmap skills, the audits and the handlers all read this rather than carry their own copy.
 
 ## Two tiers
 
@@ -93,7 +92,7 @@ a broken signup path is `High`. A month of pleasant refactoring is `Low`.
 
 **You set Priority, always**, on both tiers. Choose `Medium` when the consequence is not clear. A
 Priority the reviewer already set stands: the `issue_write` call below merges, so omitting it
-keeps their value. There is no Effort field any more, and size never shapes a ticket.
+keeps their value. Size never shapes a ticket.
 (why: docs/why.md#effort-was-removed)
 
 ```
@@ -151,7 +150,7 @@ never a field, a drag on the board, or a request in prose.
 ### `assignment.respondTo` — whose comments count as feedback
 
 An **allowlist** of logins. A comment is feedback only when its author is on it — everywhere, in
-every skill, replacing the older test of *"the author is not the loop's own login"*. A blocklist
+every skill. A blocklist
 of known third-party bots fails open on the next integration nobody has met. An allowlist fails
 closed, and lets a new reviewing bot such as Copilot join with one `loop-config.json` entry and no
 skill change. (why: docs/why.md#respondto-is-an-allowlist)
@@ -274,8 +273,7 @@ or closed. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
 Clear it with `issue_fields:[{field_name:"Hold Until", delete:true}]`, which leaves Priority
 alone.
 
-A `Re-check: <date>` line in `## Notes` is the older spelling. It is still read, so a ticket
-written before 2026-09-09 still parks, but write the field.
+A `Re-check: <date>` line in `## Notes` still parks a ticket. Write the field instead.
 (why: docs/why.md#a-date-belongs-in-a-date-field)
 
 ## Roadmap ticket
