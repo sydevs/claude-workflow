@@ -69,7 +69,7 @@ a **Roadmap** ticket. One repo's change is direct, however large. A Bug is alway
 
 **A docs-only fix needs no ticket** — a doc says one thing, and the code plainly does the right
 other thing. Ask `Fix it in a PR now (Recommended)` or `File a Bug anyway`. An open docs ticket
-or unapproved docs PR in that repo takes it first, as preflight routes it. Otherwise branch
+or unapproved docs PR in that repo takes it first, as start-run routes it. Otherwise branch
 `claude/docs-<scope>-<slug>`, fix only the docs, and ship through `/workflow:finalize-pr`. (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
 
 **A test-only fix needs no ticket either** — the product code is right and a test, fixture or test

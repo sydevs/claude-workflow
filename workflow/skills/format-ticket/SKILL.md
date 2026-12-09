@@ -70,7 +70,7 @@ mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n
 An investigation whose *outcome* is a decision is a `Task`, even when it may lead to a `Feature` —
 type describes the work requested, not what it might become.
 
-**A docs-only or test-only fix is rarely a ticket at all.** Preflight routes it into the work
+**A docs-only or test-only fix is rarely a ticket at all.** start-run routes it into the work
 already in flight, or straight to a ticketless PR. (why: docs/why.md#a-test-fix-is-a-pr-not-a-ticket)
 When a docs defect must be a ticket, a doc known to misdescribe correct code is a `Bug`, and an
 open question of which side is right is a `Task`. Neither goes through the roadmap.
