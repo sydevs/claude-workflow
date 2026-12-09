@@ -639,19 +639,8 @@ only which repositories it clones. What a session *does* comes from the dispatch
 field, which names a skill through `handlers.<handler>.skill` in `loop-config.json` — so one
 prompt serves every handler. (why: docs/why.md#one-routine-per-repo-one-prompt)
 
-The handlers in `dispatch.handlers`, and the skill each names:
-
-| Handler | Skill |
-| --- | --- |
-| `implement` | `implement-ticket` |
-| `implement-roadmap` | `implement-roadmap` |
-| `revise` | `write-ticket` |
-| `revise-roadmap` | `revise-roadmap` |
-| `review-pr` | `review-pr` |
-| `address-review`, `fix-ci`, `resolve-conflicts`, `audit-deps` | same name |
-| `audit-nightly` (cron, not dispatched) | `run-audit` |
-
-`payload.mjs` refuses a record whose handler `loop-config.json` does not name.
+`dispatch.handlers` is the dispatched set, and `payload.mjs` refuses a record whose handler
+`loop-config.json` does not name.
 
 | Routine | Clones | Fired by |
 | --- | --- | --- |
