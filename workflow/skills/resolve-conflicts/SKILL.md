@@ -56,8 +56,7 @@ push. **`none`**: describe the resolution in a comment, never as a patch, push n
 
 ## Hard rules
 
-- **This handler merges the base in only when GitHub reports the PR conflicting.** A PR that is
-  merely behind is merged by the next address-review or fix-ci run.
+- **Never merge the base in from this handler unless GitHub reports the PR conflicting.**
 - **Never `rebase`, `--force`, or `--force-with-lease`.** A merge commit only.
 - **Never squash or rewrite history.**
 - **Never mark the PR ready, or wait for CI.** (why: docs/why.md#push-and-end)

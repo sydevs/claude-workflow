@@ -47,8 +47,7 @@ For each finding, in this order:
 Batch minor and patch updates, one PR per repo. Bump majors one at a time, each with its own PR and
 its changelog read — never batched, never combined with a security fix.
 
-Skip anything pinned deliberately. A pin usually carries a comment saying why, and each file in
-`patches/` exists for a reason.
+Skip anything pinned or patched on purpose. A pin usually carries a comment saying why.
 
 ## Shipping
 

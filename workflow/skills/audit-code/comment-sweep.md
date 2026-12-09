@@ -100,8 +100,9 @@ link itself is the *why*), **data-literal semantics** (a literal cannot show its
 ## Two traps in this workspace
 
 - **`SahajAtlasWeb/src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a
-  visitor-facing brand name appears in any file its `COPY_FILES` lists, or in
-  `src/config/translations/schema.json`. Read that list before editing a comment in SahajAtlasWeb. The hyphenated form is safe. The spaced form is not.
+  visitor-facing brand name appears in any file its `COPY_FILES` lists. Read that list once
+  per sweep, before editing a comment in SahajAtlasWeb. The hyphenated form is safe. The spaced
+  form is not.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** Lint stays green and
   the comment now documents its neighbour. Do not edit a comment inside a JSX opening element. Move
   it above the element first, as its own reviewed change.

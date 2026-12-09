@@ -9,8 +9,9 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 
 # Run audit
 
-The once-a-night pass across the five sydevs repos. It is one task: tonight's audit. Status drift,
-expired holds and unheard replies are the dispatcher's, on events and on its 30-minute reconcile. (why: docs/why.md#the-run-audit-is-not-a-ladder,
+The once-a-night pass across the five sydevs repos. It is one task: tonight's audit. The dispatcher
+owns Status drift, expired holds and unheard replies.
+(why: docs/why.md#the-run-audit-is-not-a-ladder,
 docs/why.md#the-reconciler-replaces-the-drift-window)
 
 **Begin with `/workflow:start-run` in cron mode, and end with

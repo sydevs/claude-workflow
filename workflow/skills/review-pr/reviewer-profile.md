@@ -107,12 +107,11 @@
    `Banner['type']`?" ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)) — and the
    fix belongs at the import site, "not re-exporting through this file"
    ([SahajCloud#668](https://github.com/sydevs/SahajCloud/pull/668)).
-   **A name is a claim, in the words the system already uses.** Flag a name that describes the
-   wrong thing, shadows an existing helper, or invents a second word for something the CMS or a
-   sibling repo already names, and supply the replacement (`readCms` beside `withRetry`,
-   [WeMeditateWeb#107](https://github.com/sydevs/WeMeditateWeb/pull/107); `Registration` beside
-   `user-submissions`, [SahajAtlasWeb#213](https://github.com/sydevs/SahajAtlasWeb/pull/213)).
-   Spelling, casing and house style stay the hooks' job.
+   **A name is a claim.** Flag a name that describes the wrong thing, shadows an existing helper,
+   or invents a second word for something the CMS or a sibling repo already names. Supply the
+   replacement, as with `readCms` beside `withRetry`
+   ([WeMeditateWeb#107](https://github.com/sydevs/WeMeditateWeb/pull/107)) and `Registration`
+   beside `user-submissions` ([SahajAtlasWeb#213](https://github.com/sydevs/SahajAtlasWeb/pull/213)).
 5. **Host- and user-facing surfaces must be robust and considered.** URL/embed contracts must
    survive a hostile host page — "our URLs are currently incredibly brittle… The host website
    could easily run JS that mangles the `atlas` param"
@@ -144,7 +143,7 @@
 ## What they rarely flag — do not manufacture findings here
 
 - **Style and formatting.** Near-absent from the corpus. Hooks and the author-side review own
-  this. Naming is value 4.
+  this, spelling and casing included. Naming is value 4.
 - **Test coverage volume.** No "add more tests" comment appears anywhere in the history.
 - **Performance micro-optimisation.** Never raised except where it is really a simplicity issue.
 - **Defensive edge-case handling.** They accept dropping a validation when it buys simplicity —

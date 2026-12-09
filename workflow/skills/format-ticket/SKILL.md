@@ -87,13 +87,12 @@ GitHub's org-level issue fields, available on every `sydevs` repo with no per-re
 | `Medium` | Planned work. **The default** — most tickets are this. |
 | `Low` | Do when nothing above it waits. Deferred or speculative. |
 
-Priority measures the **consequence of not doing it**, never effort or appetite. A one-line fix to
-a broken signup path is `High`. A month of pleasant refactoring is `Low`.
+Priority measures the **consequence of not doing it**, never effort, appetite or size. A one-line
+fix to a broken signup path is `High`. A month of pleasant refactoring is `Low`.
 
 **You set Priority, always**, on both tiers. Choose `Medium` when the consequence is not clear. A
 Priority the reviewer already set stands: the `issue_write` call below merges, so omitting it
-keeps their value. Size never shapes a ticket.
-(why: docs/why.md#effort-was-removed)
+keeps their value. (why: docs/why.md#effort-was-removed)
 
 ```
 mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>

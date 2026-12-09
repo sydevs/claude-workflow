@@ -137,7 +137,8 @@ The toolkit runs six specialist agents over the branch diff in their own context
 scores: `code-reviewer`, `pr-test-analyzer`, `silent-failure-hunter`, `type-design-analyzer`,
 `comment-analyzer`, `code-simplifier`.
 
-**No routine has it, so check before you reach for it** — `ListPlugins` answers. There the pass is `/code-review <level>` beside step 1's `/simplify`.
+**No routine has it, so check with `ListPlugins` before you reach for it.** Without it, the pass is
+`/code-review <level>` beside step 1's `/simplify`.
 Say in the report which one ran. (why: docs/why.md#a-skill-can-name-a-plugin-no-routine-has)
 
 Every comment this skill posts to GitHub carries `identity.commentMarker` from `loop-config.json`.

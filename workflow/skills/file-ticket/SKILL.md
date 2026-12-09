@@ -22,7 +22,7 @@ always adds a free-text answer. (why: docs/why.md#intake-asks-with-options)
 
 ```bash
 gh api user --jq .login
-gh api "repos/sydevs/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw'
+gh api "repos/sydevs/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw' --jq '{org, assignment}'
 ```
 
 `org` (`$ORG`), `assignment.reviewer` and `assignment.respondTo` come from that file, read once.

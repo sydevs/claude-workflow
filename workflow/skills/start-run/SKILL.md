@@ -4,7 +4,7 @@ description: Ground rules and run start for every event-driven handler — ident
 allowed-tools: Read, Grep, Glob, Bash(node:*)
 ---
 
-# Handler preflight
+# Start run
 
 Every session starts here. Read `loop-config.json` from the `claude-workflow` checkout **first**.
 Every value and label name comes from it.
@@ -56,7 +56,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   passed. `get_labels` refuses a PR number. Past it, the label may
   be the next attempt's. Either fails → stop. Write nothing more. Journal a stop.
   (why: docs/why.md#a-session-past-its-deadline-owns-nothing)
-- **Re-ground on that read.** A body changed since preflight? Rebuild against it before you write.
+- **Re-ground on that read.** A body changed since then? Rebuild against it before you write.
   That read carries no head, so `git fetch` the branch and compare that too.
   (why: docs/why.md#a-grounding-read-goes-stale-inside-one-lease)
 - **Read the clock, never estimate it.** Take `date -u`, or a wake event's `current-time`, before
@@ -155,8 +155,9 @@ the file are all answering a safety prompt with nobody present. Hand the ticket 
 ## Budgets and register
 
 `writing.budgets`: `comment` for a ticket or PR comment, `reviewReply` for a thread reply,
-`reviewBody` for a submitted review body, `journalEntry` for the run's journal entry, `notes` for a Roadmap
-ticket's Technical notes block. Other ticket and PR body text is unbudgeted. Measure with `node <claude-workflow>/workflow/lib/budget.mjs --kind <kind>`,
+`reviewBody` for a submitted review body, `journalEntry` for the run's journal entry. Ticket and PR
+bodies are unbudgeted, bar Technical notes (`notes`). Measure with
+`node <claude-workflow>/workflow/lib/budget.mjs --kind <kind>`,
 `<details>` included. Act on the verdict word, never the exit code. `OVER` means cut prose, never
 `identity.commentMarker`, a finding, or a section the skill requires. `budget.mjs` decides the
 marker. `UNBUDGETED` means the kind is wrong, so fix it and cut nothing. Register: active voice,
