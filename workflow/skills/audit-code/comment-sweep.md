@@ -83,7 +83,7 @@ leaving one mediocre comment behind.
 category before and after. Read it before you start. The categories:
 
 - **Tool directives** — each changes what a compiler, linter, formatter or bundler does.
-- **`⚠` lines** — this workspace's own load-bearing marker. 362 of them.
+- **`⚠` lines** — this workspace's own load-bearing marker.
 - **Cross-repo sync pointers** — "keep in sync", "must match", "source of truth", `<Repo>#NNN`.
   Nothing but prose enforces the couplings between these repos.
 - **Issue breadcrumbs** — a `#NNN` carries evidence a compressed comment cannot.
@@ -100,9 +100,11 @@ link itself is the *why*), **data-literal semantics** (a literal cannot show its
 ## Two traps in this workspace
 
 - **`SahajAtlasWeb/src/lib/brand.test.ts` reads raw file text**, comments included, and fails if a
-  visitor-facing brand name appears in seven named copy files. It fired once already, on a comment
-  reflowed onto one line. Check proposed text against `textGuards` in
-  `comment-protect.json` before writing. The hyphenated form is safe. The spaced form is not.
+  visitor-facing brand name appears in any file its `COPY_FILES` lists. Read that list once
+  per sweep, before editing a comment in SahajAtlasWeb. Its pattern is
+  `/sahaj\s*atlas|we\s?meditate/i`, which allows zero whitespace, so `SahajAtlasWeb` and
+  `WeMeditateWeb` fail it as surely as the spaced form. **The hyphenated form is the only safe
+  spelling**, a `<Repo>#NNN` sync pointer included.
 - **`jsx-sort-props` autofix moves props and leaves comments where they sat.** Lint stays green and
   the comment now documents its neighbour. Do not edit a comment inside a JSX opening element. Move
   it above the element first, as its own reviewed change.

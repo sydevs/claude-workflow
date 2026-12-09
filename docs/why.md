@@ -492,7 +492,9 @@ bad Preview section; a wrong link that works makes a bad review.
 
 *"Preview URLs are discovered, never constructed"* was written from Cloudflare and applied to
 Railway, where it is wrong. The hosts differ in their **key**, not their platform, and the keys fail
-in opposite directions. A **pull request number** cannot collide, so constructing it risks nothing,
+in opposite directions. A **pull request number** cannot collide (Railway builds SahajCloud's
+previews that way, and eight PRs on eight unrelated branch names got eight hosts that differ only
+in the number), so constructing it risks nothing,
 while discovering it costs a read that may not have landed, and the *"preview pending"* a run writes
 instead is never revisited, because the run ends at the push ([Push and end](#push-and-end)). A
 **branch slug** is truncated, so constructing one risks a link that works and lies
@@ -2457,7 +2459,7 @@ prettier ignore `.claude/`, and no code or test reads a markdown file. The cost 
 every agent-config, guide and `docs/` PR the loop opens.
 
 The fix cannot be a trigger filter. The job is a required check, and `paths-ignore` stops it
-reporting at all, so the PR never merges. `actions/change-scope/` instead decides inside the run
+reporting at all, so the PR never merges. `.github/actions/change-scope/` instead decides inside the run
 and outputs `full`. A caller gates steps on it, or gates whole jobs through `needs`: a job skipped
 by `if` reports SKIPPED, which a ruleset accepts. A step that still checks a light file, such as
 `prettier --check` on markdown, stays ungated. Every doubt is full: a push, an unreadable base, an

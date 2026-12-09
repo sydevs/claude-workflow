@@ -11,9 +11,8 @@
   a session that cannot reach it hand-rolls `gh pr create` and skips the whole pipeline, so it
   stays model-invocable, held narrow by its description and a pre-flight exit instead.
   (why: docs/why.md#finalize-pr-is-the-one-model-invocable-pipeline)
-- **Write for one busy reader.** The loop's own writing rules (lead with the outcome, detail in
-  `<details>`, no throat-clearing) live in `start-run/SKILL.md` and apply to skill bodies
-  as much as to what they emit.
+- **Write for one busy reader.** The loop's register lives in `start-run/SKILL.md` *Budgets and
+  register*, and applies to skill bodies as much as to what they emit.
 - **The rule lives in the skill. The story lives in [`docs/why.md`](../../docs/why.md).** Move a
   retrospective justification one hop away: add a heading in `docs/why.md` named after the rule,
   and cite it as `(why: docs/why.md#anchor)`.

@@ -22,8 +22,10 @@ always adds a free-text answer. (why: docs/why.md#intake-asks-with-options)
 
 ```bash
 gh api user --jq .login
-gh api "repos/$ORG/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw' --jq .assignment
+gh api "repos/sydevs/claude-workflow/contents/loop-config.json" -H 'Accept: application/vnd.github.raw' --jq '{org, assignment}'
 ```
+
+`org` (`$ORG`), `assignment.reviewer` and `assignment.respondTo` come from that file, read once.
 
 The login equal to `reviewer` → **technical**. A different login, or `gh` not logged in →
 **non-technical**: write every question and preview in plain language, and never ask a technical
@@ -67,7 +69,7 @@ a **Roadmap** ticket. One repo's change is direct, however large. A Bug is alway
 
 **A docs-only fix needs no ticket** — a doc says one thing, and the code plainly does the right
 other thing. Ask `Fix it in a PR now (Recommended)` or `File a Bug anyway`. An open docs ticket
-or unapproved docs PR in that repo takes it first, as preflight routes it. Otherwise branch
+or unapproved docs PR in that repo takes it first, as start-run routes it. Otherwise branch
 `claude/docs-<scope>-<slug>`, fix only the docs, and ship through `/workflow:finalize-pr`. (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
 
 **A test-only fix needs no ticket either** — the product code is right and a test, fixture or test

@@ -102,7 +102,8 @@ added for one bad night outlives its cause.
 | `pending-overdue` or `board-drag` anomalies | A wait nothing owns, or a board someone edits by hand — read the reason, then the handler or the habit |
 
 Prefer **removing** a rule to adding one. Every dispatch reads its skill in full, and a skill that
-grows a paragraph per incident becomes unreadable — how the previous three-fork workflow decayed.
+grows a paragraph per incident becomes unreadable.
+(why: docs/why.md#the-rules-cost-more-than-the-output)
 
 **When your PR edits a skill, run the rule delta and account for every removal in the body:**
 

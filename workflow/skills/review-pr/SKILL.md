@@ -76,7 +76,7 @@ everywhere: a finding names a file and a line, or it is not a finding.
 
 **A real defect the join rule joins to this PR is a finding on it**, so `address-review` folds it
 in — a stale doc this PR should have updated included. On a docs PR, so is every docs finding in
-its repo. A defect the rule does not join is still filed: preflight routes it, and a critic never
+its repo. A defect the rule does not join is still filed: start-run routes it, and a critic never
 touches the branch under review. Name it in the holistic assessment as well. Never park it on an unrelated line as an
 inline comment.
 
@@ -120,7 +120,7 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
      (why: docs/why.md#a-preview-link-is-whatever-its-poster-wrote,
      docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
-   origin/main...origin/<branch>`. Never `FETCH_HEAD`: preflight's fetch of the default
+   origin/main...origin/<branch>`. Never `FETCH_HEAD`: start-run's fetch of the default
    branch overwrites it, so the diff comes back empty. With no checkout, use
    `pull_request_read method:get_files` / `get_diff`.
 4. **The surrounding code** — Read/Grep the touched files whole, and the consumer side of any

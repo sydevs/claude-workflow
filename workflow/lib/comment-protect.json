@@ -39,7 +39,7 @@
       "name": "explicit load-bearing marker",
       "pattern": "\\u26A0",
       "scope": "block",
-      "reason": "These repos already mark their own load-bearing constraints with the warning sign. 362 of them. It is the highest-confidence do-not-delete signal in the corpus, written by the people who paid for each one."
+      "reason": "These repos already mark their own load-bearing constraints with the warning sign. It is the highest-confidence do-not-delete signal in the corpus, written by the people who paid for each one."
     },
     {
       "id": "K2",
@@ -86,24 +86,6 @@
     {
       "pathGlob": "**/tests/fixtures/**",
       "reason": "Vendored third-party shapes, not our prose."
-    }
-  ],
-  "textGuards": [
-    {
-      "id": "T1",
-      "name": "de-branding check",
-      "pattern": "sahaj\\s*atlas|we\\s?meditate",
-      "flags": "i",
-      "paths": [
-        "SahajAtlasWeb/index.html",
-        "SahajAtlasWeb/src/App.tsx",
-        "SahajAtlasWeb/src/lib/ics.ts",
-        "SahajAtlasWeb/src/styles/fonts.ts",
-        "SahajAtlasWeb/src/components/molecules/Fallbacks/Fallbacks.tsx",
-        "SahajAtlasWeb/src/components/molecules/EventMetadata/EventMetadata.tsx",
-        "SahajAtlasWeb/src/views/CompactEmbedView/CompactEmbedView.tsx"
-      ],
-      "reason": "SahajAtlasWeb/src/lib/brand.test.ts reads the RAW TEXT of these seven files, comments included, and fails if a visitor-facing brand name appears (#156). It has already fired once on a comment that got reflowed onto one line (PR #197). Check proposed comment text against this before writing. Hyphenated sahaj-atlas is safe; the spaced form is not."
     }
   ]
 }
