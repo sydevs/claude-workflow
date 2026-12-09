@@ -26,6 +26,7 @@ milestones and transfers.
 
 This is the one definition of a well-formed sydevs ticket. `file-ticket`, `write-ticket`, the
 roadmap skills, the audits and the handlers all read this rather than carry their own copy.
+(why: docs/why.md#one-copy-of-each-skill-the-differences-as-data)
 
 ## Two tiers
 

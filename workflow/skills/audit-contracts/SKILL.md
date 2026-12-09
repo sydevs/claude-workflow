@@ -8,7 +8,8 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob
 # Audit contracts
 
 Alternate Mondays, taking turns with `audit-deps` (`auditCalendar.monday`). Prose documents the
-couplings between these repos, and nothing enforces them, so they drift silently. This sweep catches the drift and
+couplings between these repos, and nothing enforces them, so they drift silently
+(why: docs/why.md#contract-surfaces-are-mandatory). This sweep catches the drift and
 **fixes it in a PR** — a sync is the fix, not a proposal, so it needs no ticket.
 (why: docs/why.md#a-contract-sync-is-a-pr-not-a-ticket)
 
