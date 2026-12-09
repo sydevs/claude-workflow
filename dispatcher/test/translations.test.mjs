@@ -261,7 +261,7 @@ test('checkApprove approves with ACTIONS_TOKEN in its own repo only, pinned to t
   const cfg = { ...config, labels: { lock: 'bot:working' } }
   const target = { repo: { owner: 'sydevs', name: 'SahajCloud', full: 'sydevs/SahajCloud' }, kind: 'pr', number: 1273, reason: 'ci' }
   const core = { info() {} }
-  const run = async (env, snapshot = { record: null, item: { labels: [] }, pr: { head: { sha: 'abc' } } }, plan = [{ type: 'checkApprove', sha: 'abc' }]) => {
+  const run = async (env, snapshot = { record: null, item: { labels: [] }, pr: { head: { sha: 'abc' } } }, plan = [{ type: 'checkApprove', sha: 'abc', check: 'translation' }]) => {
     const calls = []
     await apply({ gh: { rest: {} }, target, snapshot, plan, config: cfg, env, dryRun: false, core, fetchImpl: async (url, init) => { calls.push({ url, init }); return { ok: true, status: 200 } } })
     return calls
@@ -277,7 +277,7 @@ test('checkApprove approves with ACTIONS_TOKEN in its own repo only, pinned to t
   assert.equal((await run({ ...here, GITHUB_REPOSITORY: 'sydevs/claude-workflow' })).length, 0, "another repo's token cannot approve here")
   assert.equal((await run(here, { record: null, item: { labels: [] }, pr: { head: { sha: 'moved' } } })).length, 0, 'head moved')
   assert.equal((await run(here, { record: null, item: { labels: [] }, pr: { draft: true, head: { sha: 'abc' } } })).length, 0, 'a draft whose mark-ready was denied')
-  const [dismiss] = await run(here, undefined, [{ type: 'dismissCheck', ids: [5] }])
+  const [dismiss] = await run(here, undefined, [{ type: 'dismissCheck', ids: [5], check: 'translation' }])
   assert.equal(dismiss.url, 'https://api.github.com/repos/sydevs/SahajCloud/pulls/1273/reviews/5/dismissals')
   assert.equal(dismiss.init.method, 'PUT')
 })

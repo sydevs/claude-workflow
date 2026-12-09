@@ -17,7 +17,7 @@
  */
 
 import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf } from './predicates.mjs'
-import { loopMayNotMerge, proxyApproves, proxyVerdict } from './approvals.mjs'
+import { botTranslationOnly, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyVerdict, translationPlan } from './approvals.mjs'
 import { needsAddressReview } from './decide.mjs'
 
 const out = (key, reason, due = false) => ({ key, reason, due })
@@ -96,10 +96,12 @@ function prStatus(s, config, locked, rec) {
   if (needsAddressReview(s, config)) return out('pending', 'a reply is owed', true)
   const waiting = threadsWaiting(s, config)
   if (waiting.length) return out('awaiting', `${waiting.length} thread(s) wait on your reply or resolution`)
-  if (s.normalized?.reviewDecision !== 'APPROVED') {
+  if (s.normalized?.reviewDecision !== 'APPROVED' && !checkCounted(pr)) {
     if (s.mergeable === 'CONFLICTING') return out('pending', 'conflicts with its base', true)
     if (s.ci?.failing?.length) return out('pending', 'CI is red', true)
     if (proxyApproves(author, config)) return ownerUnapproved(s, config)
+    const check = carriedBy(s, config)
+    if (check) return out('pending', `the ${check} check's approval is owed`, true)
     return out('awaiting', 'review')
   }
   if (loopMayNotMerge(s, config)) return out('awaiting', 'approved — merging it is yours')
@@ -110,6 +112,32 @@ function prStatus(s, config, locked, rec) {
   // (why: docs/why.md#the-owner-arms-their-own-pr)
   if (proxyApproves(author, config)) return out('awaiting', 'approved — enable auto-merge when you want it merged')
   return out('pending', 'approved — auto-merge is owed', true)
+}
+
+/**
+ * An Actions check approved the head, and GitHub counts it. `reviewDecision`
+ * in the snapshot is derived from the reviewer's approvals alone, so it never
+ * sees `github-actions[bot]`'s; the check's own `decision` is GitHub's answer,
+ * read once the check approved. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ */
+function checkCounted(pr) {
+  const counted = (approved, decision) => Boolean(approved) && decision === 'APPROVED'
+  return counted(pr.contractSync?.approvedByCheck, pr.contractSync?.decision)
+    || counted(pr.translationCheck?.approvedAtHead, pr.translationCheck?.decision)
+    || counted(pr.docsCheck?.approvedAtHead, pr.docsCheck?.decision)
+}
+
+/**
+ * The check that carries this PR, while its plan asks no reviewer: the
+ * plan's own answer, so the board never promises an approval the next pass
+ * refuses. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ */
+function carriedBy(s, config) {
+  const carries = (plan) => !plan.some((a) => a.type === 'requestReviewer')
+  if (s.pr.contractSyncOnly) return carries(contractSyncPlan(s, config)) ? 'contract' : null
+  if (botTranslationOnly(s, config)) return carries(translationPlan(s, config)) ? 'translation' : null
+  if (s.pr.docsOnly) return carries(docsPlan(s)) ? 'docs' : null
+  return null
 }
 
 /**
