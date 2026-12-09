@@ -175,47 +175,55 @@ export function checkStalePlan(s, check) {
 }
 
 /**
- * A green, ready bot PR of nothing but new translation keys is approved by
- * the check, pinned to its head. Its reviewer is asked once the check cannot
- * carry it: the PR outgrew new keys after the check approved an earlier head,
- * or the ruleset does not count the check's approval.
- * (why: docs/why.md#a-translation-key-is-approved-by-actions)
+ * A green, ready bot PR an Actions check carries is approved by it, pinned to
+ * its head. Its reviewer is asked instead once the check cannot carry it: the
+ * PR outgrew the check after it approved an earlier head, the check's own
+ * `hold` says no, or the ruleset does not count its approval. One body for
+ * the translation check and the docs check, keyed by `check` as `apply.mjs`'s
+ * `CHECKS` is: `gather` writes `<check>Only`, `<check>Reason` and
+ * `<check>Check` under that same name.
+ * (why: docs/why.md#a-translation-key-is-approved-by-actions,
+ * docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+ *
+ * `hold` returns a plan to return instead — `[]` to do nothing — or null to
+ * carry on, so a check that answers early does it in its own words.
  */
-export function translationPlan(s, config) {
-  const c = s.pr?.translationCheck
-  if (!s.pr?.translationOnly) {
-    return c?.ever ? checkRefusal('translation-check outgrew', s.pr?.translationReason || 'it changes more than new translation keys') : []
+function checkPlan(s, check, outgrew, hold) {
+  const c = s.pr?.[`${check}Check`]
+  if (!s.pr?.[`${check}Only`]) {
+    return c?.ever ? checkRefusal(`${check}-check outgrew`, s.pr?.[`${check}Reason`] || outgrew) : []
   }
-  if (!isBot(s.pr.user?.login, config)) return []
-  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, 'translation')]
+  const held = hold(s)
+  if (held) return held
+  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, check)]
   if (c.decision && c.decision !== 'APPROVED') {
-    return checkRefusal(`translation-check ${s.pr.head?.sha}`, "the ruleset does not count the translation check's approval")
+    return checkRefusal(`${check}-check ${s.pr.head?.sha}`, `the ruleset does not count the ${check} check's approval`)
   }
   return []
 }
 
 /**
- * A green, ready bot PR of nothing but documentation (`gather` reads only a
- * bot's), past the critic or under `review.skipWhen`, is approved by the
- * check, pinned to its head. Its reviewer is asked instead while any thread
- * is open, when the PR outgrew docs after an approval, or when the ruleset
- * does not count the check's approval.
+ * The translation check carries a bot PR of nothing but new keys. A member's
+ * own is left to its reviewer, with nothing said.
+ * (why: docs/why.md#a-translation-key-is-approved-by-actions)
+ */
+export function translationPlan(s, config) {
+  return checkPlan(s, 'translation', 'it changes more than new translation keys',
+    () => (isBot(s.pr.user?.login, config) ? null : []))
+}
+
+/**
+ * The docs check carries a bot PR of nothing but documentation (`gather`
+ * reads only a bot's), past the critic or under `review.skipWhen`. Every
+ * unresolved thread holds it, not `threadsWaiting`: one whose last word is
+ * from outside `respondTo` holds the merge too, and nothing else says so.
  * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
  */
 export function docsPlan(s) {
-  const c = s.pr?.docsCheck
-  if (!s.pr?.docsOnly) {
-    return c?.ever ? checkRefusal('docs-check outgrew', s.pr?.docsReason || 'it changes more than documentation') : []
-  }
-  // Every unresolved thread, not `threadsWaiting`: one whose last word is
-  // from outside `respondTo` holds the merge too, and nothing else says so.
-  const open = (s.threads || []).filter((t) => !t.isResolved).length
-  if (open) return checkRefusal(`docs-check threads ${s.pr.head?.sha}`, `${open} review thread(s) are still open`)
-  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, 'docs')]
-  if (c.decision && c.decision !== 'APPROVED') {
-    return checkRefusal(`docs-check ${s.pr.head?.sha}`, "the ruleset does not count the docs check's approval")
-  }
-  return []
+  return checkPlan(s, 'docs', 'it changes more than documentation', () => {
+    const open = (s.threads || []).filter((t) => !t.isResolved).length
+    return open ? checkRefusal(`docs-check threads ${s.pr.head?.sha}`, `${open} review thread(s) are still open`) : null
+  })
 }
 
 /**
