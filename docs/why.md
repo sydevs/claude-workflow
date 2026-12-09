@@ -1897,6 +1897,18 @@ they load (`docs/documentation.md`, `docs/code-comments.md`) are the product, an
 deploy. Its own entry admits only `docs/why.md` and the README. The check approves bot PRs only.
 The owner still arms their own (see [The owner arms their own PR](#the-owner-arms-their-own-pr)).
 
+## A check-approved PR reads as approved
+
+The board read every PR an Actions check approved as Awaiting "review", armed and on its way into
+the queue. The snapshot's `reviewDecision` is derived from `assignment.reviewer`'s approvals alone,
+so `github-actions[bot]`'s never counts there. That was rare while only contract syncs and
+translation keys had a check. The docs check made it the common case for the bot's PRs.
+
+So the status counts a check's approval at the head whenever GitHub's own `reviewDecision` (read
+once the check approved) says the ruleset does. Before the approval, a PR whose check carries it
+reads Pending, "the check's approval is owed", but only while the check's plan asks no reviewer.
+That is the plan's own answer, so the board never promises an approval the next pass refuses.
+
 ## The lease is a ref, not a label
 
 The label was taken too late to be a mutex: `gather` read `locked`, `decide` ran on that snapshot,

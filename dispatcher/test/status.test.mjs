@@ -143,3 +143,21 @@ test('a planned goal whose tickets are all still proposals awaits its verdict', 
   const s = goal({ record: { dispatches: [{ handler: 'implement-roadmap' }] }, children: [child(1, { state: 'closed' }), child(2, { proposal: true, blockedByOpen: [{ number: 9 }] }), child(3, { proposal: true })] })
   assert.equal(key(s), 'awaiting')
 })
+
+// claude-workflow#362: an armed bot PR an Actions check approved read Awaiting
+// "review", because the derived reviewDecision counts the reviewer only.
+// (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+test('a PR an Actions check carries is the machinery\'s: owed, then approved', () => {
+  const docs = (check, rest = {}) => pr({ pull: { docsOnly: true, docsCheck: { ever: true, staleIds: [], decision: null, approvedAtHead: false, ...check } }, ...rest })
+  assert.deepEqual(deriveStatus(docs({}), config, now), { key: 'pending', reason: "the docs check's approval is owed", due: true })
+  assert.deepEqual(deriveStatus(docs({ approvedAtHead: true, decision: 'APPROVED' }), config, now), { key: 'pending', reason: 'approved — the merge queue owes it', due: true })
+  assert.equal(key(docs({ approvedAtHead: true, decision: 'REVIEW_REQUIRED' })), 'awaiting', 'the ruleset does not count it: yours')
+  const outsider = { isResolved: false, comments: [{ author: 'sydevs-bot', body: 'x' }, { author: 'sydevs-bot', body: 'y' }, { author: 'someone-else', body: 'z' }] }
+  assert.equal(key(docs({}, { threads: [outsider] })), 'awaiting', 'an open thread: the check asks you instead')
+  const translation = { translationOnly: true, translationCheck: { ever: true, staleIds: [], approvedAtHead: true, decision: 'APPROVED' } }
+  assert.equal(deriveStatus(pr({ pull: translation }), config, now).reason, 'approved — the merge queue owes it')
+  const sync = { contractSyncOnly: true, contractSync: { attestedAt: '2026-10-27T11:50:00Z', approvedByCheck: true, decision: 'APPROVED' } }
+  assert.equal(deriveStatus(pr({ pull: sync }), config, now).reason, 'approved — the merge queue owes it')
+  assert.equal(deriveStatus(pr({ pull: { ...sync, contractSync: { attestedAt: '2026-10-27T11:50:00Z', approvedByCheck: false } } }), config, now).reason, "the contract check's approval is owed")
+  assert.equal(deriveStatus(pr({ pull: { ...sync, contractSync: { attestedAt: '2026-10-27T10:00:00Z', approvedByCheck: false } } }), config, now).reason, 'review', 'past approveWithinMinutes: yours')
+})
