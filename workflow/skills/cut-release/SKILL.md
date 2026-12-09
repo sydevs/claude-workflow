@@ -39,8 +39,8 @@ skills. (why: docs/why.md#an-installed-plugin-does-not-track-main)
 ## Finding the last release — carefully
 
 `git describe --tags` returns the most recent tag of **any** kind — a different question.
-WeMeditateWeb's only tag, `pre-dependency-update`, is a checkpoint marker. Treated as a release
-boundary it reports 39 "unreleased" commits in a repo with no releases at all.
+A checkpoint tag read as a release boundary reports every later commit as unreleased, in a repo
+that has no releases.
 
 Match semver explicitly, only in a repo the table marks Yes:
 
