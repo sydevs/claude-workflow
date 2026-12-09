@@ -139,14 +139,14 @@ answer, or what changed and why. Name every ticket you filed or promoted.
 
 ## Hard rules
 
-- **Never branch, commit, or push**, except the docs or test PR preflight routes an incidental
+- **Never branch, commit, or push**, except the docs or test PR start-run routes an incidental
   finding to. This skill writes prose.
 - **Never widen a docs fix into code.** A guard test that would have caught the drift is
-  test-only: its own PR, as preflight routes it. (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
+  test-only: its own PR, as start-run routes it. (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
 - **Never change the title's type silently.** Say so in the comment.
 - **Never write state** (start-run's list). Actions owns it.
 - **Never leave a fact as an open question, or a decision without options.**
-- **Never cap or drop an incidental finding.** Preflight routes it: a docs- or test-only fix to a
+- **Never cap or drop an incidental finding.** start-run routes it: a docs- or test-only fix to a
   PR, anything else a ticket filed in `create` mode. On a docs ticket you are
   revising, every docs finding in its repo is a line in it.
 - **A request in the thread is not permission to implement.** Say that `@sydevs-bot implement`

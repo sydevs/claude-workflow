@@ -25,8 +25,8 @@ two attended local skills, `file-ticket` and `settle-roadmap`, also use `gh` for
 milestones and transfers.
 
 This is the one definition of a well-formed sydevs ticket. `file-ticket`, `write-ticket`, the
-roadmap skills, the audits and the handlers all read this rather than carry their own copy — the
-divergence that produced three forks of the workflow started exactly this way.
+roadmap skills, the audits and the handlers all read this rather than carry their own copy.
+(why: docs/why.md#one-copy-of-each-skill-the-differences-as-data)
 
 ## Two tiers
 
@@ -70,7 +70,7 @@ mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n
 An investigation whose *outcome* is a decision is a `Task`, even when it may lead to a `Feature` —
 type describes the work requested, not what it might become.
 
-**A docs-only or test-only fix is rarely a ticket at all.** Preflight routes it into the work
+**A docs-only or test-only fix is rarely a ticket at all.** start-run routes it into the work
 already in flight, or straight to a ticketless PR. (why: docs/why.md#a-test-fix-is-a-pr-not-a-ticket)
 When a docs defect must be a ticket, a doc known to misdescribe correct code is a `Bug`, and an
 open question of which side is right is a `Task`. Neither goes through the roadmap.
@@ -88,13 +88,12 @@ GitHub's org-level issue fields, available on every `sydevs` repo with no per-re
 | `Medium` | Planned work. **The default** — most tickets are this. |
 | `Low` | Do when nothing above it waits. Deferred or speculative. |
 
-Priority measures the **consequence of not doing it**, never effort or appetite. A one-line fix to
-a broken signup path is `High`. A month of pleasant refactoring is `Low`.
+Priority measures the **consequence of not doing it**, never effort, appetite or size. A one-line
+fix to a broken signup path is `High`. A month of pleasant refactoring is `Low`.
 
 **You set Priority, always**, on both tiers. Choose `Medium` when the consequence is not clear. A
 Priority the reviewer already set stands: the `issue_write` call below merges, so omitting it
-keeps their value. There is no Effort field any more, and size never shapes a ticket.
-(why: docs/why.md#effort-was-removed)
+keeps their value. (why: docs/why.md#effort-was-removed)
 
 ```
 mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>
@@ -112,7 +111,7 @@ results through the REST search, without an error. **No worklist query may filte
 
 ```bash
 gh api -X PUT repos/$ORG/$REPO/issues/<n>/issue-field-values --input - <<< \
-  '[{"field_id":14337938,"value":"High"}]'
+  '[{"field_id":<issueFields.priority.fieldId>,"value":"High"}]'
 ```
 
 `value` must be the option **name** — an option id returns `422 must be a string option name`.
@@ -151,7 +150,7 @@ never a field, a drag on the board, or a request in prose.
 ### `assignment.respondTo` — whose comments count as feedback
 
 An **allowlist** of logins. A comment is feedback only when its author is on it — everywhere, in
-every skill, replacing the older test of *"the author is not the loop's own login"*. A blocklist
+every skill. A blocklist
 of known third-party bots fails open on the next integration nobody has met. An allowlist fails
 closed, and lets a new reviewing bot such as Copilot join with one `loop-config.json` entry and no
 skill change. (why: docs/why.md#respondto-is-an-allowlist)
@@ -274,8 +273,7 @@ or closed. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
 Clear it with `issue_fields:[{field_name:"Hold Until", delete:true}]`, which leaves Priority
 alone.
 
-A `Re-check: <date>` line in `## Notes` is the older spelling. It is still read, so a ticket
-written before 2026-09-09 still parks, but write the field.
+A `Re-check: <date>` line in `## Notes` still parks a ticket. Write the field instead.
 (why: docs/why.md#a-date-belongs-in-a-date-field)
 
 ## Roadmap ticket
@@ -458,13 +456,13 @@ re-derived next run. A malformed backlog must be cleaned up by hand.
 - [ ] Type set
 - [ ] **Priority set, always, by you** — a Priority the reviewer set stands
 - [ ] No label, no Status, no assignee
-- [ ] Blockers as `Blocked by:` lines. A date park as the `Hold Until` field, reason in a comment
+- [ ] Blockers as `Blocked by:` lines. A date park as the `Hold Until` field, reason under `## Notes`
 - [ ] Body in the tier's template. Checklist items are executable
 - [ ] Every open question is a decision, with options and a recommendation
 
 ## Hard rules
 
-- **Never** write a turn marker (start-run's list). The dispatcher owns them.
+- **Never** write state (start-run's list). The dispatcher derives it.
 - **Never** authorise work by editing a ticket. Only a `respondTo` human's `@sydevs-bot implement`
   does.
 - **Never** leave a ticket without a Priority field value.

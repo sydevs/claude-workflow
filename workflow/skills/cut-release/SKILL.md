@@ -25,8 +25,7 @@ exception is the repo that matters most to end users.
 This repo wants no releases. Instead it has a **cache key**: an installed plugin lives in
 `~/.claude/plugins/cache/sydevs/workflow/<version>/`, pinned to the commit `main` pointed at on
 install. While `version` in `workflow/.claude-plugin/plugin.json` stays unchanged, a merge reaches
-only the cloud routines. `0.1.0` stood for 53 commits and cost a maintainer eight days of stale
-skills. (why: docs/why.md#an-installed-plugin-does-not-track-main)
+only the cloud routines. (why: docs/why.md#an-installed-plugin-does-not-track-main)
 
 - **Bump `version` in the same PR** that changes `workflow/skills/**`, `workflow/hooks/**`, or
   `workflow/lib/**`. A new skill or capability bumps minor. Wording and fixes bump patch — one
@@ -39,8 +38,8 @@ skills. (why: docs/why.md#an-installed-plugin-does-not-track-main)
 ## Finding the last release — carefully
 
 `git describe --tags` returns the most recent tag of **any** kind — a different question.
-WeMeditateWeb's only tag, `pre-dependency-update`, is a checkpoint marker. Treated as a release
-boundary it reports 39 "unreleased" commits in a repo with no releases at all.
+A checkpoint tag read as a release boundary reports every later commit as unreleased, in a repo
+that has no releases.
 
 Match semver explicitly, only in a repo the table marks Yes:
 

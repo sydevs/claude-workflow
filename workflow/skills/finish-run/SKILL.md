@@ -4,7 +4,7 @@ description: Write the run's journal comment, then release the lock — the clos
 allowed-tools: Read, Grep, Glob, Bash(node:*)
 ---
 
-# Handler journal
+# Finish run
 
 Every run ends here. **One comment on the day's journal issue, then the lock comes off, then
 stop.** The unlock is the event Actions acts on, so the journal comes first.

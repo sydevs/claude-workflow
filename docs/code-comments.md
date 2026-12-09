@@ -42,7 +42,7 @@ Never delete these. `workflow/lib/comment-protect.json` holds the machine-readab
 - **Tool directives** — `eslint-disable`, `@ts-expect-error`, `prettier-ignore`,
   `@vitest-environment`, `@package`, `Plugin Name:`, `Copyright`. Each changes what a compiler,
   linter, formatter or bundler does.
-- **`⚠` lines.** These repos already mark their own load-bearing constraints this way. 362 of them.
+- **`⚠` lines.** These repos already mark their own load-bearing constraints this way.
   It is the highest-confidence do-not-delete signal in the codebase, written by the people who paid
   for each one.
 - **Cross-repo sync pointers** — "keep in sync with", "must match", "source of truth", and any

@@ -84,8 +84,8 @@ Five lines at most per goal, before its questions:
 - **A conditional question** is asked only when its condition holds. Otherwise it stays as it is.
 - **A free-text answer** is one of two things:
   - **A question back**, such as "is this built in?" — find the fact: code, docs, the web, or a
-    `Task` subagent for anything large. Explain it in five lines or fewer, then ask the same
-    question again with the options the finding changes. A fact is yours to settle, never theirs.
+    `Task` subagent for anything large. Explain only what the choice turns on, then ask the
+    same question again with the options the finding changes. A fact is yours to settle, never theirs.
     (why: docs/why.md#experiments-answer-facts)
   - **An answer** — record it in their words, with a one-line summary for `## Decisions`.
 - **"Skip"** leaves a question exactly as it is.

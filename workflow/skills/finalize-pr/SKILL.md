@@ -24,8 +24,7 @@ prevents, cited as `(why: …)`.
 
 ## Configuration
 
-Read `.claude/workflow.json` from the **worktree root** first. It supplies what used to differ per
-repo:
+Read `.claude/workflow.json` from the **worktree root** first. It supplies the per-repo values:
 
 | Key | Used by |
 | --- | --- |
@@ -138,8 +137,8 @@ The toolkit runs six specialist agents over the branch diff in their own context
 scores: `code-reviewer`, `pr-test-analyzer`, `silent-failure-hunter`, `type-design-analyzer`,
 `comment-analyzer`, `code-simplifier`.
 
-**No routine has it, so check before you reach for it** — `ListPlugins` answers, and no routine has
-answered yes in three weeks. There the pass is `/code-review <level>` beside step 1's `/simplify`.
+**No routine has it, so check with `ListPlugins` before you reach for it.** Without it, the pass is
+`/code-review <level>` beside step 1's `/simplify`.
 Say in the report which one ran. (why: docs/why.md#a-skill-can-name-a-plugin-no-routine-has)
 
 Every comment this skill posts to GitHub carries `identity.commentMarker` from `loop-config.json`.
@@ -261,8 +260,7 @@ host, and they need opposite treatment. (why: docs/why.md#construct-a-number-dis
 ### Constructed, where the key is the pull request number
 
 `previewUrl.pattern` in `.claude/workflow.json` names a host keyed on the PR number, with `{pr}`
-for the number. Railway builds SahajCloud that way, and eight PRs across eight unrelated branch
-names produced eight hosts that differ only in the number. **A number cannot collide**, so the
+for the number. Railway builds SahajCloud that way. **A number cannot collide**, so the
 host is known the moment the PR exists — before the build starts, and without reading anything.
 
 **Write the pages a reviewer should open, not the root.** A reviewer who has to find the change
@@ -301,9 +299,7 @@ per-commit one** — a per-commit alias freezes, so the reviewer opens a dead bu
 later. A non-zero exit means no alias exists yet: write "preview pending" and move on.
 
 **Never use `scripts/get-cloudflare-preview-url.mjs` for the body.** It ranks a per-commit alias
-first on purpose, because its consumer is the CI smoke gate, which must pin one SHA. Reusing it
-here is how SahajAtlasWeb#181 linked `c76da223.sahajatlas.pages.dev` twice, already stale both
-times. (why: docs/why.md#link-the-branch-alias-never-a-commit-alias)
+first on purpose, because its consumer is the CI smoke gate, which must pin one SHA. (why: docs/why.md#link-the-branch-alias-never-a-commit-alias)
 
 **A per-commit alias in a PR body is a defect** — its first hostname label is eight hex
 characters.

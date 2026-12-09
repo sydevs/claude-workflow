@@ -21,7 +21,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
 ## Steps
 
 1. **Fetch the ticket.** `mcp__github__issue_read method:get` — the grounding read from
-   preflight. No acceptance criteria → comment what is missing, and stop. Do not invent
+   start-run. No acceptance criteria → comment what is missing, and stop. Do not invent
    criteria. A ticket too vague to implement is a `revise` problem, not an implementation
    problem.
 
@@ -66,7 +66,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    checkpoint insures against a dead session. It is not a handoff, and it opens no PR.
    (why: docs/why.md#a-feature-is-built-in-one-session)
 
-   **File what you trip over**, as preflight's incidental-finding rule routes it. A finding the
+   **File what you trip over**, as start-run's incidental-finding table routes it. A finding the
    join rule joins to this ticket is this PR's, listed or not: fold it in, with its own
    `## Summary` bullet. On a docs ticket, so is every docs finding in the repo.
    (why: docs/why.md#the-work-you-hold-takes-what-joins-it)
@@ -86,7 +86,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    The branch is
    **`claude/<type>-<number>-<slug>`** — a cloud session pushes only to `claude/*`, and the
    number is what step 2 finds next time. `--no-worktree` falls back to a plain branch. Set the
-   checkout up as preflight says, then `/workflow:dev-server` if the work needs one.
+   checkout up as start-run says, then `/workflow:dev-server` if the work needs one.
 
 7. **Implement** in incremental conventional commits, HEREDOC bodies, with the repo's
    `Co-Authored-By` trailer. **Follow [`ladder.md`](ladder.md)**, and read *Values, ranked* in
@@ -131,7 +131,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
 11. **Ship, once every acceptance criterion is met.** Hand to `/workflow:finalize-pr`. It
     reviews the whole branch, opens the PR — **a draft in a cloud run** — and pushes. Never hand-roll the push or
     the PR, and never open it on a partial build: an open PR is what calls the critic and the
-    reviewer. **Re-check the lock before the push** (preflight).
+    reviewer. **Re-check the lock before the push** (start-run).
 
 12. **Clean up, after the push.** `git rev-parse HEAD` equals `git rev-parse origin/<branch>` →
     `/workflow:dev-server teardown`, `ExitWorktree action:"keep"`, `git worktree remove <path>`.
@@ -186,7 +186,7 @@ worktree and branch. (why: docs/why.md#a-cross-repo-set-is-built-together)
 - **Never remove a worktree before its branch is pushed.**
 - **Never write a test fixture without verifying its shape against the real configuration.**
 - **Never open a second branch or PR for a ticket that has one.** A docs- or test-only finding
-  the join rule does not join is not a second PR for it: preflight routes it.
+  the join rule does not join is not a second PR for it: start-run routes it.
 - **Never split a ticket** into child tickets, several PRs, or phases. A big ticket is built in
   one session, and continued only when the deadline forces it.
 - **Never open a PR before every acceptance criterion is met.**
