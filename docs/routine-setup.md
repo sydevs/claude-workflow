@@ -634,10 +634,10 @@ If you do curate it, `raw.githubusercontent.com`, the Sentry regional host, the 
 
 ## 5. The routines
 
-**Six routines: one per repo, plus the nightly audit.** A routine fixes only which repositories
-it clones. What a session *does* comes from the dispatch record's `handler` field, which names a
-skill through `handlers.<handler>.skill` in `loop-config.json` — so one prompt serves every
-handler. (why: docs/why.md#one-routine-per-repo-one-prompt)
+**Seven routines: one per repo, the nightly audit, and the `loop-sonnet` lane.** A routine fixes
+only which repositories it clones. What a session *does* comes from the dispatch record's `handler`
+field, which names a skill through `handlers.<handler>.skill` in `loop-config.json` — so one
+prompt serves every handler. (why: docs/why.md#one-routine-per-repo-one-prompt)
 
 The handlers in `dispatch.handlers`, and the skill each names:
 
