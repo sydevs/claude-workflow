@@ -72,12 +72,12 @@ what failure it prevents. `dispatcher/` beside it is the code, with
 Three things there **are** CI, for the other four. `dependency-review.yml` is called by each product
 repo's own CI, and their rulesets require its `Dependency Review / review` check. A broken edit to
 it blocks every merge in four repos at once.
-(why: docs/why.md#dependency-review-checks-what-a-pr-adds) `actions/contract-check/` is a step in
-each contract consumer's required CI job, reading `contractSync` from `loop-config.json` on `main`,
-so a broken edit to either blocks every merge in the consumers that call it.
-(why: docs/why.md#a-contract-check-checks-what-a-pr-changes) `actions/change-scope/` is the first step of each
-product repo's CI, and decides whether a PR gets the full lane, so a broken edit to it either
-blocks every merge or lets an untested one through.
+(why: docs/why.md#dependency-review-checks-what-a-pr-adds) `.github/actions/contract-check/` is a
+step in each contract consumer's required CI job, reading `contractSync` from `loop-config.json` on
+`main`, so a broken edit to either blocks every merge in the consumers that call it.
+(why: docs/why.md#a-contract-check-checks-what-a-pr-changes) `.github/actions/change-scope/` is the
+first step of each product repo's CI, and decides whether a PR gets the full lane, so a broken edit
+to it either blocks every merge or lets an untested one through.
 (why: docs/why.md#a-docs-only-change-takes-the-light-lane) `secret-scan.yml` becomes a fourth in
 each repo that wires it in, called from that repo's CI on `pull_request` and `merge_group` only. It
 owns the pinned gitleaks binary and the commit range it scans; each caller keeps its own
