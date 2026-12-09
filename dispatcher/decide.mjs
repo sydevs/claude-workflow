@@ -16,7 +16,7 @@
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
 import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
-import { botArmedOwnerPr, botTranslationOnly, contractSyncPlan, docsPlan, docsStalePlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
+import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
 import { failedDeploys } from '../workflow/lib/railway.mjs'
@@ -444,7 +444,7 @@ function quietSweep(plan, s, config) {
  */
 export function evaluatePr(s, config) {
   const pr = s.pr
-  const stale = stalePlan(s, config).concat(translationStalePlan(s, config), docsStalePlan(s))
+  const stale = stalePlan(s, config).concat(checkStalePlan(s, 'translation'), checkStalePlan(s, 'docs'))
   if (!pr || pr.state !== 'open' || !botArmedOwnerPr(s, config)) return stale.concat(evaluateOpenPr(s, config))
   return [
     disarmAutoMerge(),

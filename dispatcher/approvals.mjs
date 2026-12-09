@@ -163,14 +163,15 @@ export function botTranslationOnly(s, config) {
 }
 
 /**
- * The translation check's approval of a head it no longer covers is withdrawn
- * on every pass, ahead of the lock guard, as `stalePlan`'s is: the ruleset
- * keeps an approval through every push. Only its own, found by its marker.
- * (why: docs/why.md#a-translation-key-is-approved-by-actions)
+ * A check's approval of a head it no longer covers is withdrawn on every pass,
+ * ahead of the lock guard, as `stalePlan`'s is: the ruleset keeps an approval
+ * through every push. Only that check's own, found by its marker in `gather`.
+ * (why: docs/why.md#a-translation-key-is-approved-by-actions,
+ * docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
  */
-export function translationStalePlan(s, config) {
-  const ids = s.pr?.state === 'open' ? s.pr.translationCheck?.staleIds || [] : []
-  return ids.length ? [dismissCheck(ids, 'translation')] : []
+export function checkStalePlan(s, check) {
+  const ids = s.pr?.state === 'open' ? s.pr[`${check}Check`]?.staleIds || [] : []
+  return ids.length ? [dismissCheck(ids, check)] : []
 }
 
 /**
@@ -191,16 +192,6 @@ export function translationPlan(s, config) {
     return checkRefusal(`translation-check ${s.pr.head?.sha}`, "the ruleset does not count the translation check's approval")
   }
   return []
-}
-
-/**
- * The docs check's approval of a head it no longer covers is withdrawn on
- * every pass, as the translation check's is.
- * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
- */
-export function docsStalePlan(s) {
-  const ids = s.pr?.state === 'open' ? s.pr.docsCheck?.staleIds || [] : []
-  return ids.length ? [dismissCheck(ids, 'docs')] : []
 }
 
 /**
