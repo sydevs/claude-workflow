@@ -29,13 +29,23 @@ export function docsVerdict(config, repoName, paths) {
   return other ? no(`${other} is not documentation`) : { ok: true }
 }
 
+const MOVED = new Set(['RENAMED', 'COPIED'])
+
 /**
- * Read the file list for one open PR and return its verdict. A failed read
- * throws, as every other read in `gather` does: a pass that cannot read the
- * list decides nothing, rather than dismissing an approval on a guess.
+ * The verdict for one open PR. `files` is GraphQL's `files` connection, read
+ * with the review threads; it has no old name for a move, so a PR whose
+ * every listed path is a doc and that moves one (or whose list is short)
+ * is read again over REST. A failed read throws, as every other read in
+ * `gather` does: a pass that cannot read the list decides nothing, rather
+ * than dismissing an approval on a guess.
  */
-export async function docsFacts(gh, { owner, repo, number }, pr, config) {
+export async function docsFacts(gh, { owner, repo, number }, pr, config, files) {
   if (!docsGlobs(config, repo)) return { ok: false, reason: 'this repo declares no documentation files' }
   if ((pr.changed_files ?? Infinity) > config.docsOnly.maxFiles) return { ok: false, reason: 'too many files' }
-  return docsVerdict(config, repo, await changedPaths(gh, { owner, repo, number }))
+  const nodes = files?.nodes || []
+  const listed = nodes.map((f) => f.path)
+  if (files && listed.length >= files.totalCount && !nodes.some((f) => MOVED.has(f.changeType))) return docsVerdict(config, repo, listed)
+  // A code path already listed settles it without the second read.
+  const early = listed.length ? docsVerdict(config, repo, listed) : { ok: true }
+  return early.ok ? docsVerdict(config, repo, await changedPaths(gh, { owner, repo, number })) : early
 }

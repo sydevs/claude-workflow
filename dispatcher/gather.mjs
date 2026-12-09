@@ -73,15 +73,23 @@ async function recordAndComments(gh, base, total, bot) {
   return { record: await loadRecord(gh, base, bot), comments: await newestComments(gh, base, total) }
 }
 
-async function reviewThreads(gh, { owner, repo, number }) {
-  const q = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){
+/**
+ * The PR's review threads and, when `fileCount` is set, its first changed
+ * files: the docs check reads them from this query, which every open PR
+ * already sends, rather than spend a REST call on each pass.
+ * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+ */
+async function reviewThreads(gh, { owner, repo, number }, fileCount = 0) {
+  const q = `query($o:String!,$r:String!,$n:Int!,$f:Int!,$withFiles:Boolean!){ repository(owner:$o,name:$r){ pullRequest(number:$n){
+    files(first:$f) @include(if:$withFiles){ totalCount nodes { path changeType } }
     reviewThreads(first:100){ nodes { id isResolved comments(first:50){ nodes { author { login __typename } createdAt body databaseId url } } } } } } }`
-  const d = await gh.graphql(q, { o: owner, r: repo, n: number })
-  return (d.repository.pullRequest.reviewThreads.nodes || []).map((t) => ({
+  const d = await gh.graphql(q, { o: owner, r: repo, n: number, f: Math.max(1, fileCount), withFiles: fileCount > 0 })
+  const threads = (d.repository.pullRequest.reviewThreads.nodes || []).map((t) => ({
     id: t.id,
     isResolved: t.isResolved,
     comments: (t.comments.nodes || []).map((c) => ({ author: restLogin(c.author), createdAt: c.createdAt, body: c.body, id: c.databaseId, url: c.url || null })),
   }))
+  return { threads, files: d.repository.pullRequest.files || null }
 }
 
 const REVIEW_DECISION = 'query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){ reviewDecision } } }'
@@ -366,7 +374,9 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // (why: docs/why.md#unknown-mergeability-is-not-clean)
   if (pr.state === 'open' && (pr.mergeable === null || pr.mergeable === undefined)) pr = { ...pr, ...(await graphqlMergeable(gh, base)) }
   const reviews = await gh.paginate(gh.rest.pulls.listReviews, { owner, repo, pull_number: number, per_page: 100 })
-  const threads = pr.state === 'open' ? await reviewThreads(gh, base) : []
+  // A bot PR's files ride along for the docs check, up to a page past its cap.
+  const fileCount = isBot(pr.user?.login, config) ? Math.min(100, (config.docsOnly?.maxFiles ?? -1) + 1) : 0
+  const { threads, files } = pr.state === 'open' ? await reviewThreads(gh, base, fileCount) : { threads: [], files: null }
   // A matrix job's check run is named `<job> (<params>)`, so an exact-match
   // ignore list never sees it. The dispatcher's own legs then read as CI —
   // and `cancel-in-progress` cancels them routinely, which read as failing.
@@ -430,7 +440,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // done. Never alongside a translation verdict: `decide`'s first match wins.
   // (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
   const docs = !syncBranch && !translation.ok && pr.state === 'open' && isBot(pr.user?.login, config)
-    ? await docsFacts(gh, base, pr, config) : { ok: false }
+    ? await docsFacts(gh, base, pr, config, files) : { ok: false }
   s.pr.docsOnly = docs.ok
   s.pr.docsReason = docs.reason || null
   s.pr.docsCheck = checkFacts(reviews, pr.head?.sha, DOCS_APPROVAL_MARKER, docs.ok)

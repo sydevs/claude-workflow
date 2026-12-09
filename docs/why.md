@@ -1878,7 +1878,10 @@ So `docsOnly` in loop-config.json names the globs a documentation file matches, 
 repos imports a `.md` file. The tests that read one still run in the merge queue, because each
 repo's CI keeps those files out of its light lane (SahajAtlasWeb's `docs/embedding.md`,
 WeMeditateWeb's `docs/DESIGN_SYSTEM.md`). `.mdx` is left out because it is JSX. `**` matches no
-dot directory, so `.claude/` and `.github/` never qualify.
+dot directory, so `.claude/` and `.github/` never qualify. The list rides on the review-threads GraphQL query
+every open PR already sends, at no extra cost. A REST read for every bot PR on every pass would
+have added 9–14% to each pass, almost always to answer "not docs". Only a move goes to REST,
+because GraphQL gives no old name.
 
 A doc can be wrong, so unlike a contract sync or a translation key, the critic still runs, under
 the usual `review.skipWhen`. Approval comes once every thread is resolved. An open thread holds

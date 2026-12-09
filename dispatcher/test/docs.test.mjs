@@ -45,15 +45,27 @@ test('an empty list, too many files or no globs is not docs-only', () => {
   assert.match(docsVerdict({ ...config, docsOnly: undefined }, 'SahajCloud', ['a.md']).reason, /declares no/)
 })
 
-test("docsFacts counts a rename's old name, and a failed read throws rather than refusing", async () => {
-  const gh = (files) => ({ paginate: async () => files, rest: { pulls: { listFiles: {} } } })
+test('docsFacts reads the GraphQL list, and goes to REST only for a move or a short list', async () => {
+  let reads = 0
+  const gh = (files) => ({ paginate: async () => { reads++; return files }, rest: { pulls: { listFiles: {} } } })
   const ref = { owner: 'sydevs', repo: 'SahajCloud', number: 1 }
-  assert.ok((await docsFacts(gh([{ filename: 'docs/a.md' }]), ref, { changed_files: 1 }, config)).ok)
-  const renamed = await docsFacts(gh([{ filename: 'docs/a.md', previous_filename: 'src/a.ts' }]), ref, { changed_files: 1 }, config)
-  assert.deepEqual(renamed, { ok: false, reason: 'src/a.ts is not documentation' })
+  const pr = { changed_files: 2 }
+  const node = (path, changeType = 'MODIFIED') => ({ path, changeType })
+  assert.deepEqual(await docsFacts(gh([]), ref, pr, config, { totalCount: 2, nodes: [node('docs/a.md'), node('AGENTS.md')] }), { ok: true })
+  assert.equal(reads, 0, 'a whole list needs no REST read')
+  // GraphQL has no old name for a move, so REST supplies it.
+  const moved = await docsFacts(gh([{ filename: 'docs/a.md', previous_filename: 'src/a.ts' }]), ref, { changed_files: 1 }, config, { totalCount: 1, nodes: [node('docs/a.md', 'RENAMED')] })
+  assert.deepEqual(moved, { ok: false, reason: 'src/a.ts is not documentation' })
+  assert.equal(reads, 1)
+  // A listed code path settles it, move or not.
+  assert.match((await docsFacts(gh([]), ref, pr, config, { totalCount: 2, nodes: [node('src/x.ts'), node('b.md', 'RENAMED')] })).reason, /src\/x\.ts/)
+  assert.equal(reads, 1)
+  // No list from GraphQL: REST.
+  assert.ok((await docsFacts(gh([{ filename: 'README.md' }]), ref, { changed_files: 1 }, config, null)).ok)
+  assert.equal(reads, 2)
   const broken = { paginate: async () => { throw Object.assign(new Error('boom'), { status: 502 }) }, rest: { pulls: { listFiles: {} } } }
-  await assert.rejects(docsFacts(broken, ref, { changed_files: 1 }, config), /boom/)
-  assert.deepEqual(await docsFacts(broken, ref, { changed_files: 41 }, config), { ok: false, reason: 'too many files' }, 'not read at all')
+  await assert.rejects(docsFacts(broken, ref, { changed_files: 1 }, config, null), /boom/, 'a failed read throws rather than refusing')
+  assert.deepEqual(await docsFacts(broken, ref, { changed_files: 41 }, config, null), { ok: false, reason: 'too many files' }, 'not read at all')
 })
 
 const critic = { user: { login: 'sydevs-bot' }, state: 'COMMENTED', body: '## 🧐 Adversarial review\nfine', commit_id: 'abc1234' }
