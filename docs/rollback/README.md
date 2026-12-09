@@ -46,7 +46,7 @@ Three cheaper things stop the loop, and one of them is almost certainly what you
 | A noisy day, or dispatch firing sessions nobody asked for | `gh variable set BOT_DISPATCH --org sydevs --body off` — every repo goes quiet in one write |
 | You want to see plans without writes | `BOT_DISPATCH=dry` |
 | One item is stuck | close it, or remove its `bot:working` label |
-| The platform is the problem | pause the five routines in the UI; fires read Pending and the sweeper retries when you unpause |
+| The platform is the problem | pause every routine in the UI; fires read Pending and the sweeper retries when you unpause |
 
 `off` is instant, total and free. **A rollback is only for a wrong event model** — something
 about the design turns out to be unworkable and you need a loop running while you rewrite it.
@@ -85,7 +85,7 @@ the whole reason for the odd name.
 The API cannot create a routine or its token. This is the routines UI, by hand, once:
 name `sydevs-work-hourly`, all five repos attached, opus, cron
 `0 1,12,13,14,15,16,17,18,19,21,23 * * *` UTC (11 fires a day — hourly 05:00–12:00 PT, then
-14/16/18), prompt naming `work-routine/SKILL.md`, `persist_session: false`. Then pause the five `loop-*` routines so nothing fires mid-run.
+14/16/18), prompt naming `work-routine/SKILL.md`, `persist_session: false`. Then pause the `loop-*` routines so nothing fires mid-run.
 
 ### 3. Restore the code from `v0.3.1`
 
@@ -192,13 +192,13 @@ carrying `bot:working`; the longest lease is `dispatch.timeoutsMinutes.implement
   forward again free.
 - **Board Status.** The old loop never reads Projects v2.
 - **`Blocked by:` and `Re-check:` lines.** Prose in `## Notes`. Harmless.
-- **The five `loop-*` routines and their tokens.** Paused is enough, and deleting them is a
+- **The `loop-*` routines and their tokens.** Paused is enough, and deleting them is a
   one-way door — the API cannot create a routine token, so each one costs a UI visit to rebuild.
 - **`dispatcher/` and `dispatcher.yml`.** Inert once no caller reaches them.
 
 ## Rolling forward again
 
 Un-revert the two commits, restore the `dispatch` job, delete the `legacy` job, `BOT_DISPATCH=on`,
-re-enable the five routines. The event model needs no migration a second time: Status, labels and
+re-enable the routines. The event model needs no migration a second time: Status, labels and
 markers were never removed, so the board is still correct. The one repeat step is unassigning
 `sydevs-bot`, which the old loop starts writing again the moment it runs.

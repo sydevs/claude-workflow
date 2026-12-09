@@ -2407,7 +2407,7 @@ prettier ignore `.claude/`, and no code or test reads a markdown file. The cost 
 every agent-config, guide and `docs/` PR the loop opens.
 
 The fix cannot be a trigger filter. The job is a required check, and `paths-ignore` stops it
-reporting at all, so the PR never merges. `actions/change-scope/` instead decides inside the run
+reporting at all, so the PR never merges. `.github/actions/change-scope/` instead decides inside the run
 and outputs `full`. A caller gates steps on it, or gates whole jobs through `needs`: a job skipped
 by `if` reports SKIPPED, which a ruleset accepts. A step that still checks a light file, such as
 `prettier --check` on markdown, stays ungated. Every doubt is full: a push, an unreadable base, an
