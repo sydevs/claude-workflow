@@ -16,7 +16,7 @@
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
 import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
-import { botArmedOwnerPr, botTranslationOnly, contractSyncPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
+import { botArmedOwnerPr, botDocsOnly, botTranslationOnly, contractSyncPlan, docsPlan, docsStalePlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan, translationStalePlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
 import { failedDeploys } from '../workflow/lib/railway.mjs'
@@ -444,7 +444,7 @@ function quietSweep(plan, s, config) {
  */
 export function evaluatePr(s, config) {
   const pr = s.pr
-  const stale = stalePlan(s, config).concat(translationStalePlan(s, config))
+  const stale = stalePlan(s, config).concat(translationStalePlan(s, config), docsStalePlan(s))
   if (!pr || pr.state !== 'open' || !botArmedOwnerPr(s, config)) return stale.concat(evaluateOpenPr(s, config))
   return [
     disarmAutoMerge(),
@@ -547,7 +547,12 @@ function evaluateGreenPr(s, config) {
     // (why: docs/why.md#a-verified-contract-sync-is-approved-by-actions)
     // A bot PR of nothing but new translation keys is approved by the
     // translation check instead. (why: docs/why.md#a-translation-key-is-approved-by-actions)
-    const plan = pr.contractSyncOnly ? [markReady()] : botTranslationOnly(s, config) ? [markReady(), ...translationPlan(s, config)] : [markReady(), requestReviewer()]
+    // A bot PR of nothing but docs, past the critic, by the docs check.
+    // (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+    const plan = pr.contractSyncOnly ? [markReady()]
+      : botTranslationOnly(s, config) ? [markReady(), ...translationPlan(s, config)]
+      : botDocsOnly(s, config) ? [markReady(), ...docsPlan(s, config)]
+      : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
     if (waitsOn) plan.push(commentOnce(`waits-on ${waitsOn}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
     if (small && !ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
@@ -568,7 +573,7 @@ function evaluateGreenPr(s, config) {
   // The owner's own PR has no one to ask: the bot approves it at this point
   // instead, and `mayArm` leaves the merge to the owner.
   // (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
-  const plan = !member ? contractSyncPlan(s, config).concat(translationPlan(s, config)) : proxyApproves(pr.user?.login, config) ? proxyPlan(s, config) : [requestReviewer()]
+  const plan = !member ? contractSyncPlan(s, config).concat(translationPlan(s, config), docsPlan(s, config)) : proxyApproves(pr.user?.login, config) ? proxyPlan(s, config) : [requestReviewer()]
   // Said once per PR, not per head: this path runs on every pass, and a member
   // pushes to a ready PR. `commentOnce` carries the once-per-PR promise, so no
   // further guard is needed. (why: docs/why.md#the-critic-skips-small-prs)
@@ -1123,8 +1128,8 @@ function route(target, s, config) {
     case 'pull_request.ready_for_review':
       // A member's ready PR asks for its reviewer after the critic, in evaluatePr.
       // A contract-only sync asks nobody here: `approvals.mjs`'s `contractSyncPlan` does, when the check cannot.
-      // Nor does a translation-only one: `translationPlan` does.
-      return (isBot(s.pr?.user?.login, config) && !s.pr?.contractSyncOnly && !botTranslationOnly(s, config) ? [requestReviewer()] : []).concat(evaluatePr(s, config))
+      // Nor does a translation-only or docs-only one: `translationPlan` and `docsPlan` do.
+      return (isBot(s.pr?.user?.login, config) && !s.pr?.contractSyncOnly && !botTranslationOnly(s, config) && !botDocsOnly(s, config) ? [requestReviewer()] : []).concat(evaluatePr(s, config))
     case 'pull_request.synchronize':
       // A person's push is the answer a hand-back waits for.
       if (!facts.pusherIsBot) plan.push(...clearHandback(s))

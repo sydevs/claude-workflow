@@ -1866,6 +1866,36 @@ its targeted tests in place of the whole suite. CI cannot see add-only, and need
 whether the tests that read these files pass, and the approval answers whether a person must read
 them.
 
+## A docs-only bot PR is approved by Actions
+
+Of the 40 most recent merged bot PRs in each of the five repos, 13 changed nothing but markdown
+(sampled 2026-12-09), such as SahajAtlasWeb#632 and claude-workflow#347. Every one waited on the
+owner's approval, though nothing in it builds or runs. Contract syncs and translation keys had
+already stopped waiting, so docs were the largest kind of PR still parked on a person with nothing
+for them to catch that the critic and CI do not.
+
+So `docsOnly` in loop-config.json names the globs a documentation file matches, and
+`dispatcher/docs.mjs` decides from paths alone, a rename's old name included. Contents are not
+read, unlike a translation key: nothing imports, builds or executes a `.md` file, and a test that
+pins a figure in one (SahajCloud's `tests/PERF.md`) still runs in the merge queue. `.mdx` is left
+out because it is JSX. `**` matches no dot directory, so `.claude/` (agent config, a protected path)
+and `.github/` never qualify. A contract copy is the sync's alone.
+
+Unlike a contract sync or a translation key, a doc can be wrong, so the critic still runs, under
+the usual `review.skipWhen`. The approval comes once the critic is done and every thread is
+resolved: an open thread, such as a question, holds the merge anyway, so the reviewer is asked
+instead. After that the PR goes the translation key's way: `github-actions[bot]` approves from `act`,
+pinned to the head and marked, and the approval is dismissed once the head moves or the PR outgrows
+docs. A PR that outgrows docs gets its reviewer, and GitHub's own `reviewDecision` says whether the
+ruleset counts the approval.
+
+Agent guides (`AGENTS.md`, `CLAUDE.md`) count as docs in the product repos, with only the critic
+reading them before merge: 6 of the 13 PRs touched one, and leaving them out would keep about half
+the waiting. claude-workflow is the exception. Its skills and guide are the product, and a merge is
+the deploy, so its own `docsOnly.repos` entry admits only `docs/` and the README. The owner's own
+docs PRs keep the owner arming them (see [The owner arms their own PR](#the-owner-arms-their-own-pr)):
+the check approves bot PRs only.
+
 ## The lease is a ref, not a label
 
 The label was taken too late to be a mutex: `gather` read `locked`, `decide` ran on that snapshot,

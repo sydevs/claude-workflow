@@ -11,6 +11,7 @@ import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpe
 import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi } from './predicates.mjs'
 import { checkFacts, proxyApproves } from './approvals.mjs'
 import { TRANSLATION_APPROVAL_MARKER, translationFacts, translationRules } from './translations.mjs'
+import { DOCS_APPROVAL_MARKER, docsFacts } from './docs.mjs'
 import { isDispatcherComment } from './decide.mjs'
 import { CHECK_APPROVAL_MARKER, changedPaths, contractSyncAttestedAt, isContractSyncOnly } from './contracts.mjs'
 
@@ -425,6 +426,15 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.pr.translationReason = translation.reason || null
   s.pr.translationCheck = checkFacts(reviews, pr.head?.sha, TRANSLATION_APPROVAL_MARKER, translation.ok)
   s.pr.translationCheck.decision = await checkDecision(gh, base, s.pr.translationCheck.approvedAtHead)
+  // A bot PR of nothing but docs is approved by Actions once the critic is
+  // done. The file list is read only for a bot's open PR.
+  // (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+  const docs = !syncBranch && !translation.ok && pr.state === 'open' && isBot(pr.user?.login, config)
+    ? await docsFacts(gh, base, pr, config) : { ok: false }
+  s.pr.docsOnly = docs.ok
+  s.pr.docsReason = docs.reason || null
+  s.pr.docsCheck = checkFacts(reviews, pr.head?.sha, DOCS_APPROVAL_MARKER, docs.ok)
+  s.pr.docsCheck.decision = await checkDecision(gh, base, s.pr.docsCheck.approvedAtHead)
   s.mergeable = normalized.mergeable
   // When the base last moved, read only for a conflicted PR: a burst of
   // merges is resolved once, after it. Null — the read failed — resolves now,

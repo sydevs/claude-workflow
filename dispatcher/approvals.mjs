@@ -193,6 +193,44 @@ export function translationPlan(s, config) {
   return []
 }
 
+/** A bot PR the docs check carries: nothing but documentation, by the loop's own login. */
+export function botDocsOnly(s, config) {
+  return Boolean(s.pr?.docsOnly) && isBot(s.pr?.user?.login, config)
+}
+
+/**
+ * The docs check's approval of a head it no longer covers is withdrawn on
+ * every pass, as the translation check's is.
+ * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+ */
+export function docsStalePlan(s) {
+  const ids = s.pr?.state === 'open' ? s.pr.docsCheck?.staleIds || [] : []
+  return ids.length ? [dismissCheck(ids, 'docs')] : []
+}
+
+/**
+ * A green, ready bot PR of nothing but documentation, past the critic or
+ * under `review.skipWhen`, is approved by the check, pinned to its head. An
+ * unresolved thread holds the merge anyway, so its reviewer is asked instead,
+ * as when the PR outgrew docs after an approval, or the ruleset does not
+ * count the check's approval.
+ * (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
+ */
+export function docsPlan(s, config) {
+  const c = s.pr?.docsCheck
+  if (!s.pr?.docsOnly) {
+    return c?.ever ? checkRefusal('docs-check outgrew', s.pr?.docsReason || 'it changes more than documentation') : []
+  }
+  if (!isBot(s.pr.user?.login, config)) return []
+  const open = (s.threads || []).filter((t) => !t.isResolved).length
+  if (open) return checkRefusal(`docs-check threads ${s.pr.head?.sha}`, `${open} review thread(s) are still open`)
+  if (!c?.approvedAtHead) return [checkApprove(s.pr.head?.sha, 'docs')]
+  if (c.decision && c.decision !== 'APPROVED') {
+    return checkRefusal(`docs-check ${s.pr.head?.sha}`, "the ruleset does not count the docs check's approval")
+  }
+  return []
+}
+
 /**
  * The owner's PR, past the gates a bot draft passes at mark-ready: CI green,
  * the critic run or skipped, its threads answered. The approval is pinned to
