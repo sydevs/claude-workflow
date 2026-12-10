@@ -14,6 +14,7 @@ import { isLogin, isHuman, lower, dispatcherLogins } from './predicates.mjs'
 import { deriveStatus } from './status.mjs'
 import { applyRelay } from './relay.mjs'
 import { TRANSLATION_APPROVAL_MARKER } from './translations.mjs'
+import { DOCS_APPROVAL_MARKER } from './docs.mjs'
 
 /**
  * Post an advisory once. `bot` is `identity.dispatcherLogins`, and only one of
@@ -84,6 +85,18 @@ async function labels(gh, t, snapshot, add, remove, dryRun, log) {
   for (const l of toAdd) current.add(l)
   for (const l of toRemove) current.delete(l)
   snapshot.item.labels = [...current]
+}
+
+/** What each Actions check signs its approval with, and says in it, by `checkApprove`'s `check`. */
+const CHECKS = {
+  translation: {
+    marker: TRANSLATION_APPROVAL_MARKER,
+    body: 'This PR only adds or translates keys: every file is a declared translation schema, machine translation or generated type, or on a contract sync a copy CI holds to its source, and every change adds a key or translates one afresh. Approved by the translation check; the merge queue still runs CI.',
+  },
+  docs: {
+    marker: DOCS_APPROVAL_MARKER,
+    body: 'This PR only changes documentation: every path matches `docsOnly`, the critic has run or was skipped for its size, and no review thread is open. Approved by the docs check; the merge queue still runs CI.',
+  },
 }
 
 export async function apply({ gh, target, snapshot, plan, config, env, dryRun, core, now = new Date(), fetchImpl }) {
@@ -336,13 +349,16 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         }
         break
       }
-      // A bot PR that only adds translation keys, approved with the calling
-      // repo's own token as github-actions[bot]: the PAT is the author, whose
-      // approval GitHub refuses. That token reaches only the repo whose event
-      // this is, so a target elsewhere waits for its own repo's next event.
-      // (why: docs/why.md#a-translation-key-is-approved-by-actions)
+      // A bot PR a check carries — only new translation keys, or only docs —
+      // approved with the calling repo's own token as github-actions[bot]: the
+      // PAT is the author, whose approval GitHub refuses. That token reaches
+      // only the repo whose event this is, so a target elsewhere waits for its
+      // own repo's next event. (why: docs/why.md#a-translation-key-is-approved-by-actions,
+      // docs/why.md#a-docs-only-bot-pr-is-approved-by-actions)
       case 'checkApprove':
       case 'dismissCheck': {
+        const { marker, body } = CHECKS[a.check]
+        const name = `${a.check} check`
         const here = env?.GITHUB_REPOSITORY && env.GITHUB_REPOSITORY.toLowerCase() === `${t.repo.owner}/${t.repo.name}`.toLowerCase()
         if (!here) { log(`${a.type}: not this repo's event — left for its own`); break }
         if (!env?.ACTIONS_TOKEN) { log(`${a.type}: no ACTIONS_TOKEN — nothing done`); break }
@@ -356,18 +372,17 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
           // lands, so a draft here is one whose mark-ready was denied. The
           // contract check refuses a draft outright for the same reason.
           if (snapshot.pr?.draft) { log('still a draft — no approval'); break }
-          log(`translation check: approve ${String(a.sha).slice(0, 7)}`)
+          log(`${name}: approve ${String(a.sha).slice(0, 7)}`)
           if (dryRun) break
-          await handOver('approve a translation-only PR', () => call('POST', '', {
-            commit_id: a.sha, event: 'APPROVE',
-            body: `${TRANSLATION_APPROVAL_MARKER}\nThis PR only adds or translates keys: every file is a declared translation schema, machine translation or generated type, or on a contract sync a copy CI holds to its source, and every change adds a key or translates one afresh. Approved by the translation check; the merge queue still runs CI.`,
+          await handOver(`approve a ${a.check}-only PR`, () => call('POST', '', {
+            commit_id: a.sha, event: 'APPROVE', body: `${marker}\n${body}`,
           }))
           break
         }
         for (const id of a.ids) {
-          log(`translation check: dismiss its approval ${id}`)
+          log(`${name}: dismiss its approval ${id}`)
           if (dryRun) continue
-          await handOver('dismiss the translation check\'s approval', () => call('PUT', `/${id}/dismissals`, { message: 'The head moved to a commit the translation check has not vouched for.', event: 'DISMISS' }))
+          await handOver(`dismiss the ${name}'s approval`, () => call('PUT', `/${id}/dismissals`, { message: `The head moved to a commit the ${name} has not vouched for.`, event: 'DISMISS' }))
         }
         break
       }

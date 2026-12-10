@@ -438,6 +438,21 @@
       }
     }
   },
+  "docsOnly": {
+    "$comment": "A repo's own globs replace the default (why: docs/why.md#a-docs-only-bot-pr-is-approved-by-actions).",
+    "maxFiles": 40,
+    "globs": [
+      "**/*.md"
+    ],
+    "repos": {
+      "claude-workflow": {
+        "globs": [
+          "docs/why.md",
+          "README.md"
+        ]
+      }
+    }
+  },
   "issueFields": {
     "$comment": "Native org issue fields: readable and writable, not searchable. A PUT replaces every field (format-ticket/SKILL.md).",
     "priority": {

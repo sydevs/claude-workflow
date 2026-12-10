@@ -1918,6 +1918,49 @@ one more routine created by hand. A chore is three reads and usually nothing to 
 is, override included. The proposal ceiling does not cap it: a chore opens upkeep PRs, not
 proposals (owner decision, 2026-12-08).
 
+## A docs-only bot PR is approved by Actions
+
+Of the 40 most recent merged bot PRs in each of the five repos, 13 changed nothing but markdown
+(sampled 2026-12-09), such as SahajAtlasWeb#632 and claude-workflow#347. Each waited on the owner's
+approval, though nothing in it builds or runs. Contract syncs and translation keys had already
+stopped waiting.
+
+So `docsOnly` in loop-config.json names the globs a documentation file matches, and
+`dispatcher/docs.mjs` decides from paths alone, a rename's old name included: no code in the five
+repos imports a `.md` file. The tests that read one still run in the merge queue, because each
+repo's CI keeps those files out of its light lane (SahajAtlasWeb's `docs/embedding.md`,
+WeMeditateWeb's `docs/DESIGN_SYSTEM.md`). `.mdx` is left out because it is JSX. `**` matches no
+dot directory, so `.claude/` and `.github/` never qualify. The list rides on the review-threads GraphQL query
+every open PR already sends, at no extra cost. A REST read for every bot PR on every pass would
+have added 9–14% to each pass, almost always to answer "not docs". Only a move goes to REST,
+because GraphQL gives no old name.
+
+A doc can be wrong, so unlike a contract sync or a translation key, the critic still runs, under
+the usual `review.skipWhen`. Approval comes once every thread is resolved. An open thread holds
+the merge anyway, so the reviewer is asked instead. From there it works as the translation check
+does (see [A translation key is approved by Actions](#a-translation-key-is-approved-by-actions)).
+What this gives up: the critic reads a PR once, so a commit after its read, such as an
+`address-review` fix or a `fix-ci` repair, is checked by CI alone.
+
+In the product repos the agent guides (`AGENTS.md`, `CLAUDE.md`) count as docs, read before merge
+by the critic alone: 6 of the 13 PRs touched one, and leaving them out would keep about half the
+waiting. claude-workflow is the exception, because there the skills, the guides and the rule files
+they load (`docs/documentation.md`, `docs/code-comments.md`) are the product, and a merge is the
+deploy. Its own entry admits only `docs/why.md` and the README. The check approves bot PRs only.
+The owner still arms their own (see [The owner arms their own PR](#the-owner-arms-their-own-pr)).
+
+## A check-approved PR reads as approved
+
+The board read every PR an Actions check approved as Awaiting "review", armed and on its way into
+the queue. The snapshot's `reviewDecision` is derived from `assignment.reviewer`'s approvals alone,
+so `github-actions[bot]`'s never counts there. That was rare while only contract syncs and
+translation keys had a check. The docs check made it the common case for the bot's PRs.
+
+So the status counts a check's approval at the head whenever GitHub's own `reviewDecision` (read
+once the check approved) says the ruleset does. Before the approval, a PR whose check carries it
+reads Pending, "the check's approval is owed", but only while the check's plan asks no reviewer.
+That is the plan's own answer, so the board never promises an approval the next pass refuses.
+
 ## The lease is a ref, not a label
 
 The label was taken too late to be a mutex: `gather` read `locked`, `decide` ran on that snapshot,

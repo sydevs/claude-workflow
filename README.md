@@ -109,6 +109,10 @@ contract it changes to something its source does not produce.
 Actions, as a contract sync is. `.github/actions/change-scope`'s `narrow` lane lets its CI run
 only the targeted tests.
 
+**A bot PR of nothing but documentation** (`docsOnly`) still gets the critic unless it is under
+`review.skipWhen`, and is then approved by Actions once no review thread is open. In
+claude-workflow only `docs/why.md` and the README count.
+
 ## Skills you run
 
 | Skill | Use it to | Example |

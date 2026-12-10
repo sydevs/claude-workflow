@@ -33,6 +33,8 @@ function fakeGithub(world) {
       pulls: {
         get: async ({ pull_number }) => ({ data: world.prs[pull_number] }),
         listReviews: async () => ({ data: world.reviews || [] }),
+        // A bot PR's files are read for the docs check; code unless a test says otherwise.
+        listFiles: async () => ({ data: world.files || [{ filename: 'src/x.ts' }] }),
         list: async () => ({ data: Object.values(world.prs) }),
         requestReviewers: async (a) => rec('requestReviewers', a),
         createReview: async (a) => rec('createReview', a),
