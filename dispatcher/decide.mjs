@@ -1147,7 +1147,10 @@ function route(target, s, config) {
       }
       return plan
     }
+    // A ticket closed alongside its PR was superseded, not abandoned. Inviting
+    // a rerun there sends the next session to rebuild work somebody dropped.
     case 'linked-abandoned':
+      if (s.item.state !== 'open') return [...withdraw(s), note('the ticket closed with its PR')]
       return [...withdraw(s), commentOnce(`abandoned ${facts.pr}`, `#${facts.pr} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
     // Drafts too: evaluatePr already leaves a branch a session holds alone.
     case 'conflict-scan':
