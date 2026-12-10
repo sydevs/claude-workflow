@@ -1435,3 +1435,15 @@ test('a repair fired where nothing was red does not match a later empty red set'
   const s = dequeued({ record: { fixCi: 1, queueFail: { sha: 'abc', run }, dispatches: [emptyStand] } })
   assert.deepEqual(types(evaluatePr(s, config)), ['bumpFixCi', 'fire:fix-ci'])
 })
+
+test('an abandoned PR invites a rerun only while its ticket is open', () => {
+  const target = { reason: 'linked-abandoned', facts: { pr: 293 } }
+  const approved = { approved: { by: 'Ardnived' } }
+  const open = decide(target, issueSnap({ record: approved }), config)
+  assert.deepEqual(types(open), ['record', 'comment'])
+  assert.match(open.find((a) => a.type === 'comment').body, /open again/)
+
+  const shut = issueSnap({ record: approved })
+  shut.item.state = 'closed'
+  assert.deepEqual(types(decide(target, shut, config)), ['record', 'note'], 'the approval still goes, the invitation does not')
+})
