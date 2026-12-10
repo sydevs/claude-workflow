@@ -8,7 +8,7 @@
 import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
-import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi } from './predicates.mjs'
+import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor } from './predicates.mjs'
 import { checkFacts, proxyApproves } from './approvals.mjs'
 import { TRANSLATION_APPROVAL_MARKER, translationFacts, translationRules } from './translations.mjs'
 import { DOCS_APPROVAL_MARKER, docsFacts } from './docs.mjs'
@@ -427,11 +427,21 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // the ruleset counts its approval: GitHub's own reviewDecision, read only
   // once the check has approved. (why: docs/why.md#a-verified-contract-sync-is-approved-by-actions)
   s.pr.contractSync = syncBranch ? await contractSyncFacts(gh, base, pr, reviews, config) : null
+  // A head the sync wrote, in a repo that commits machine text, whose copies
+  // moved and whose translate pass has not fired. Which keys that owes is the
+  // repo's own `translations:machine todo` to answer, in the session.
+  // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  const syncRules = translationRules(config, repo)
+  s.pr.translationOwed = Boolean(s.pr.contractSync?.attestedAt && syncRules?.machine?.length
+    && !firedFor(s.record, 'translate', pr.head?.sha)
+    && paths.some((p) => syncRules.copies.includes(p)))
   // A PR of nothing but new translation keys needs no critic, and a bot's own
   // is approved by Actions. Contents are read only when every path qualifies.
-  // (why: docs/why.md#a-translation-key-is-approved-by-actions)
-  const translation = !syncBranch && pr.state === 'open' && translationRules(config, repo)
-    ? await translationFacts(gh, { owner, repo }, pr, config) : { ok: false }
+  // A sync PR the machine text was translated onto is one too.
+  // (why: docs/why.md#a-translation-key-is-approved-by-actions,
+  // docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  const translation = !s.pr.contractSyncOnly && pr.state === 'open' && translationRules(config, repo)
+    ? await translationFacts(gh, { owner, repo }, pr, config, { sync: syncBranch }) : { ok: false }
   s.pr.translationOnly = translation.ok
   s.pr.translationReason = translation.reason || null
   s.pr.translationCheck = checkFacts(reviews, pr.head?.sha, TRANSLATION_APPROVAL_MARKER, translation.ok)

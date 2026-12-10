@@ -31,10 +31,11 @@ node <claude-workflow>/workflow/skills/run-audit/calendar.mjs
 ```
 
 It prints tonight's `skill`, and for `audit-code` its `family` and `angle`. Invoke that skill,
-passing `family` and `angle` to `audit-code`. A `null` skill means skip. Never re-derive the day or
-the angle by hand: the script is the one reader of `auditCalendar` and `auditAngles`.
-(why: docs/why.md#three-audit-rotations) Name the audit, its angle, and its one-line verdict in the
-journal entry.
+passing `family` and `angle` to `audit-code`. A `null` skill means skip. **Invoke each of its
+`chores` first, in order:** weekly upkeep that the proposal rule below does not cap.
+(why: docs/why.md#a-weekly-chore-takes-no-audits-night) Never re-derive the day or the angle by hand: the script is the one reader of
+`auditCalendar` and `auditAngles`. (why: docs/why.md#three-audit-rotations) Name each chore, the
+audit and its angle, each with its one-line verdict, in the journal entry.
 
 **File and stop — the dispatcher does the rest.** Everything filed here is bot-authored, so
 `issues.opened` adds `proposal` and derives Status Awaiting within seconds. **Never set either,

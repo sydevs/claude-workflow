@@ -35,3 +35,12 @@ test('each day keeps its own rotation and family', () => {
   assert.equal(on('2026-10-08').family, 'experience')
   assert.equal(on('2026-10-10').family, 'hygiene')
 })
+
+test('a weekly chore runs before its night\'s audit, and takes no audit\'s night', () => {
+  const mondays = ['2026-10-05', '2026-10-12'].map(on)
+  assert.deepEqual(mondays.map((r) => r.chores), [['sync-english'], ['sync-english']])
+  assert.deepEqual(mondays.map((r) => r.skill), ['audit-deps', 'audit-contracts'], 'Monday still alternates')
+  assert.deepEqual(on('2026-10-13').chores, [], 'no chore on another day')
+  const cfg = { ...config, auditCalendar: { ...config.auditCalendar, monthly: { monday: { 1: 'improve-loop' } } } }
+  assert.deepEqual(tonight(cfg, new Date('2026-10-05T08:00:00Z')).chores, ['sync-english'], 'an override replaces the audit, not the chore')
+})

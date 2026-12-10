@@ -104,9 +104,10 @@ wires it in calls `secret-scan.yml`, which fails a PR only for a secret its own 
 contract consumer's CI calls `.github/actions/contract-check`, which fails a PR only for a copied
 contract it changes to something its source does not produce.
 
-**A PR of nothing but new translation keys** (`translationOnly` in `loop-config.json`) skips the
-critic, and a bot's own is approved by Actions, as a contract sync is.
-`.github/actions/change-scope`'s `narrow` lane lets its CI run only the targeted tests.
+**A PR of nothing but new translation keys**, or of the machine text a schema sync owes
+(`translationOnly` in `loop-config.json`), skips the critic, and a bot's own is approved by
+Actions, as a contract sync is. `.github/actions/change-scope`'s `narrow` lane lets its CI run
+only the targeted tests.
 
 **A bot PR of nothing but documentation** (`docsOnly`) still gets the critic unless it is under
 `review.skipWhen`, and is then approved by Actions once no review thread is open. In
@@ -186,6 +187,7 @@ Fired by the dispatcher (GitHub Actions) on events:
 | `fix-ci` | a red required check on a bot PR, up to 3 times; a failed Railway preview, once per head | one fix commit, or a comment naming the log line |
 | `audit-deps` | the daily check finding a Dependabot alert due | PRs that fix the vulnerable dependencies in that repo |
 | `resolve-conflicts` | a bot PR that conflicts, draft or ready, once per head | `main` merged in, conflicts resolved |
+| `translate-sync` | a contract-sync PR in a repo that commits machine text, once per head the sync wrote | the machine translations the synced schemas owe |
 
 Run by the nightly routine through `run-audit`:
 
@@ -197,6 +199,7 @@ Run by the nightly routine through `run-audit`:
 | `cut-release` | the changelog and version-bump PR; merging it publishes the release |
 | `audit-contracts` | alternate Mondays: checks the cross-repo contracts, and opens PRs where the source is plainly right |
 | `improve-loop` | grades the week, reports usage, and proposes loop changes as a PR, and goals as Roadmap proposals |
+| `sync-english` | a weekly chore, before Monday's audit: each English override an editor saved in SahajCloud, moved into its declaring schema's default, one PR per repo |
 
 Every run begins with `start-run` and ends with `finish-run`, which writes one comment on the day's
 `ops-journal` issue in this repo. Every ticket follows `format-ticket`. A merged SahajCloud PR that

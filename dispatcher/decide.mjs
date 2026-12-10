@@ -472,13 +472,16 @@ function evaluateOpenPr(s, config) {
   // fires while implement is still pushing.
   // (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
   if (s.linkedLocked?.length) return [note(`${String(s.linkedLocked[0]).includes('#') ? '' : '#'}${s.linkedLocked[0]} is still locked — its session owns this branch`)]
-
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
   if (why) return [note(why), fire('address-review')]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)
+  // Ahead of CI, whose machine-text check is only the backstop. Once per head
+  // the sync wrote is the fact's own rule, in `gather`.
+  // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
+  if (pr.translationOwed) return [fire('translate')]
 
   if (s.ci.failing.length) {
     // Red only on infrastructure: re-run it, never spend a repair on it.

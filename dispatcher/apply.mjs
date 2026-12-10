@@ -91,7 +91,7 @@ async function labels(gh, t, snapshot, add, remove, dryRun, log) {
 const CHECKS = {
   translation: {
     marker: TRANSLATION_APPROVAL_MARKER,
-    body: 'This PR only adds translation keys: every file is a declared translation schema, seed or generated type, and every change adds a key. Approved by the translation check; the merge queue still runs CI.',
+    body: 'This PR only adds or translates keys: every file is a declared translation schema, machine translation or generated type, or on a contract sync a copy CI holds to its source, and every change adds a key or translates one afresh. Approved by the translation check; the merge queue still runs CI.',
   },
   docs: {
     marker: DOCS_APPROVAL_MARKER,
