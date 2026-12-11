@@ -2028,14 +2028,11 @@ against this head sha, whatever its outcome, means no second fire; a new sha ask
 SahajCloud#1386 spent three `address-review` sessions on one head, 21:21Z and 21:26Z on
 2026-12-10 and a third the next hour, each fired by the previous one's unlock. Its 14 critic
 threads could not be answered — the owner had paused the PR in prose at 16:09Z — so every session
-stood down, posted its summary comment, replied to no thread, and unlocked. The own-rooted arm of
-`needsAddressReview` read exactly what the first session had read, and `case 'unlock'` routes an
-unlock back into `evaluatePr`. Nothing bounded the cycle but a person pushing, commenting or
-closing the PR.
+stood down, posted its summary comment, replied to no thread, and unlocked.
 
-The arm now skips a root no newer than the own login's last conversation comment, which is the
-`since` the review arm three lines below has always used. A stand-down's own summary comment is
-that word, so the second derivation sees a thread it has already answered as far as it can.
+`needsAddressReview`'s own-rooted arm now skips a root no newer than `botLastWordAt`, the `since`
+its review arm has always used. A stand-down's summary comment is our own last word, so the next
+derivation sees a thread it has already answered as far as it can.
 
 **The gate stops the fire, and nothing else.** A thread it skips still holds mark-ready, the
 reviewer request and the arm, because the arm returns `ASKED` rather than null and
