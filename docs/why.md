@@ -2047,10 +2047,12 @@ due, so `reconcile` finds a plan whose only action is a note and hands the PR ba
 `dispatch.maxAttempts` checks. Until then the first stand-down's summary comment is what a person
 has to read.
 
-What re-opens it is a person's word: a reviewer's comment is newer than `since`, and their
-`address` mention has its own arm. **A push does not.** This gate has no head component, unlike
-`fix-ci`'s `stoodDownFixCi` and `translate`'s `firedFor`, both of which key on the head sha and so
-ask again on the next one. That asymmetry is deliberate. A red check is a fact about a commit, so
+Three things re-open it, each a person's word: an `address` mention and a review body, which have
+arms of their own, and a reply in the thread, which `'a thread waits on a reply'` catches without
+consulting `since` at all. **A plain comment does not**, because `since` moves only on our own
+comments and so their comment shifts neither side of the compare. **Nor does a push.** This gate
+has no head component, unlike `fix-ci`'s `stoodDownFixCi` and `translate`'s `firedFor`, both of
+which key on the head sha and so ask again on the next one. That asymmetry is deliberate. A red check is a fact about a commit, so
 a new commit is a new question; a thread nobody can answer is a fact about the conversation, and a
 push changes nothing about it. Pushing to #1386 would have re-run CI and asked the same
 unanswerable question again.
