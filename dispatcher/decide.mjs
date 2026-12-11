@@ -218,14 +218,7 @@ export function needsAddressReview(snapshot, config) {
   return mention ? 'a mention waits on a reply' : asked
 }
 
-/**
- * The own-rooted arm's answer once the stand-down has been made: a reply is
- * still owed, and no session will give it. `evaluateOpenPr` fires nothing on
- * it and goes no further, so the threads hold mark-ready exactly as they did
- * before — the only thing that changes is the re-fire. `status.mjs` reads it
- * like any other reason, so the board still says a reply is owed.
- * (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
- */
+/** The own-rooted arm once our own word is newer: a reply is owed and no run will give it, so the plan notes it and fires nothing. (why: docs/why.md#a-stood-down-address-review-is-not-asked-again) */
 export const ASKED = 'own-rooted thread unanswered, and our own last word is newer'
 
 /** A mention asking for a reply. `review` asks for the critic, which `pendingReviewVerb` handles; `approve` is read by `approvals.mjs`'s `proxyPlan`. */
