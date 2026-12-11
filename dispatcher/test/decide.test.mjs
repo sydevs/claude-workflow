@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decide, evaluatePr, isDispatcherComment } from '../decide.mjs'
+import { ASKED, decide, evaluatePr, isDispatcherComment } from '../decide.mjs'
 import { parseRequest } from '../markers.mjs'
 import { _internal as gatherInternal } from '../gather.mjs'
 
@@ -920,9 +920,18 @@ const standDown = (at) => ({ author: 'sydevs-bot', createdAt: at, body: 'Nothing
 
 test('an own-rooted thread older than our own last comment is not fired again', () => {
   const s = prSnap({ reviews: [criticReview], threads: [unanswered()], comments: [standDown('2026-10-09T11:00:00Z')] })
-  assert.equal(evaluatePr(s, config).some((a) => a.handler === 'address-review'), false, "a stand-down's own unlock does not re-fire the handler")
+  // The note and nothing else: the thread still holds mark-ready, the arm and
+  // the reviewer request, exactly as the unanswered thread did before.
+  assert.deepEqual(types(evaluatePr(s, config)), ['note'])
+  assert.equal(evaluatePr(s, config)[0].text, ASKED)
   const unlock = decide({ reason: 'unlock', facts: { handler: 'address-review' } }, s, config)
   assert.equal(unlock.some((a) => a.type === 'fire' && a.handler === 'address-review'), false, 'the unlock that ended the stand-down fires nothing')
+})
+
+test('a newer thread beside a stood-down one still fires', () => {
+  const s = prSnap({ reviews: [criticReview], threads: [unanswered(), unanswered('2026-10-09T12:00:00Z')], comments: [standDown('2026-10-09T11:00:00Z')] })
+  assert.deepEqual(types(evaluatePr(s, config)), ['note', 'fire:address-review'])
+  assert.equal(evaluatePr(s, config)[0].text, 'own-rooted thread unanswered')
 })
 
 test('an own-rooted thread newer than our own last comment still fires', () => {

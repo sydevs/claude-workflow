@@ -184,6 +184,7 @@ export function needsAddressReview(snapshot, config) {
   const since = botLastWordAt(snapshot.comments, config)
   const author = snapshot.pr?.user?.login
   const memberPr = Boolean(author) && !isBot(author, config)
+  let asked = null
   for (const t of snapshot.threads || []) {
     if (t.isResolved) continue
     const cs = t.comments || []
@@ -199,6 +200,7 @@ export function needsAddressReview(snapshot, config) {
       // stays true and the run's own unlock fires the handler again, without
       // bound. (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
       if (!since || root.createdAt > since) return 'own-rooted thread unanswered'
+      asked = ASKED
     }
   }
   for (const r of snapshot.reviews || []) {
@@ -213,8 +215,18 @@ export function needsAddressReview(snapshot, config) {
   const mention = (snapshot.comments || []).some((c) =>
     !isDispatcherComment(c.body) && respondTo(c.author, config) && !isBot(c.author, config)
     && (!since || c.createdAt > since) && isAddressMention(c.body, config))
-  return mention ? 'a mention waits on a reply' : null
+  return mention ? 'a mention waits on a reply' : asked
 }
+
+/**
+ * The own-rooted arm's answer once the stand-down has been made: a reply is
+ * still owed, and no session will give it. `evaluateOpenPr` fires nothing on
+ * it and goes no further, so the threads hold mark-ready exactly as they did
+ * before — the only thing that changes is the re-fire. `status.mjs` reads it
+ * like any other reason, so the board still says a reply is owed.
+ * (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
+ */
+export const ASKED = 'own-rooted thread unanswered, and our own last word is newer'
 
 /** A mention asking for a reply. `review` asks for the critic, which `pendingReviewVerb` handles; `approve` is read by `approvals.mjs`'s `proxyPlan`. */
 function isAddressMention(body, config) {
@@ -481,6 +493,7 @@ function evaluateOpenPr(s, config) {
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
+  if (why === ASKED) return [note(why)]
   if (why) return [note(why), fire('address-review')]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)

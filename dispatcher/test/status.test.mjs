@@ -94,6 +94,15 @@ test('a PR: review is yours, the queue is the machinery\'s, and a question threa
   assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] }), config, now).due, false, 'waiting on its producer has no due')
 })
 
+// A stood-down address-review fires nothing, so the board is the only thing
+// left saying a reply is owed.
+// (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
+test('a stood-down own-rooted thread still reads Pending', () => {
+  const root = { isResolved: false, comments: [{ author: 'sydevs-bot', body: 'finding', createdAt: '2026-10-25T00:00:00Z' }] }
+  const standDown = { author: 'sydevs-bot', body: 'Nothing to answer here yet.', createdAt: '2026-10-25T01:00:00Z' }
+  assert.equal(key(pr({ threads: [root], comments: [standDown] })), 'pending', 'a reply is owed, and no session will give it')
+})
+
 // sydevs/SahajCloud#1219 read Awaiting "review" while CI ran, armed by its
 // owner: nobody reviews the owner's PR, the bot approves it.
 // (why: docs/why.md#the-owners-arming-vouches-for-the-bots-commits)

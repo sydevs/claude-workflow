@@ -2035,19 +2035,31 @@ closing the PR.
 
 The arm now skips a root no newer than the own login's last conversation comment, which is the
 `since` the review arm three lines below has always used. A stand-down's own summary comment is
-that word, so the second derivation sees an answered thread where the first saw an unanswered one.
-A reviewer's next comment is newer than `since` and starts a run; so does their `address` mention,
-on its own arm; so does a push, which moves the head.
+that word, so the second derivation sees a thread it has already answered as far as it can.
 
-The cost is that a session which answers some threads and ends without asking to continue leaves
-the rest unfired. That is already how the skill is written: a run with too much left pushes what
-is built and ends its summary with `<!-- sydevs-request {"continue":true} -->`, and the dispatcher
-starts the next session at once, to `dispatch.maxAttempts`. Continuation is requested, not
-re-derived.
+**The gate stops the fire, and nothing else.** A thread it skips still holds mark-ready, the
+reviewer request and the arm, because the arm returns `ASKED` rather than null and
+`evaluateOpenPr` goes no further on it; `status.mjs` reads it like any other reason, so the board
+still says a reply is owed. Without that, the gate would release a PR with unanswered critic
+threads into `evaluateGreenPr` and break `review-pr`'s promise that an own-rooted thread with no
+reply blocks mark-ready. The board entry is then the only thing asking for a person, which is the
+same thing the first stand-down's summary comment said.
 
-`fix-ci` bounds its own stand-down by head sha (`stoodDownFixCi`) and `translate` fires once per
-head (`firedFor`). The `since` gate is the smallest of the three and needs no new record field:
-`endSha` is written for `fix-ci` alone.
+What re-opens it is a person's word: a reviewer's comment is newer than `since`, and their
+`address` mention has its own arm. **A push does not.** This gate has no head component, unlike
+`fix-ci`'s `stoodDownFixCi` and `translate`'s `firedFor`, both of which key on the head sha and so
+ask again on the next one. That asymmetry is deliberate. A red check is a fact about a commit, so
+a new commit is a new question; a thread nobody can answer is a fact about the conversation, and a
+push changes nothing about it. Pushing to #1386 would have re-run CI and asked the same
+unanswerable question again.
+
+Two limits come with keying on the conversation. The bound exists only because a stand-down posts
+a summary comment: `address-review`'s step 6 requires one of every run, and a run that pushes and
+says nothing is the failure that rule already exists to stop, but a silent stand-down would leave
+the cycle exactly as it was. And `since` is read from `gather`'s newest-comment window, not from
+the dispatch record, so ten to twenty later comments carrying none of ours age the gate out. That
+second shape costs one extra fire rather than a cycle, because that fire's own comment is then the
+newest and gates it again.
 
 The human-rooted arm — `'a thread waits on a reply'` — has the same shape of gap and keeps it.
 Silencing a person's waiting thread on a comment of ours is a heavier call than silencing our own,
