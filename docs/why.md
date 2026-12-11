@@ -2036,11 +2036,16 @@ derivation sees a thread it has already answered as far as it can.
 
 **The gate stops the fire, and nothing else.** A thread it skips still holds mark-ready, the
 reviewer request and the arm, because the arm returns `ASKED` rather than null and
-`evaluateOpenPr` goes no further on it; `status.mjs` reads it like any other reason, so the board
-still says a reply is owed. Without that, the gate would release a PR with unanswered critic
-threads into `evaluateGreenPr` and break `review-pr`'s promise that an own-rooted thread with no
-reply blocks mark-ready. The board entry is then the only thing asking for a person, which is the
-same thing the first stand-down's summary comment said.
+`evaluateOpenPr` goes no further on it. Without that, the gate would release a PR with unanswered
+critic threads into `evaluateGreenPr` and break `review-pr`'s promise that an own-rooted thread
+with no reply blocks mark-ready.
+
+What then asks for a person is `dueStep`, not the board. `prStatus` answers a bot draft — the
+shape a held thread leaves — before it consults `needsAddressReview` at all, so the board reads
+that the build or the critic owes the next move, and here neither does. The reason still carries a
+due, so `reconcile` finds a plan whose only action is a note and hands the PR back after
+`dispatch.maxAttempts` checks. Until then the first stand-down's summary comment is what a person
+has to read.
 
 What re-opens it is a person's word: a reviewer's comment is newer than `since`, and their
 `address` mention has its own arm. **A push does not.** This gate has no head component, unlike

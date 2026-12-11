@@ -94,13 +94,16 @@ test('a PR: review is yours, the queue is the machinery\'s, and a question threa
   assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] }), config, now).due, false, 'waiting on its producer has no due')
 })
 
-// A stood-down address-review fires nothing, so the board is the only thing
-// left saying a reply is owed.
+// A stood-down address-review fires nothing, and a draft never reaches the
+// reply arm, so the due is what carries the PR to `dueStep` and a person.
 // (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
-test('a stood-down own-rooted thread still reads Pending', () => {
+test('a stood-down own-rooted thread still reads Pending, and still carries a due', () => {
   const root = { isResolved: false, comments: [{ author: 'sydevs-bot', body: 'finding', createdAt: '2026-10-25T00:00:00Z' }] }
   const standDown = { author: 'sydevs-bot', body: 'Nothing to answer here yet.', createdAt: '2026-10-25T01:00:00Z' }
-  assert.equal(key(pr({ threads: [root], comments: [standDown] })), 'pending', 'a reply is owed, and no session will give it')
+  const stood = (pull) => deriveStatus(pr({ pull, threads: [root], comments: [standDown] }), config, now)
+  assert.deepEqual([stood().key, stood().reason], ['pending', 'a reply is owed'], 'ready: the reply arm answers')
+  assert.equal(stood({ draft: true }).key, 'pending', 'a draft is answered before that arm')
+  assert.equal(stood({ draft: true }).due, true, 'and the due is what reaches dueStep')
 })
 
 // sydevs/SahajCloud#1219 read Awaiting "review" while CI ran, armed by its
