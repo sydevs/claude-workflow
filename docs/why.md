@@ -2023,6 +2023,36 @@ is why it was exhausted and then refused the real fix. Now a session that alread
 against this head sha, whatever its outcome, means no second fire; a new sha asks again.
 `rec.dispatches` keeps 20 entries, so a long-lived PR can age one out; the ceiling is the backstop.
 
+## A stood-down address-review is not asked again
+
+SahajCloud#1386 spent three `address-review` sessions on one head, 21:21Z and 21:26Z on
+2026-12-10 and a third the next hour, each fired by the previous one's unlock. Its 14 critic
+threads could not be answered — the owner had paused the PR in prose at 16:09Z — so every session
+stood down, posted its summary comment, replied to no thread, and unlocked. The own-rooted arm of
+`needsAddressReview` read exactly what the first session had read, and `case 'unlock'` routes an
+unlock back into `evaluatePr`. Nothing bounded the cycle but a person pushing, commenting or
+closing the PR.
+
+The arm now skips a root no newer than the own login's last conversation comment, which is the
+`since` the review arm three lines below has always used. A stand-down's own summary comment is
+that word, so the second derivation sees an answered thread where the first saw an unanswered one.
+A reviewer's next comment is newer than `since` and starts a run; so does their `address` mention,
+on its own arm; so does a push, which moves the head.
+
+The cost is that a session which answers some threads and ends without asking to continue leaves
+the rest unfired. That is already how the skill is written: a run with too much left pushes what
+is built and ends its summary with `<!-- sydevs-request {"continue":true} -->`, and the dispatcher
+starts the next session at once, to `dispatch.maxAttempts`. Continuation is requested, not
+re-derived.
+
+`fix-ci` bounds its own stand-down by head sha (`stoodDownFixCi`) and `translate` fires once per
+head (`firedFor`). The `since` gate is the smallest of the three and needs no new record field:
+`endSha` is written for `fix-ci` alone.
+
+The human-rooted arm — `'a thread waits on a reply'` — has the same shape of gap and keeps it.
+Silencing a person's waiting thread on a comment of ours is a heavier call than silencing our own,
+and no run has been seen looping on one.
+
 ## A queue failure is a CI failure
 
 SahajCloud#959 entered the merge queue about 60 times between 2026-10-15 and 2026-10-23 and failed

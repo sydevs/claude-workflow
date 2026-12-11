@@ -912,6 +912,47 @@ test('review.questionMarker names the marker when it is set', () => {
   assert.ok(evaluatePr(prSnap({ reviews: [criticReview], threads: [questionThread()] }), custom).some((a) => a.handler === 'address-review'), 'the default literal is not also honoured once a marker is configured')
 })
 
+// ---- a stand-down is not asked again --------------------------------------
+// (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
+
+const unanswered = (at = '2026-10-09T10:00:00Z') => ({ isResolved: false, comments: [{ author: 'sydevs-bot', createdAt: at, body: 'finding' }] })
+const standDown = (at) => ({ author: 'sydevs-bot', createdAt: at, body: 'Nothing to answer here yet.' })
+
+test('an own-rooted thread older than our own last comment is not fired again', () => {
+  const s = prSnap({ reviews: [criticReview], threads: [unanswered()], comments: [standDown('2026-10-09T11:00:00Z')] })
+  assert.equal(evaluatePr(s, config).some((a) => a.handler === 'address-review'), false, "a stand-down's own unlock does not re-fire the handler")
+  const unlock = decide({ reason: 'unlock', facts: { handler: 'address-review' } }, s, config)
+  assert.equal(unlock.some((a) => a.type === 'fire' && a.handler === 'address-review'), false, 'the unlock that ended the stand-down fires nothing')
+})
+
+test('an own-rooted thread newer than our own last comment still fires', () => {
+  const s = prSnap({ reviews: [criticReview], threads: [unanswered('2026-10-09T12:00:00Z')], comments: [standDown('2026-10-09T11:00:00Z')] })
+  assert.deepEqual(types(evaluatePr(s, config)), ['note', 'fire:address-review'])
+  assert.equal(evaluatePr(s, config)[0].text, 'own-rooted thread unanswered')
+})
+
+test('a reviewer mention fires the handler after a stand-down', () => {
+  const s = prSnap({
+    reviews: [criticReview],
+    threads: [unanswered()],
+    comments: [standDown('2026-10-09T11:00:00Z'), { author: 'Ardnived', createdAt: '2026-10-09T12:00:00Z', body: '@sydevs-bot address this' }],
+  })
+  const p = evaluatePr(s, config)
+  assert.deepEqual(types(p), ['note', 'fire:address-review'])
+  assert.equal(p[0].text, 'a mention waits on a reply')
+})
+
+test('the thread-waits arm is unchanged: a human reply older than our comment still fires', () => {
+  const waiting = { isResolved: false, comments: [
+    { author: 'sydevs-bot', createdAt: '2026-10-09T10:00:00Z', body: 'finding' },
+    { author: 'Ardnived', createdAt: '2026-10-09T10:30:00Z', body: 'No, keep it.' },
+  ] }
+  const s = prSnap({ reviews: [criticReview], threads: [waiting], comments: [standDown('2026-10-09T11:00:00Z')] })
+  const p = evaluatePr(s, config)
+  assert.deepEqual(types(p), ['note', 'fire:address-review'])
+  assert.equal(p[0].text, 'a thread waits on a reply')
+})
+
 // ---- a fallback review is the review ---------------------------------------
 
 const fallbackReview = (createdAt = '2026-10-09T12:00:00Z') => ({ author: 'sydevs-bot', createdAt, body: '\n## 🧐 Adversarial review\nThe pending-review tools failed, so here it is as one comment.' })

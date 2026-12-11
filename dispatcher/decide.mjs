@@ -193,7 +193,13 @@ export function needsAddressReview(snapshot, config) {
     if (memberPr && !isBot(root.author, config) && lower(root.author) === lower(author)) continue
     if (respondTo(last.author, config) && !isBot(last.author, config)) return 'a thread waits on a reply'
     if (isQuestion(root, config)) continue
-    if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) return 'own-rooted thread unanswered'
+    if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) {
+      // Gated on `since`, as the review arm below is. A run that stands down
+      // posts its summary comment and replies to no thread, so an ungated arm
+      // stays true and the run's own unlock fires the handler again, without
+      // bound. (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
+      if (!since || root.createdAt > since) return 'own-rooted thread unanswered'
+    }
   }
   for (const r of snapshot.reviews || []) {
     if (!respondTo(r.user?.login, config) || isBot(r.user?.login, config)) continue
