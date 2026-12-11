@@ -2023,6 +2023,52 @@ is why it was exhausted and then refused the real fix. Now a session that alread
 against this head sha, whatever its outcome, means no second fire; a new sha asks again.
 `rec.dispatches` keeps 20 entries, so a long-lived PR can age one out; the ceiling is the backstop.
 
+## A stood-down address-review is not asked again
+
+SahajCloud#1386 spent three `address-review` sessions on one head, 21:21Z and 21:26Z on
+2026-12-10 and a third the next hour, each fired by the previous one's unlock. Its 14 critic
+threads could not be answered — the owner had paused the PR in prose at 16:09Z — so every session
+stood down, posted its summary comment, replied to no thread, and unlocked.
+
+`needsAddressReview`'s own-rooted arm now skips a root no newer than `botLastWordAt`, the `since`
+its review arm has always used. A stand-down's summary comment is our own last word, so the next
+derivation sees a thread it has already answered as far as it can.
+
+**The gate stops the fire, and nothing else.** A thread it skips still holds mark-ready, the
+reviewer request and the arm, because the arm returns `ASKED` rather than null and
+`evaluateOpenPr` goes no further on it. Without that, the gate would release a PR with unanswered
+critic threads into `evaluateGreenPr` and break `review-pr`'s promise that an own-rooted thread
+with no reply blocks mark-ready.
+
+What then asks for a person is `dueStep`, not the board. `prStatus` answers a bot draft — the
+shape a held thread leaves — before it consults `needsAddressReview` at all, so the board reads
+that the build or the critic owes the next move, and here neither does. The reason still carries a
+due, so `reconcile` finds a plan whose only action is a note and hands the PR back after
+`dispatch.maxAttempts` checks. Until then the first stand-down's summary comment is what a person
+has to read.
+
+Three things re-open it, each a person's word: an `address` mention and a review body, which have
+arms of their own, and a reply in the thread, which `'a thread waits on a reply'` catches without
+consulting `since` at all. **A plain comment does not**, because `since` moves only on our own
+comments and so their comment shifts neither side of the compare. **Nor does a push.** This gate
+has no head component, unlike `fix-ci`'s `stoodDownFixCi` and `translate`'s `firedFor`, both of
+which key on the head sha and so ask again on the next one. That asymmetry is deliberate. A red check is a fact about a commit, so
+a new commit is a new question; a thread nobody can answer is a fact about the conversation, and a
+push changes nothing about it. Pushing to #1386 would have re-run CI and asked the same
+unanswerable question again.
+
+Two limits come with keying on the conversation. The bound exists only because a stand-down posts
+a summary comment: `address-review`'s step 6 requires one of every run, and a run that pushes and
+says nothing is the failure that rule already exists to stop, but a silent stand-down would leave
+the cycle exactly as it was. And `since` is read from `gather`'s newest-comment window, not from
+the dispatch record, so ten to twenty later comments carrying none of ours age the gate out. That
+second shape costs one extra fire rather than a cycle, because that fire's own comment is then the
+newest and gates it again.
+
+The human-rooted arm — `'a thread waits on a reply'` — has the same shape of gap and keeps it.
+Silencing a person's waiting thread on a comment of ours is a heavier call than silencing our own,
+and no run has been seen looping on one.
+
 ## A queue failure is a CI failure
 
 SahajCloud#959 entered the merge queue about 60 times between 2026-10-15 and 2026-10-23 and failed

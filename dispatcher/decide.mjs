@@ -184,6 +184,7 @@ export function needsAddressReview(snapshot, config) {
   const since = botLastWordAt(snapshot.comments, config)
   const author = snapshot.pr?.user?.login
   const memberPr = Boolean(author) && !isBot(author, config)
+  let asked = null
   for (const t of snapshot.threads || []) {
     if (t.isResolved) continue
     const cs = t.comments || []
@@ -193,7 +194,14 @@ export function needsAddressReview(snapshot, config) {
     if (memberPr && !isBot(root.author, config) && lower(root.author) === lower(author)) continue
     if (respondTo(last.author, config) && !isBot(last.author, config)) return 'a thread waits on a reply'
     if (isQuestion(root, config)) continue
-    if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) return 'own-rooted thread unanswered'
+    if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) {
+      // Gated on `since`, as the review arm below is. A run that stands down
+      // posts its summary comment and replies to no thread, so an ungated arm
+      // stays true and the run's own unlock fires the handler again, without
+      // bound. (why: docs/why.md#a-stood-down-address-review-is-not-asked-again)
+      if (!since || root.createdAt > since) return 'own-rooted thread unanswered'
+      asked = ASKED
+    }
   }
   for (const r of snapshot.reviews || []) {
     if (!respondTo(r.user?.login, config) || isBot(r.user?.login, config)) continue
@@ -207,8 +215,11 @@ export function needsAddressReview(snapshot, config) {
   const mention = (snapshot.comments || []).some((c) =>
     !isDispatcherComment(c.body) && respondTo(c.author, config) && !isBot(c.author, config)
     && (!since || c.createdAt > since) && isAddressMention(c.body, config))
-  return mention ? 'a mention waits on a reply' : null
+  return mention ? 'a mention waits on a reply' : asked
 }
+
+/** The own-rooted arm once our own word is newer: a reply is owed and no run will give it, so the plan notes it and fires nothing. (why: docs/why.md#a-stood-down-address-review-is-not-asked-again) */
+export const ASKED = 'own-rooted thread unanswered, and our own last word is newer'
 
 /** A mention asking for a reply. `review` asks for the critic, which `pendingReviewVerb` handles; `approve` is read by `approvals.mjs`'s `proxyPlan`. */
 function isAddressMention(body, config) {
@@ -475,6 +486,7 @@ function evaluateOpenPr(s, config) {
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
+  if (why === ASKED) return [note(why)]
   if (why) return [note(why), fire('address-review')]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)
