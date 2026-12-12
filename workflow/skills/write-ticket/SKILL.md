@@ -38,21 +38,23 @@ carries options and a recommendation. (why: docs/why.md#experiments-answer-facts
 
 ## Scout the Approach
 
-**Before you keep a new or rewritten `## Approach`** — `create` step 2, and the deep pass — start
-one `Task` with [`scout.md`](scout.md) as its brief. Give it the checkout path, `origin/<base>` as
-the ref, the draft body, and `review.profilePath`, `review.scout` and
-`writing.budgets.reviewReply` from `loop-config.json`. **Never give it your reasoning.** Check each
-thing it returns against the code:
+**Before you keep a new `## Approach`, or a rewrite that adds a piece the old one did not name**,
+run the checkout's `worktreeSetup`, then start one `Task` with [`scout.md`](scout.md) as its
+brief, and give it what its *What you get* lists. **Never give it your reasoning.** Skip it where
+the Approach names only paths under `docsOnly.globs` or `findings.testGlobs`, and where
+`implement-roadmap` runs you in a `Task`, which can start none. Check each thing it returns
+against the code:
 
 | It returns | Do |
 | --- | --- |
 | Something that already exists | The Approach names it as the thing to use or extend. |
 | A claim the code disproves, in the draft or in a challenge | Correct the draft, or drop the challenge. |
 | A challenge you agree with | The simpler design becomes the Approach. Name the design you dropped, and why, under `## Notes`. |
-| A challenge you do not agree with | An open question with both designs as its options, yours recommended. |
+| A challenge you do not agree with | A decision, with both designs as its options and yours recommended. |
 
-**Locally, ask that question at once** with `AskUserQuestion`, as `file-ticket`'s Ask steps 1 to 4
-do, and write the answer into the body. (why: docs/why.md#a-scout-challenges-the-plan-before-the-build)
+Then write `Scouted at <sha>` under `## Notes`, with the commit `origin/<base>` names. **In a
+local deep pass, ask each decision at once** with `AskUserQuestion`, as `file-ticket`'s Ask steps
+1 to 4 do. (why: docs/why.md#a-scout-challenges-the-plan-before-the-build)
 
 ## `create` — file a new ticket
 

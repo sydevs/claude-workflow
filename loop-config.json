@@ -510,8 +510,7 @@
     "scout": {
       "$comment": "The most write-ticket's scout returns of each list.",
       "challenges": 5,
-      "entries": 12,
-      "files": 10
+      "entries": 12
     },
     "streamline": {
       "$comment": "The pieces new-pieces.mjs lists for review-pr's streamliner.",
