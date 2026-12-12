@@ -60,8 +60,10 @@ fine as breadcrumbs: ticket IDs, RFCs, permalinks, and a maintained repo doc at 
   downstream, the consequence of the consequence, and the justification of the justification.
 - *Does it belong in one block?* A long header covering several points usually serves better split,
   each part next to the line it governs. Proximity is what keeps a comment true.
-- *Is the remaining length earned?* Some rationale is irreducibly multi-part. Length alone is not a
-  defect. Unearned length is. Never shorten a comment at the cost of the information in it.
+- *Is it still over the cap?* A block holds at most the lines `review.commentLines` gives, and
+  `comment-lint.mjs --all` lists each one past it. Cut or split until it fits. Never shorten a
+  comment at the cost of the information in it: a block that cannot fit without losing some
+  stays, and goes in the report. (why: docs/why.md#a-comment-block-has-a-line-cap)
 
 The trap this rule exists to catch: **"carries a real *why*" and "is worded minimally" are separate
 judgements.** Passing the first does not exempt a comment from the second. Rank candidates with

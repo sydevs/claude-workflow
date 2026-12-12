@@ -21,16 +21,16 @@
  *
  * ## What it does NOT prove
  *
- * It judges wording, never substance. It cannot tell a bloated *why* from a
- * tight one — `ste-lint.py` scores that — and it cannot tell whether a comment
- * is true. It only catches the phrasings that are wrong no matter what they
- * describe: a sentence addressed to a diff reviewer, and a pointer into a
- * document that will be renumbered.
+ * It judges wording and length, never substance. It cannot tell a bloated
+ * *why* from a tight one inside the cap — `ste-lint.py` scores that — and it
+ * cannot tell whether a comment is true. It catches the phrasings that are
+ * wrong no matter what they describe, and a block longer than the rule allows.
  *
  * ## Usage
  *
  *   comment-lint.mjs --base origin/main           # report, exit 0
  *   comment-lint.mjs --base origin/main --strict  # exit 1 on any finding
+ *   comment-lint.mjs --all                        # every tracked file, as a sweep's measure
  *   comment-lint.mjs --selftest
  *
  * `--base` compares against the branch point, and prefers `origin/<name>` for
@@ -41,8 +41,9 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { commentRanges } from './comment-fingerprint.mjs'
+import { commentRanges, FROZEN, targets } from './comment-fingerprint.mjs'
 import { repoRoot, resolveBaseRefOrExit } from './base-ref.mjs'
+import { flag, loadLoopConfig } from './config.mjs'
 
 /**
  * Only phrasings that are wrong whatever they describe.
@@ -74,17 +75,69 @@ export const RULES = [
   },
 ]
 
-const EXT = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/
+const lineOf = (src, pos) => src.slice(0, pos).split('\n').length
 
 /** Comment texts present on the new side and absent from the base. */
-export function addedComments(baseSrc, headSrc, path, ts) {
-  const before = new Set(commentRanges(baseSrc, path, ts).ranges.map((r) => baseSrc.slice(r.pos, r.end)))
-  return commentRanges(headSrc, path, ts)
-    .ranges.map((r) => ({
-      text: headSrc.slice(r.pos, r.end),
-      line: headSrc.slice(0, r.pos).split('\n').length,
-    }))
+export function addedComments(baseSrc, baseRanges, headSrc, headRanges) {
+  const before = new Set(baseRanges.map((r) => baseSrc.slice(r.pos, r.end)))
+  return headRanges
+    .map((r) => ({ text: headSrc.slice(r.pos, r.end), line: lineOf(headSrc, r.pos) }))
     .filter((c) => !before.has(c.text))
+}
+
+/** Fallback caps. `loop-config.json` → `review.commentLines` is authoritative. */
+export const DEFAULT_CAPS = { block: 4, doc: 8 }
+
+/** A line of prose: not a bare delimiter, and not a JSDoc tag, which is a signature. */
+const prose = (l) => /[^\s/*]/.test(l) && !/^[\s/*]*@\w/.test(l)
+
+/**
+ * A file's comments as blocks: one `/* *\/`, or a run of `//` lines with only
+ * a line break between them. A `//` after code on its line belongs to that
+ * line, so it joins no run. `lines` counts the lines of prose, and `doc` marks
+ * the two places the longer cap applies: the head of the file, and the line
+ * directly above an exported declaration.
+ */
+export function commentBlocks(src, ranges) {
+  const runs = []
+  for (const r of ranges) {
+    const line = src.startsWith('//', r.pos) && !src.slice(src.lastIndexOf('\n', r.pos - 1) + 1, r.pos).trim()
+    const last = runs.at(-1)
+    if (line && last?.line && /^[ \t]*\r?\n[ \t]*$/.test(src.slice(last.end, r.pos))) last.end = r.end
+    else runs.push({ pos: r.pos, end: r.end, line })
+  }
+  return runs.map(({ pos, end }) => {
+    const text = src.slice(pos, end)
+    return {
+      text,
+      line: lineOf(src, pos),
+      lines: text.split('\n').filter(prose).length,
+      doc: /^(#!.*\n)?\s*$/.test(src.slice(0, pos)) || /^[ \t]*\r?\n[ \t]*export\b(?!\s*[{*])/.test(src.slice(end)),
+    }
+  })
+}
+
+/**
+ * Blocks the branch added or edited that run past their cap.
+ *
+ * An edited block counts as new: whoever touches it can shorten it. A block
+ * holding frozen text is left alone, because a licence or a plugin header is
+ * long by someone else's rule.
+ */
+export function longBlocks(baseBlocks, headBlocks, caps = DEFAULT_CAPS) {
+  const before = new Set(baseBlocks.map((b) => b.text))
+  const out = []
+  for (const b of headBlocks) {
+    const cap = b.doc ? caps.doc : caps.block
+    if (b.lines <= cap || before.has(b.text) || FROZEN.some((re) => re.test(b.text))) continue
+    out.push({
+      line: b.line,
+      excerpt: b.text.split('\n').find(prose).trim(),
+      id: 'long-block',
+      say: `runs ${b.lines} lines, over the cap of ${cap} — keep the why${PROTECTED.test(b.text) ? ' and its protected line' : ''}, and cut it or split it beside the lines it governs`,
+    })
+  }
+  return out
 }
 
 /**
@@ -160,12 +213,13 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
 
   const ri = args.indexOf('--repo')
   const root = ri !== -1 ? resolve(args[ri + 1]) : repoRoot()
+  const whole = args.includes('--all')
   const bi = args.indexOf('--base')
-  if (bi === -1) {
-    console.error('usage: comment-lint.mjs --base <ref> [--repo <dir>] [--strict] | --selftest')
+  if (bi === -1 && !whole) {
+    console.error('usage: comment-lint.mjs (--base <ref> | --all) [--repo <dir>] [--config <path>] [--strict] | --selftest')
     process.exit(2)
   }
-  const base = resolveBaseRefOrExit(args[bi + 1], { root }).baseline
+  const base = whole ? null : resolveBaseRefOrExit(args[bi + 1], { root }).baseline
 
   const ts = (() => {
     try {
@@ -179,15 +233,21 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
     process.exit(0)
   }
 
-  const files = git(root, ['diff', '--name-only', '--diff-filter=ACM', base])
-    .split('\n')
-    .filter((f) => f && EXT.test(f))
+  let caps = DEFAULT_CAPS
+  try {
+    caps = loadLoopConfig(flag(args, 'config'))?.review?.commentLines ?? DEFAULT_CAPS
+  } catch (err) {
+    // No config in reach, as from an installed plugin: the fallback is the cap.
+    if (!/not found/.test(err.message)) throw err
+  }
+
+  const files = targets(root, base)
 
   const all = []
   for (const path of files) {
     let baseSrc = ''
     try {
-      baseSrc = git(root, ['show', `${base}:${path}`])
+      if (base) baseSrc = git(root, ['show', `${base}:${path}`])
     } catch {
       baseSrc = ''
     }
@@ -197,15 +257,21 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
     } catch {
       continue
     }
-    for (const f of findings(addedComments(baseSrc, headSrc, path, ts))) all.push({ ...f, path })
+    const baseRanges = commentRanges(baseSrc, path, ts).ranges
+    const headRanges = commentRanges(headSrc, path, ts).ranges
+    const found = [
+      ...findings(addedComments(baseSrc, baseRanges, headSrc, headRanges)),
+      ...longBlocks(commentBlocks(baseSrc, baseRanges), commentBlocks(headSrc, headRanges), caps),
+    ]
+    for (const f of found.sort((a, b) => a.line - b.line)) all.push({ ...f, path })
   }
 
   if (!all.length) {
-    console.log(`${files.length} changed file(s). No banned comment added.`)
+    console.log(`${files.length} file(s). No banned or over-long comment${whole ? '' : ' added'}.`)
     process.exit(0)
   }
 
-  console.log(`${all.length} comment(s) this branch added that the rule forbids:\n`)
+  console.log(`${all.length} comment(s) ${whole ? 'in the repo' : 'this branch added'} that the rule forbids:\n`)
   for (const f of all) {
     console.log(`  ${f.path}:${f.line}`)
     console.log(`    ${(f.excerpt ?? f.text.split('\n')[0]).slice(0, 90)}`)

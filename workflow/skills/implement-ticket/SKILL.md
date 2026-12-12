@@ -72,7 +72,8 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    (why: docs/why.md#the-work-you-hold-takes-what-joins-it)
 
 5. **Plan.** Proceed when the ticket is clear. Locally, pause on genuine ambiguity or
-   destructive work. In a routine nobody can answer, a decision goes as step 4 says.
+   destructive work, and ask each decision at once with `AskUserQuestion`. In a routine nobody
+   can answer, a decision goes as step 4 says.
 
 6. **Worktree by default, on its final branch.** `EnterWorktree` names its own branch, and a
    rename afterwards breaks `ExitWorktree`. `cd` into the repo's own checkout, create the worktree
@@ -92,6 +93,16 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    `Co-Authored-By` trailer. **Follow [`ladder.md`](ladder.md)**, and read *Values, ranked* in
    `review.profilePath` from the claude-workflow checkout first: the critic and the reviewer
    judge the diff by both.
+
+   **Scout before you write**, after step 6: one `Task` with `write-ticket/scout.md` as its brief,
+   given what its *What you get* lists. **Skip it** on a continued build (step 2), on a ticket
+   with no `## Approach` or one that names only paths under `docsOnly.globs` or
+   `findings.testGlobs`, and where the body says `Scouted at <sha>` and
+   `git diff --stat <sha> origin/<base> -- <the paths the Approach names>` prints nothing.
+   Settle what it returns as `write-ticket`'s *Scout the Approach* table does, with the design
+   you build in place of the Approach and the PR body's *Notes for reviewer* in place of
+   `## Notes`. A design that changes an acceptance criterion is a decision even where you agree,
+   and step 5 routes it. (why: docs/why.md#a-scout-challenges-the-plan-before-the-build)
 
    **Watch the deadline. Never plan around it.** Work until the ticket is built. Only when the
    record's `deadline` leaves no room to finish and still run step 11, hand off:

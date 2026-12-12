@@ -123,6 +123,13 @@ altitude. It does not hunt for bugs.
   toolkit path leave out its `code-simplifier`, which edits. Wait for its report, then read
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
 
+**Streamline too, on a `FULL` diff.** Do steps 1 to 3 of `review-pr`'s *Make every new piece earn
+its place*, with `--head HEAD`, `--config` as *Review scope* passes it, and the ticket in place of
+the PR. Start it beside steps 1 and 2: it only reads. **Never give the streamliner your plan or
+the PR body.** After `/simplify`'s commit, build each sketch that still holds, in its own commit.
+Name each one you drop under the body's *Notes for reviewer*, with the fact it breaks.
+(why: docs/why.md#the-builder-streamlines-before-the-critic-does)
+
 ### 2. Review — one pass, several lenses
 
 ```
@@ -163,9 +170,10 @@ node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/comment-lint.mjs" --
 ```
 
 **Advisory. It never fails the gate.** It catches phrasings that are wrong whatever they describe —
-a sentence addressed to a diff reviewer, a pointer at a section number. Fix each, or say in the PR
-body why it stays. It skips anything carrying `⚠`, a `#NNN`, a sync pointer or a `shortcut:`
-marker, because the code-comments rule protects those.
+a sentence addressed to a diff reviewer, a pointer at a section number — and a block the branch
+added or edited that runs past `review.commentLines`. Fix each, or say in the PR body why it stays.
+The wording check skips anything carrying `⚠`, a `#NNN`, a sync pointer or a `shortcut:` marker,
+because the code-comments rule protects those. (why: docs/why.md#a-comment-block-has-a-line-cap)
 
 ### 3. Security review — conditional
 

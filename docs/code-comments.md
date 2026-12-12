@@ -25,7 +25,9 @@ repos, so every line in a copy costs tokens daily.
 - **Apply the razor to every comment you keep, not only to the ones you cut.** "Carries a real
   *why*" and "is worded minimally" are separate judgements. A genuine *why* can still be three times
   too long. Cut the mechanism the code already shows, the consequence of the consequence, and the
-  justification of the justification. A five-line block rarely survives intact.
+  justification of the justification.
+- **A block is at most 4 lines, or 8 on a file header or an export's doc.** Split a longer *why*
+  beside the lines it governs, or put it in a maintained doc.
 - **A one-line summary on a public function or endpoint is fine.** Restating a single clear line
   never is.
 - **Never delete a tool directive, a `⚠` line, a cross-repo sync pointer, a `#NNN` breadcrumb, or

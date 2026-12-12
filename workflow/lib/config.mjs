@@ -78,6 +78,12 @@ export function generatedPatterns(text, { review = null } = {}) {
   })
 }
 
+/** The script extensions the piece list and the comment tools both walk. */
+export const SCRIPT_EXT = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts']
+
+/** A path ending in one of `SCRIPT_EXT`. */
+export const SCRIPT_FILE = new RegExp(`\\.(?:${SCRIPT_EXT.join('|')})$`)
+
 /** `--name value` from argv, with a default. */
 export function flag(argv, name, fallback = null) {
   const i = argv.indexOf(`--${name}`)

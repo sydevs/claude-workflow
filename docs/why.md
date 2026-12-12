@@ -331,6 +331,19 @@ because the refactors the reviewer asked for were cross-file: one transcription 
 meditations (SahajCloud#1075), the duplication between mailing-list providers (#1088). It splits
 only past `review.streamline.splitLines`, where one context would dilute again.
 
+A replay on 2026-12-12 ran it over six PRs as they stood before review, against the reviewer's
+fourteen structural comments. Two misses were mechanical. `src/types/temporal.d.ts`
+(SahajAtlasWeb#450) was never listed, because every `.d.ts` was skipped as if generated. The six
+tracked in the product repos today are all written by hand, and a generated one belongs in its
+repo's `generatedFiles`. And on SahajAtlasWeb#579 each piece was kept for having callers, when the
+reviewer's comment was about a caller: a view importing its own layout from its loading
+placeholder. So the list marks each new export, and the streamliner reads who imports it. On Opus
+the changed brief found that import first in two runs of two, and the unchanged brief kept it. On
+Sonnet it found it in none of four, because the check ran only where the model chose to grep. So
+the script now lists the scripts that name each export. With that list, one Sonnet run and one
+Opus run each found the import first. The unnamed-export half of the check goes once knip runs in
+each repo's gate (SahajAtlasWeb#675, WeMeditateWeb#416, SahajCloud#1397).
+
 ## A refactor where the diff works is in scope
 
 The scope lens flagged a refactor beside the fix as smuggled, and the builder's ticket proposals
@@ -380,6 +393,19 @@ dispatcher step adding fixture links on `pull_request.opened`.
 `/simplify` edits the working tree, and its fixes can land minutes after dispatch, well after its
 first message. Editing the same files at the same time makes a patch fail an assertion, or a file
 read back unexpectedly. The first suspicion is always a corrupted edit, not a second writer.
+
+## The builder streamlines before the critic does
+
+From 2026-11-20 to 2026-12-12 the critic opened 1,097 threads on the four product repos, and 482
+of them led with **Streamline**. Each one reached the builder after the PR was open, through an
+`address-review` session that had to load the change again. The builder that just wrote the code
+answers the same sketch for less. So `finalize-pr` runs the same script and the same brief, in a
+fresh subagent that sees the code and the ticket and never the builder's plan
+([The review never shares the implementer's context](#the-review-never-shares-the-implementers-context)).
+It only reads, so it starts beside the reviews, and its sketches are built after `/simplify`'s
+commit. The critic keeps its own pass, because it reads the branch as pushed, and drops a sketch
+the builder already rejected with a fact the code confirms, so no thread argues it twice. Count
+what that second pass still finds before dropping it.
 
 ## The reviews run while simplify does
 
@@ -1706,6 +1732,35 @@ lenses, `/code-review`, `/security-review` unprompted. So the step names both an
 which it has. The heading above is the same class with a different missing thing, so each keeps its
 own story.
 
+## The repo says which tool does each job
+
+In December 2026 the reviewer replaced several Zod `.refine` calls by hand with parsers Zod already
+ships. The builder had the ladder's rung 4 in front of it, and still wrote its own check inside
+the package, because nothing named the parser that does that job. The guides could not carry it:
+on 2026-12-12 the three web repos held about 96,000, 73,000 and 22,000 words of guides and docs,
+and SahajCloud alone had 58 `AGENTS.md` files. One more paragraph there is one more that is not
+read. So each repo keeps one table, `docs/stack.md`: the job, what to use, what not to use, and one
+path that shows it. The ladder and the scout read it before code is written, and nothing loads it
+otherwise. Each table states its own two rules: a row is added after a correction, or where the
+repo has two ways and prefers one, and a row a linter can hold becomes a lint rule and leaves.
+
+## A comment block has a line cap
+
+The rule said "a five-line block rarely survives intact", and nothing measured it. On 2026-12-12
+comments were 28% to 33% of the non-test TypeScript lines in the three web repos, and about three
+quarters of those lines sat in blocks of five lines or more. An agent that opens a file reads all
+of them. So the rule states a number, `review.commentLines`: 4 lines of prose in a block, and 8 on
+a file header or an export's doc (owner, 2026-12-12). `comment-lint.mjs` reports a block the
+branch added or edited past it, in the check `finalize-pr` already runs, so no repo needs a lint
+rule of its own. The canonical rule states the number too, because a repo's copy cannot read
+`loop-config.json`, and a test holds the two together.
+
+With `--all` the same script is the measure for one sweep per repo, run through `audit-code`'s
+comment sweep. That day it counted 1,049, 363 and 1,695 blocks over the cap in SahajAtlasWeb,
+WeMeditateWeb and SahajCloud. About half of them carry a `⚠`, a `#NNN`, a sync pointer or a
+`shortcut:` marker, so the cap applies to those too, and the finding says to keep that line. The
+script needs the target repo's `typescript`, so it reads none of this repo's own scripts.
+
 ## The ladder is ported, not installed
 
 Ponytail's ladder asks, in order: does it need to exist, then the repo, the platform, an installed
@@ -2251,6 +2306,34 @@ sydevs/claude-workflow#160 was filed naming two dangling `docs/why.md` anchors, 
 found seven. A net under a weak author costs a session per filing. So `write-ticket` is the only
 writer (for `file-ticket`, `implement-roadmap` per child, audits and rechecks), the automatic revise
 is gone, and the `proposal` label marks a ticket until a human gives a verdict.
+
+## A scout challenges the plan before the build
+
+The 2026-12-12 replay
+([A fresh streamliner justifies every new piece](#a-fresh-streamliner-justifies-every-new-piece))
+scored four reviewer briefs against the reviewer's 14 structural comments. The best caught 4.5.
+Nobody caught six, and four of those needed knowledge of what already existed: a Payload built-in,
+a generated type, a component recipe in the repo. No reviewer prompt closes that gap after the
+code is written. A scout given only the ticket and the base commit, and told to find what exists,
+followed the ticket's Approach in seven runs of seven. The same scout given the reviewer's profile
+and told to challenge the Approach raised about four of the nine comments the reviewer later made
+on SahajCloud#1319, SahajCloud#1321 and SahajAtlasWeb#564, in four runs: on #1319, that
+`requiredOnUpdate` was a second way to say required. The brief raised that one again on a fifth
+run, and in its final wording on a sixth. Both briefs also found ticket claims the code
+disproved, four of them in #564's ticket. Those are six runs on Opus, scored by the session that
+wrote the brief. The first five took about 100,000 tokens and two minutes each, and the sixth
+264,000 and seventeen minutes.
+
+So the scout runs where the Approach is written, and again at build start, because a ticket can
+wait while its base moves. Its challenges settle as the critic's second opinion does
+([The critic gives a second opinion on each question](#the-critic-gives-a-second-opinion-on-each-question)):
+agreement takes the simpler design and names the dropped one, and only a disagreement reaches a
+person, with both views. In an attended session the person is there, so the question is asked at
+once. Parked on the ticket, it would cost a round trip, and `implement` would wait on it.
+
+It is skipped where it cannot change the build (`implement-ticket`'s *Scout before you write* and
+`write-ticket`'s *Scout the Approach* hold the conditions). A ticket handed to the loop minutes
+after it was written would otherwise pay for the same answer twice.
 
 ## Related findings share a ticket
 
