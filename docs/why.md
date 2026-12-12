@@ -390,6 +390,16 @@ dispatcher step adding fixture links on `pull_request.opened`.
 first message. Editing the same files at the same time makes a patch fail an assertion, or a file
 read back unexpectedly. The first suspicion is always a corrupted edit, not a second writer.
 
+## The builder streamlines before the critic does
+
+From 2026-11-20 to 2026-12-12 the critic opened 1,097 threads on the four product repos, and 482
+of them led with **Streamline**. Each one reached the builder after the PR was open, through an
+`address-review` session that had to load the change again. The builder that just wrote the code
+answers the same sketch for less. So `finalize-pr` runs the same script and the same brief, in a
+fresh subagent that sees the code and the ticket and never the builder's plan. The critic keeps its
+own pass, because it reads the branch as pushed. Count what that second pass still finds before
+dropping it.
+
 ## The reviews run while simplify does
 
 `/simplify`, `/code-review` and `/security-review` each fan out reviewer agents, and they used

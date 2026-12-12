@@ -139,8 +139,8 @@ builder's reasoning nor your own bug-hunt shapes what it finds.
    --head origin/<branch> --json`, from the attached checkout. On `NONE`, skip to *Produce the
    review*, and say so in *What was checked*.
 2. **Start the streamliner before gather step 4**, so it runs while you read. Use one `Task` with
-   `review-pr/streamliner.md` as its brief. Give it the checkout path, the branch, the ticket
-   body (a ticketless PR's title), `review.profilePath`, the script's JSON and
+   `review-pr/streamliner.md` as its brief. Give it the checkout path, `origin/<branch>` as the
+   ref, the ticket body (a ticketless PR's title), `review.profilePath`, the script's JSON and
    `writing.budgets.reviewReply`. **Never give it the PR body, a thread or the change outline.**
    When the JSON says `split`, start one per group of related files instead, grouped by import
    and directory, each group under `review.streamline.splitLines`.

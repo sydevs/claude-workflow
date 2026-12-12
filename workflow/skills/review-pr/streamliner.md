@@ -6,9 +6,9 @@ posts what holds. You write no code, and you touch nothing.
 
 ## What you get
 
-- The checkout path and branch. Read a file as the branch has it with
-  `git show origin/<branch>:<path>`, and find callers with `git grep <name> origin/<branch>`.
-  Never check the branch out.
+- The checkout path and the ref to read: `origin/<branch>` from the critic, `HEAD` from the
+  builder. Read a file with `git show <ref>:<path>`, and find callers with
+  `git grep <name> <ref>`. Never check a branch out.
 - The ticket body: the problem the code has to solve.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it before you judge one. A profile is not builder prose.
