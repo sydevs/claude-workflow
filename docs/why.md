@@ -2331,11 +2331,9 @@ agreement takes the simpler design and names the dropped one, and only a disagre
 person, with both views. In an attended session the person is there, so the question is asked at
 once. Parked on the ticket, it would cost a round trip, and `implement` would wait on it.
 
-It is skipped where it cannot change the build: a continued build, a ticket with no Approach or
-with only docs and tests, and a ticket whose `Scouted at` commit still matches the paths its
-Approach names. A ticket handed to the loop minutes after it was written would otherwise pay for
-the same answer twice. `implement-roadmap` writes each child in a subagent, which can start none,
-so those tickets get the build's scout only.
+It is skipped where it cannot change the build (`implement-ticket`'s *Scout before you write* and
+`write-ticket`'s *Scout the Approach* hold the conditions). A ticket handed to the loop minutes
+after it was written would otherwise pay for the same answer twice.
 
 ## Related findings share a ticket
 
