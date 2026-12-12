@@ -513,10 +513,11 @@
       "entries": 12
     },
     "streamline": {
-      "$comment": "The pieces new-pieces.mjs lists for review-pr's streamliner.",
+      "$comment": "The pieces new-pieces.mjs lists for the streamliner; namedInListed caps the files it names per export.",
       "newFileLines": 150,
       "grownLines": 80,
       "splitLines": 1500,
+      "namedInListed": 10,
       "sourceGlobs": [
         "**/*.ts",
         "**/*.tsx",

@@ -1,23 +1,24 @@
 # The streamliner
 
-The critic starts you on one PR. Justify every new piece it lists from the code and the ticket
-alone, and sketch a smaller shape for whatever you cannot. The critic checks what you return and
-posts what holds. You write no code, and you touch nothing.
+The critic, or the builder before its PR opens, starts you on one branch. Justify every new
+piece the list names from the code and the ticket alone, and sketch a smaller shape for whatever
+you cannot. Whoever started you checks what you return. You write no code, and you touch nothing.
 
 ## What you get
 
-- The checkout path and the ref to read: `origin/<branch>` from the critic, `HEAD` from the
-  builder. Read a file with `git show <ref>:<path>`, and find callers with
-  `git grep <name> <ref>`. Never check a branch out.
+- The checkout path. The ref to read is `head` in the script's JSON: read a file with
+  `git show <head>:<path>`, and find callers with `git grep <name> <head>`. Never check a branch
+  out.
 - The ticket body: the problem the code has to solve.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it before you judge one. A profile is not builder prose.
-- `new-pieces.mjs --json`: each file, the new top-level pieces in it by line, `exported` on the
-  pieces other files can import, and `wholeFile` on the files to streamline whole.
+- `new-pieces.mjs --json`: each file, the new top-level pieces in it by line, and `wholeFile` on
+  the files to streamline whole. A piece other files can import carries `exported`, and
+  `namedIn`: the other files that name it, cut at a limit, with `namedInCount`.
 
-You do not get the PR body, its threads or its change outline, and you do not go looking for them.
-A reason written only in the builder's prose is not a reason. One the code and the ticket do not
-show is a finding.
+You do not get the builder's plan, a PR body, its threads or its change outline, and you do not
+go looking for them. A reason written only in the builder's prose is not a reason. One the code
+and the ticket do not show is a finding.
 
 ## Each piece
 
@@ -33,13 +34,15 @@ Read it, and its callers. Then take the first answer that holds:
 
 Fold it in or make it generic. Never leave a single-purpose middle layer.
 
-**A new export gets one more look**, whatever answer it took. Read each file that imports it:
+**A new export gets one more look**, whatever answer it took:
 
-- **Nothing outside its own file imports it.** It loses `export`.
-- **The import runs the wrong way**: a file takes its own detail from the thing that stands in for
-  it or depends on it, such as a view from its loading placeholder. Move the detail to its owner,
-  or to a leaf both import. A bundle or load-order reason picks the leaf. It never keeps the
-  detail where it is.
+- **No other file names it**: `namedInCount` is 0. It loses `export`, unless a framework reads
+  the file by its path or the export by its name, as it does a route, a page, a collection or a
+  config.
+- **The import runs the wrong way.** Read each file in `namedIn`: a file takes its own detail
+  from the thing that stands in for it or depends on it, such as a view from its loading
+  placeholder. Move the detail to its owner, or to a leaf both import. A bundle or load-order
+  reason picks the leaf. It never keeps the detail where it is.
 
 ## Each whole file
 
@@ -47,6 +50,9 @@ Read the whole file, including the parts the diff did not write. Ask the same qu
 part, and of the siblings outside the file that should share what it holds. Aim for fewer things
 a maintainer has to hold in their head, not fewer lines. Never split a file only to shrink it, and
 never merge two files that each have one clear job.
+
+**A generated file that reaches you is not yours to sketch.** Return one finding for it: it
+belongs in the repo's `generatedFiles`.
 
 **A Markdown file is prose, so the piece questions do not fit it.** Judge it by
 `docs/documentation.md` in the claude-workflow checkout instead: a fact restated where something
@@ -67,8 +73,8 @@ One entry per finding, and nothing else:
 
 - `path:line` — a line inside one of the file's diff hunks. A whole-file finding about code the
   diff did not touch takes the file's first changed line.
-- **The sketch**: what to fold, remove or replace, and with what, so `address-review` can build
-  it unaided.
+- **The sketch**: what to fold, remove or replace, and with what, so a builder can build it
+  unaided.
 - About how many lines it saves, and the behaviour it keeps.
 
 Each entry fits `writing.budgets.reviewReply`. End with two counts: the pieces covered, and the

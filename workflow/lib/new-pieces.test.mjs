@@ -49,7 +49,9 @@ test('a new export is marked, and a hand-written ambient block is a piece', () =
 })
 
 test('a PHP method counts at any indent; prose and CSS have no declarations', () => {
-  assert.deepEqual(declarations('includes/class-atlas.php', added('class Atlas {', '  public static function render( $atts ) {')).map((p) => p.name), ['Atlas', 'render'])
+  const php = declarations('includes/class-atlas.php', added('class Atlas {', '  public static function render( $atts ) {'))
+  assert.deepEqual(php.map((p) => p.name), ['Atlas', 'render'])
+  assert.ok(php.every((p) => !('exported' in p)), 'every top-level PHP symbol is global, so none is marked')
   assert.deepEqual(declarations('docs/guide.md', added('function looks like code')), [])
   assert.deepEqual(declarations('src/a.css', added('.row { }')), [])
 })
@@ -154,13 +156,28 @@ test('the CLI reads a remote-style head without a checkout', () => {
   git('checkout', '-qb', 'feature')
   mkdirSync(join(repo, 'src'))
   mkdirSync(join(repo, 'gen'))
-  writeFileSync(join(repo, 'src', 'a.ts'), 'export function a() {}\n')
+  writeFileSync(join(repo, 'src', 'a.ts'), 'export function shared() {}\nexport default interface Lonely {}\nfunction local() {}\n')
+  writeFileSync(join(repo, 'src', 'use.ts'), "import { shared } from './a'\nshared()\n")
   writeFileSync(join(repo, 'gen', 'b.ts'), 'export function b() {}\n')
   git('add', '.')
   git('commit', '-qm', 'feature')
   git('checkout', '-q', 'main')
   const out = execFileSync('node', [join(here, 'new-pieces.mjs'), '--base', 'main', '--head', 'feature', '--json'], { cwd: repo, encoding: 'utf8' })
   const r = JSON.parse(out)
-  assert.deepEqual(r.files.map((f) => [f.path, f.pieces.map((p) => p.name)]), [['src/a.ts', ['a']]])
+  assert.deepEqual(r.files.map((f) => [f.path, f.pieces.map((p) => p.name)]), [['src/a.ts', ['shared', 'Lonely', 'local']]])
   assert.deepEqual(r.skipped, ['gen/b.ts'])
+  assert.equal(r.head, 'feature')
+  // The streamliner's export check reads these instead of grepping for itself.
+  assert.deepEqual(r.files[0].pieces.map((p) => [p.name, p.exported, p.namedIn, p.namedInCount]), [
+    ['shared', true, ['src/use.ts'], 1],
+    ['Lonely', true, [], 0],
+    ['local', false, undefined, undefined],
+  ])
+})
+
+test('with no config in reach the CLI lists nothing and says why', () => {
+  const out = execFileSync('node', [join(here, 'new-pieces.mjs'), '--base', 'main', '--head', 'HEAD', '--json', '--config', join(here, 'absent', 'loop-config.json')], { encoding: 'utf8' })
+  const r = JSON.parse(out)
+  assert.equal(r.verdict, 'NONE')
+  assert.match(r.notes[0], /no review\.streamline in reach/)
 })

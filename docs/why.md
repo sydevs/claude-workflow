@@ -333,12 +333,17 @@ only past `review.streamline.splitLines`, where one context would dilute again.
 
 A replay on 2026-12-12 ran it over six PRs as they stood before review, against the reviewer's
 fourteen structural comments. Two misses were mechanical. `src/types/temporal.d.ts`
-(SahajAtlasWeb#450) was never listed, because every `.d.ts` was skipped as if generated. The seven
-tracked in the product repos are all written by hand, and a generated one belongs in its repo's
-`generatedFiles`. And on SahajAtlasWeb#579 each piece was kept for having callers, when the
+(SahajAtlasWeb#450) was never listed, because every `.d.ts` was skipped as if generated. The six
+tracked in the product repos today are all written by hand, and a generated one belongs in its
+repo's `generatedFiles`. And on SahajAtlasWeb#579 each piece was kept for having callers, when the
 reviewer's comment was about a caller: a view importing its own layout from its loading
 placeholder. So the list marks each new export, and the streamliner reads who imports it. On Opus
-the changed brief found that import first in two runs of two, and the unchanged brief kept it.
+the changed brief found that import first in two runs of two, and the unchanged brief kept it. On
+Sonnet it found it in none of four, because the check ran only where the model chose to grep. So
+the script now lists the files that name each export. An export nothing else names loses the
+keyword, unless a framework reads it by path or name: a route or a page has no importer by design.
+That first half of the check goes once knip runs in each repo's gate (SahajAtlasWeb#675,
+WeMeditateWeb#416, SahajCloud#1397).
 
 ## A refactor where the diff works is in scope
 

@@ -21,7 +21,9 @@
  *   new-pieces.mjs --base origin/main --head origin/<branch> [--json]
  *
  * Prints `PIECES` with one line per file, or `NONE`. Act on the verdict word.
- * `exported` marks a piece that other files can import.
+ * The JSON carries `head`, the ref to read the branch at. On a piece other
+ * files can import it carries `exported`, with `namedIn`: the other files that
+ * name it, up to `review.streamline.namedInListed`, and `namedInCount`.
  * Files outside `review.streamline.sourceGlobs`, inside its `skipGlobs`, or
  * matching the repo's `generatedFiles` (read from the base, never the branch)
  * are listed as skipped.
@@ -32,18 +34,19 @@ import { matchesGlob } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { flag, generatedPatterns, loadLoopConfig } from './config.mjs'
 
-const NAME = '([A-Za-z_$][\\w$]*)'
+const NAME = '(?<name>[A-Za-z_$][\\w$]*)'
+const LEAD = '^(?<exported>export\\s+(?:default\\s+)?)?(?:declare\\s+)?'
 const SCRIPT = [
-  ['function', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:async\\s+)?function\\b\\s*\\*?\\s*${NAME}`)],
-  ['class', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:abstract\\s+)?class\\s+${NAME}`)],
-  ['type', new RegExp(`^(?:export\\s+)?(?:declare\\s+)?(?:type|interface|enum)\\s+${NAME}`)],
-  ['const', new RegExp(`^(?:export\\s+)?(?:declare\\s+)?(?:const|let|var)\\s+${NAME}`)],
+  ['function', new RegExp(`${LEAD}(?:async\\s+)?function\\b\\s*\\*?\\s*${NAME}`)],
+  ['class', new RegExp(`${LEAD}(?:abstract\\s+)?class\\s+${NAME}`)],
+  ['type', new RegExp(`${LEAD}(?:type|interface|enum)\\s+${NAME}`)],
+  ['const', new RegExp(`${LEAD}(?:const|let|var)\\s+${NAME}`)],
   // Types written by hand for code that ships none: `declare global`, `declare module 'x'`.
-  ['ambient', /^declare\s+(global\b|(?:module|namespace)\s+[^\s{]+)/],
+  ['ambient', /^declare\s+(?<name>global\b|(?:module|namespace)\s+[^\s{]+)/],
 ]
 const PHP = [
-  ['function', /^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*(\w+)\s*\(/],
-  ['class', /^\s*(?:(?:final|abstract)\s+)?(?:class|trait|interface|enum)\s+(\w+)/],
+  ['function', /^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*(?<name>\w+)\s*\(/],
+  ['class', /^\s*(?:(?:final|abstract)\s+)?(?:class|trait|interface|enum)\s+(?<name>\w+)/],
 ]
 const SCRIPT_FILE = /\.(?:[cm]?[jt]sx?)$/
 
@@ -52,11 +55,17 @@ export const VERDICTS = ['PIECES', 'NONE']
 
 /** The new top-level declarations among a file's added lines. */
 export function declarations(path, added) {
-  const rules = path.endsWith('.php') ? PHP : SCRIPT_FILE.test(path) ? SCRIPT : []
+  const script = SCRIPT_FILE.test(path)
+  const rules = path.endsWith('.php') ? PHP : script ? SCRIPT : []
   const out = []
   for (const { line, text } of added) {
-    const hit = rules.find(([, re]) => re.test(text))
-    if (hit) out.push({ name: text.match(hit[1])[1], kind: hit[0], line, exported: text.startsWith('export') })
+    for (const [kind, re] of rules) {
+      const m = re.exec(text)
+      if (!m) continue
+      // Only a script has exports: every top-level PHP symbol is global.
+      out.push({ name: m.groups.name, kind, line, ...(script && { exported: Boolean(m.groups.exported) }) })
+      break
+    }
   }
   return out
 }
@@ -131,6 +140,19 @@ const show = (ref, path) => {
   }
 }
 
+/** The other files at `ref` that name `name` as a word. `git grep` exits 1 on no match. */
+const namedIn = (ref, name, own) => {
+  try {
+    return git(['grep', '-lIwF', '-e', name, ref])
+      .split('\n')
+      .filter(Boolean)
+      .map((hit) => hit.slice(ref.length + 1))
+      .filter((path) => path !== own)
+  } catch {
+    return []
+  }
+}
+
 function main(argv) {
   const base = flag(argv, 'base')
   const head = flag(argv, 'head')
@@ -138,10 +160,19 @@ function main(argv) {
     console.error('Usage: new-pieces.mjs --base <ref> --head <ref> [--json] [--config <loop-config.json>]')
     process.exit(2)
   }
-  const streamline = loadLoopConfig(flag(argv, 'config'))?.review?.streamline
+  // An installed plugin runs with no loop-config.json in reach. Say so and
+  // list nothing, as review-scope.mjs does, so the caller passes --config.
+  let streamline
+  try {
+    streamline = loadLoopConfig(flag(argv, 'config'))?.review?.streamline
+  } catch (err) {
+    // A config that exists and will not parse is a fault, not an absence.
+    if (!/not found/.test(err.message)) throw err
+  }
   if (!streamline) {
-    console.error('loop-config.json has no review.streamline.')
-    process.exit(2)
+    const note = 'loop-config.json has no review.streamline in reach, so no pieces were listed'
+    console.log(argv.includes('--json') ? JSON.stringify({ verdict: 'NONE', files: [], skipped: [], notes: [note] }, null, 2) : `NONE — ${note}`)
+    return
   }
   // Three dots, against a remote head: the critic never checks the branch
   // out, so base-ref.mjs's merge base with HEAD would measure the wrong tree.
@@ -155,7 +186,14 @@ function main(argv) {
   const length = (path) => git(['show', `${head}:${path}`]).split('\n').length
   // generatedFiles comes from the base: the branch under review may change it.
   const generated = generatedPatterns(show(base, '.claude/workflow.json'))
-  const result = classify(parseDiff(diff), { streamline, generated }, length)
+  const result = { ...classify(parseDiff(diff), { streamline, generated }, length), head }
+  for (const f of result.files) {
+    for (const p of f.pieces.filter((p) => p.exported)) {
+      const files = namedIn(head, p.name, f.path)
+      p.namedIn = files.slice(0, streamline.namedInListed)
+      p.namedInCount = files.length
+    }
+  }
   if (argv.includes('--json')) {
     console.log(JSON.stringify(result, null, 2))
     return
