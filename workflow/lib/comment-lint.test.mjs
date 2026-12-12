@@ -65,6 +65,11 @@ test('the head of the file and the doc of an export take the longer cap', () => 
     longBlocks([], blocks(src), caps).map((f) => [f.line, f.id]),
     [[18, 'long-block']],
   )
+  // A doc sits directly above a declaration: not a blank line away, and not above a re-export list.
+  assert.deepEqual(
+    blocks(`const a = 1\n${run(2)}\n\nexport const b = 2\n${run(2)}\nexport { a }\n${run(2)}\nexport default {}\n`).map((b) => b.doc),
+    [false, false, true],
+  )
 })
 
 test('a block already on the base is not reported, and an edited one is', () => {
@@ -74,7 +79,10 @@ test('a block already on the base is not reported, and an edited one is', () => 
   const [found] = longBlocks(base, edited)
   assert.equal(found.line, 2)
   assert.equal(found.excerpt, '// line 1')
-  assert.match(found.say, /runs 7 lines, over the cap of 4/)
+  assert.match(found.say, /runs 7 lines, over the cap of 4 — keep the why, and cut/)
+  // The cap still applies to a block the rule protects, and the finding says what must stay.
+  const [marked] = longBlocks([], blocks(`const a = 1\n${run(5)}\n// see #812\nconst b = 2\n`))
+  assert.match(marked.say, /keep the why and its protected line/)
 })
 
 test('a block at its cap passes, and one holding frozen text is left alone', () => {

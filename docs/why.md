@@ -1759,9 +1759,10 @@ and a block that holds frozen text is left alone. The canonical rule states the 
 because a repo's copy cannot read `loop-config.json`, and a test holds the two together.
 
 With `--all` the same script is the measure for one sweep per repo, run through `audit-code`'s
-comment sweep. That day it counted 1,042, 363 and 1,693 blocks over the cap in SahajAtlasWeb,
-WeMeditateWeb and SahajCloud. The script needs the target repo's `typescript`, so it reads none of
-this repo's own scripts.
+comment sweep. That day it counted 1,049, 363 and 1,695 blocks over the cap in SahajAtlasWeb,
+WeMeditateWeb and SahajCloud. About half of them carry a `⚠`, a `#NNN`, a sync pointer or a
+`shortcut:` marker, so the cap applies to those too, and the finding says to keep that line. The
+script needs the target repo's `typescript`, so it reads none of this repo's own scripts.
 
 ## The ladder is ported, not installed
 

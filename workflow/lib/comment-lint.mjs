@@ -98,8 +98,8 @@ const ownLine = (src, pos) => !src.slice(src.lastIndexOf('\n', pos - 1) + 1, pos
  * A file's comments as blocks: one `/* *\/`, or a run of `//` lines with only
  * a line break between them. A `//` after code on its line belongs to that
  * line, so it joins no run. `lines` counts the lines of prose, and `doc` marks
- * the two places the longer cap applies: the head of the file, and the doc of
- * an export.
+ * the two places the longer cap applies: the head of the file, and the line
+ * directly above an exported declaration.
  */
 export function commentBlocks(src, ranges) {
   const runs = []
@@ -115,7 +115,7 @@ export function commentBlocks(src, ranges) {
       text,
       line: lineOf(src, pos),
       lines: text.split('\n').filter(prose).length,
-      doc: /^(#!.*\n)?\s*$/.test(src.slice(0, pos)) || /^\s*export\b/.test(src.slice(end)),
+      doc: /^(#!.*\n)?\s*$/.test(src.slice(0, pos)) || /^[ \t]*\r?\n[ \t]*export\b(?!\s*[{*])/.test(src.slice(end)),
     }
   })
 }
@@ -137,7 +137,7 @@ export function longBlocks(baseBlocks, headBlocks, caps = DEFAULT_CAPS) {
       line: b.line,
       excerpt: b.text.split('\n').find(prose).trim(),
       id: 'long-block',
-      say: `runs ${b.lines} lines, over the cap of ${cap} — keep the why, and cut it or split it beside the lines it governs`,
+      say: `runs ${b.lines} lines, over the cap of ${cap} — keep the why${PROTECTED.test(b.text) ? ' and its protected line' : ''}, and cut it or split it beside the lines it governs`,
     })
   }
   return out
@@ -239,8 +239,9 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].split('/').pop()
   let caps = DEFAULT_CAPS
   try {
     caps = loadLoopConfig(flag(args, 'config'))?.review?.commentLines ?? DEFAULT_CAPS
-  } catch {
+  } catch (err) {
     // No config in reach, as from an installed plugin: the fallback is the cap.
+    if (!/not found/.test(err.message)) throw err
   }
 
   const files = targets(root, base)
