@@ -136,8 +136,10 @@ builder's reasoning nor your own bug-hunt shapes what it finds.
 
 1. **List the pieces** once you have the diff:
    `node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/main
-   --head origin/<branch> --json`, from the attached checkout. On `NONE`, skip to *Produce the
-   review*, and say so in *What was checked*.
+   --head origin/<branch> --json --config <claude-workflow>/loop-config.json`, from the attached
+   checkout. On a bare `NONE`, skip to *Produce the review*, and say so in *What was checked*. A
+   `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
+   place.
 2. **Start the streamliner before gather step 4**, so it runs while you read. Use one `Task` with
    `review-pr/streamliner.md` as its brief. Give it the checkout path, the ticket body (a
    ticketless PR's title), `review.profilePath`, the script's JSON and
