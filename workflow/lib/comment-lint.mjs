@@ -91,9 +91,6 @@ export const DEFAULT_CAPS = { block: 4, doc: 8 }
 /** A line of prose: not a bare delimiter, and not a JSDoc tag, which is a signature. */
 const prose = (l) => /[^\s/*]/.test(l) && !/^[\s/*]*@\w/.test(l)
 
-/** Whether only whitespace comes before `pos` on its line. */
-const ownLine = (src, pos) => !src.slice(src.lastIndexOf('\n', pos - 1) + 1, pos).trim()
-
 /**
  * A file's comments as blocks: one `/* *\/`, or a run of `//` lines with only
  * a line break between them. A `//` after code on its line belongs to that
@@ -104,7 +101,7 @@ const ownLine = (src, pos) => !src.slice(src.lastIndexOf('\n', pos - 1) + 1, pos
 export function commentBlocks(src, ranges) {
   const runs = []
   for (const r of ranges) {
-    const line = src.startsWith('//', r.pos) && ownLine(src, r.pos)
+    const line = src.startsWith('//', r.pos) && !src.slice(src.lastIndexOf('\n', r.pos - 1) + 1, r.pos).trim()
     const last = runs.at(-1)
     if (line && last?.line && /^[ \t]*\r?\n[ \t]*$/.test(src.slice(last.end, r.pos))) last.end = r.end
     else runs.push({ pos: r.pos, end: r.end, line })
