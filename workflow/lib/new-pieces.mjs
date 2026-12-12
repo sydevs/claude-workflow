@@ -21,9 +21,9 @@
  *   new-pieces.mjs --base origin/main --head origin/<branch> [--json]
  *
  * Prints `PIECES` with one line per file, or `NONE`. Act on the verdict word.
- * The JSON carries `head`, the ref to read the branch at. On a piece other
- * files can import it carries `exported`, with `namedIn`: the other files that
- * name it, up to `review.streamline.namedInListed`, and `namedInCount`.
+ * The JSON carries `head`, the commit to read the branch at. On a piece other
+ * files can import it carries `exported`, with `namedIn`: the other scripts
+ * that name it, up to `review.streamline.namedInListed`, and `namedInCount`.
  * Files outside `review.streamline.sourceGlobs`, inside its `skipGlobs`, or
  * matching the repo's `generatedFiles` (read from the base, never the branch)
  * are listed as skipped.
@@ -38,7 +38,8 @@ const NAME = '(?<name>[A-Za-z_$][\\w$]*)'
 const LEAD = '^(?<exported>export\\s+(?:default\\s+)?)?(?:declare\\s+)?'
 const SCRIPT = [
   ['function', new RegExp(`${LEAD}(?:async\\s+)?function\\b\\s*\\*?\\s*${NAME}`)],
-  ['class', new RegExp(`${LEAD}(?:abstract\\s+)?class\\s+${NAME}`)],
+  // `class extends Base` has no name: `extends` is not one.
+  ['class', new RegExp(`${LEAD}(?:abstract\\s+)?class\\s+(?!(?:extends|implements)\\b)${NAME}`)],
   ['type', new RegExp(`${LEAD}(?:type|interface|enum)\\s+${NAME}`)],
   ['const', new RegExp(`${LEAD}(?:const|let|var)\\s+${NAME}`)],
   // Types written by hand for code that ships none: `declare global`, `declare module 'x'`.
@@ -48,7 +49,8 @@ const PHP = [
   ['function', /^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*(?<name>\w+)\s*\(/],
   ['class', /^\s*(?:(?:final|abstract)\s+)?(?:class|trait|interface|enum)\s+(?<name>\w+)/],
 ]
-const SCRIPT_FILE = /\.(?:[cm]?[jt]sx?)$/
+const SCRIPT_EXT = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts']
+const SCRIPT_FILE = new RegExp(`\\.(?:${SCRIPT_EXT.join('|')})$`)
 
 /** The words this script prints, for budget.test.mjs's check that a skill names only real ones. */
 export const VERDICTS = ['PIECES', 'NONE']
@@ -140,17 +142,24 @@ const show = (ref, path) => {
   }
 }
 
-/** The other files at `ref` that name `name` as a word. `git grep` exits 1 on no match. */
+/**
+ * The other scripts at `ref` that name `name` as a word. A doc or a lockfile
+ * that mentions it imports nothing, so only scripts count.
+ */
 const namedIn = (ref, name, own) => {
+  let hits
   try {
-    return git(['grep', '-lIwF', '-e', name, ref])
-      .split('\n')
-      .filter(Boolean)
-      .map((hit) => hit.slice(ref.length + 1))
-      .filter((path) => path !== own)
-  } catch {
+    hits = git(['grep', '-lIwF', '-e', name, ref, '--', ...SCRIPT_EXT.map((ext) => `*.${ext}`)])
+  } catch (err) {
+    // `git grep` exits 1 on no match. Any other failure must not read as "nothing names it".
+    if (err.status !== 1) throw err
     return []
   }
+  return hits
+    .split('\n')
+    .filter(Boolean)
+    .map((hit) => hit.slice(ref.length + 1))
+    .filter((path) => path !== own)
 }
 
 function main(argv) {
@@ -176,20 +185,24 @@ function main(argv) {
   }
   // Three dots, against a remote head: the critic never checks the branch
   // out, so base-ref.mjs's merge base with HEAD would measure the wrong tree.
+  // The head is pinned to its commit, so whoever reads the list reads the
+  // tree it was made from, though the branch moves meanwhile.
   let diff
+  let commit
   try {
-    diff = git(['diff', '-M', '-U0', '--no-color', `${base}...${head}`])
+    commit = git(['rev-parse', '--verify', `${head}^{commit}`]).trim()
+    diff = git(['diff', '-M', '-U0', '--no-color', `${base}...${commit}`])
   } catch {
     console.error(`${base}...${head} does not resolve. Fetch both refs first.`)
     process.exit(2)
   }
-  const length = (path) => git(['show', `${head}:${path}`]).split('\n').length
+  const length = (path) => git(['show', `${commit}:${path}`]).split('\n').length
   // generatedFiles comes from the base: the branch under review may change it.
   const generated = generatedPatterns(show(base, '.claude/workflow.json'))
-  const result = { ...classify(parseDiff(diff), { streamline, generated }, length), head }
+  const result = { ...classify(parseDiff(diff), { streamline, generated }, length), head: commit }
   for (const f of result.files) {
     for (const p of f.pieces.filter((p) => p.exported)) {
-      const files = namedIn(head, p.name, f.path)
+      const files = namedIn(commit, p.name, f.path)
       p.namedIn = files.slice(0, streamline.namedInListed)
       p.namedInCount = files.length
     }

@@ -14,7 +14,7 @@ you cannot. Whoever started you checks what you return. You write no code, and y
   should exist at all. Read it before you judge one. A profile is not builder prose.
 - `new-pieces.mjs --json`: each file, the new top-level pieces in it by line, and `wholeFile` on
   the files to streamline whole. A piece other files can import carries `exported`, and
-  `namedIn`: the other files that name it, cut at a limit, with `namedInCount`.
+  `namedIn`: the other scripts that name it, cut at a limit, with `namedInCount`.
 
 You do not get the builder's plan, a PR body, its threads or its change outline, and you do not
 go looking for them. A reason written only in the builder's prose is not a reason. One the code
@@ -36,7 +36,7 @@ Fold it in or make it generic. Never leave a single-purpose middle layer.
 
 **A new export gets one more look**, whatever answer it took:
 
-- **No other file names it**: `namedInCount` is 0. It loses `export`, unless a framework reads
+- **No other script names it**: `namedInCount` is 0. It loses `export`, unless a framework reads
   the file by its path or the export by its name, as it does a route, a page, a collection or a
   config.
 - **The import runs the wrong way.** Read each file in `namedIn`: a file takes its own detail

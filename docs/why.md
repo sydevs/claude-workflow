@@ -340,8 +340,9 @@ reviewer's comment was about a caller: a view importing its own layout from its 
 placeholder. So the list marks each new export, and the streamliner reads who imports it. On Opus
 the changed brief found that import first in two runs of two, and the unchanged brief kept it. On
 Sonnet it found it in none of four, because the check ran only where the model chose to grep. So
-the script now lists the files that name each export. An export nothing else names loses the
-keyword, unless a framework reads it by path or name: a route or a page has no importer by design.
+the script now lists the scripts that name each export. A doc that mentions one imports nothing,
+so it does not count. An export no script names loses the keyword, unless a framework reads it by
+path or name: a route or a page has no importer by design.
 That first half of the check goes once knip runs in each repo's gate (SahajAtlasWeb#675,
 WeMeditateWeb#416, SahajCloud#1397).
 

@@ -29,6 +29,7 @@ test('top-level declarations are pieces, nested ones are not', () => {
     'export type Row = { id: string }',
     'interface Props {}',
     'import { x } from "y"',
+    'export default class extends Base {}',
   ))
   assert.deepEqual(found.map((p) => `${p.kind}:${p.name}:${p.line}`), [
     'function:load:1', 'const:route:3', 'const:LIMIT:4', 'class:Store:5', 'type:Row:6', 'type:Props:7',
@@ -158,6 +159,7 @@ test('the CLI reads a remote-style head without a checkout', () => {
   mkdirSync(join(repo, 'gen'))
   writeFileSync(join(repo, 'src', 'a.ts'), 'export function shared() {}\nexport default interface Lonely {}\nfunction local() {}\n')
   writeFileSync(join(repo, 'src', 'use.ts'), "import { shared } from './a'\nshared()\n")
+  writeFileSync(join(repo, 'README.md'), 'Lonely and shared are new.\n')
   writeFileSync(join(repo, 'gen', 'b.ts'), 'export function b() {}\n')
   git('add', '.')
   git('commit', '-qm', 'feature')
@@ -166,8 +168,9 @@ test('the CLI reads a remote-style head without a checkout', () => {
   const r = JSON.parse(out)
   assert.deepEqual(r.files.map((f) => [f.path, f.pieces.map((p) => p.name)]), [['src/a.ts', ['shared', 'Lonely', 'local']]])
   assert.deepEqual(r.skipped, ['gen/b.ts'])
-  assert.equal(r.head, 'feature')
+  assert.equal(r.head, git('rev-parse', 'feature').trim(), 'pinned to the commit, so a moving branch changes nothing')
   // The streamliner's export check reads these instead of grepping for itself.
+  // The README names both, and a doc imports nothing.
   assert.deepEqual(r.files[0].pieces.map((p) => [p.name, p.exported, p.namedIn, p.namedInCount]), [
     ['shared', true, ['src/use.ts'], 1],
     ['Lonely', true, [], 0],
