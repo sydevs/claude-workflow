@@ -340,11 +340,11 @@ reviewer's comment was about a caller: a view importing its own layout from its 
 placeholder. So the list marks each new export, and the streamliner reads who imports it. On Opus
 the changed brief found that import first in two runs of two, and the unchanged brief kept it. On
 Sonnet it found it in none of four, because the check ran only where the model chose to grep. So
-the script now lists the scripts that name each export. A doc that mentions one imports nothing,
-so it does not count. An export no script names loses the keyword, unless a framework reads it by
-path or name: a route or a page has no importer by design.
-That first half of the check goes once knip runs in each repo's gate (SahajAtlasWeb#675,
-WeMeditateWeb#416, SahajCloud#1397).
+the script now lists the scripts that name each export. With that list, one Sonnet run and one
+Opus run each found the import first. A doc that mentions one imports nothing, so it does not
+count. An export no script names loses the keyword, unless a framework reads it by path or name:
+a route or a page has no importer by design. That first half of the check goes once knip runs in
+each repo's gate (SahajAtlasWeb#675, WeMeditateWeb#416, SahajCloud#1397).
 
 ## A refactor where the diff works is in scope
 
@@ -2321,10 +2321,11 @@ code is written. A scout given only the ticket and the base commit, and told to 
 followed the ticket's Approach in seven runs of seven. The same scout given the reviewer's profile
 and told to challenge the Approach raised about four of the nine comments the reviewer later made
 on SahajCloud#1319, SahajCloud#1321 and SahajAtlasWeb#564, in four runs: on #1319, that
-`requiredOnUpdate` was a second way to say required. The brief as shipped raised that one again on
-a fifth run. Both briefs also found ticket claims the code disproved, four of them in #564's
-ticket. Those are five runs, scored by the session that wrote the brief, at about 100,000 tokens
-and two minutes each on Opus.
+`requiredOnUpdate` was a second way to say required. The brief raised that one again on a fifth
+run, and in its final wording on a sixth. Both briefs also found ticket claims the code
+disproved, four of them in #564's ticket. Those are six runs on Opus, scored by the session that
+wrote the brief. The first five took about 100,000 tokens and two minutes each, and the sixth
+264,000 and seventeen minutes.
 
 So the scout runs where the Approach is written, and again at build start, because a ticket can
 wait while its base moves. Its challenges settle as the critic's second opinion does
