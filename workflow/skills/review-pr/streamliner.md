@@ -12,8 +12,8 @@ posts what holds. You write no code, and you touch nothing.
 - The ticket body: the problem the code has to solve.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it before you judge one. A profile is not builder prose.
-- `new-pieces.mjs --json`: each file, the new top-level pieces in it by line, and `wholeFile` on the
-  files to streamline whole.
+- `new-pieces.mjs --json`: each file, the new top-level pieces in it by line, `exported` on the
+  pieces other files can import, and `wholeFile` on the files to streamline whole.
 
 You do not get the PR body, its threads or its change outline, and you do not go looking for them.
 A reason written only in the builder's prose is not a reason. One the code and the ticket do not
@@ -32,6 +32,14 @@ Read it, and its callers. Then take the first answer that holds:
 5. **A simpler shape does the same.** Sketch it.
 
 Fold it in or make it generic. Never leave a single-purpose middle layer.
+
+**A new export gets one more look**, whatever answer it took. Read each file that imports it:
+
+- **Nothing outside its own file imports it.** It loses `export`.
+- **The import runs the wrong way**: a file takes its own detail from the thing that stands in for
+  it or depends on it, such as a view from its loading placeholder. Move the detail to its owner,
+  or to a leaf both import. A bundle or load-order reason picks the leaf. It never keeps the
+  detail where it is.
 
 ## Each whole file
 

@@ -332,9 +332,13 @@ meditations (SahajCloud#1075), the duplication between mailing-list providers (#
 only past `review.streamline.splitLines`, where one context would dilute again.
 
 A replay on 2026-12-12 ran it over six PRs as they stood before review, against the reviewer's
-fourteen structural comments. `src/types/temporal.d.ts` (SahajAtlasWeb#450) was never listed,
-because every `.d.ts` was skipped as if generated. The seven tracked in the product repos are all
-written by hand, and a generated one belongs in its repo's `generatedFiles`.
+fourteen structural comments. Two misses were mechanical. `src/types/temporal.d.ts`
+(SahajAtlasWeb#450) was never listed, because every `.d.ts` was skipped as if generated. The seven
+tracked in the product repos are all written by hand, and a generated one belongs in its repo's
+`generatedFiles`. And on SahajAtlasWeb#579 each piece was kept for having callers, when the
+reviewer's comment was about a caller: a view importing its own layout from its loading
+placeholder. So the list marks each new export, and the streamliner reads who imports it. On Opus
+the changed brief found that import first in two runs of two, and the unchanged brief kept it.
 
 ## A refactor where the diff works is in scope
 

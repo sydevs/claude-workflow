@@ -35,14 +35,17 @@ test('top-level declarations are pieces, nested ones are not', () => {
   ])
 })
 
-test('a hand-written ambient block is a piece', () => {
+test('a new export is marked, and a hand-written ambient block is a piece', () => {
   const found = declarations('src/types/temporal.d.ts', added(
     'declare global {',
     '  namespace Temporal {',
     "declare module 'virtual:stories' {",
     'declare function measure(): number',
+    'export const shared = 1',
   ))
-  assert.deepEqual(found.map((p) => `${p.kind}:${p.name}`), ['ambient:global', "ambient:module 'virtual:stories'", 'function:measure'])
+  assert.deepEqual(found.map((p) => `${p.kind}:${p.name}:${p.exported}`), [
+    'ambient:global:false', "ambient:module 'virtual:stories':false", 'function:measure:false', 'const:shared:true',
+  ])
 })
 
 test('a PHP method counts at any indent; prose and CSS have no declarations', () => {

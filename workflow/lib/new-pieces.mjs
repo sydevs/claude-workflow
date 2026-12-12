@@ -21,6 +21,7 @@
  *   new-pieces.mjs --base origin/main --head origin/<branch> [--json]
  *
  * Prints `PIECES` with one line per file, or `NONE`. Act on the verdict word.
+ * `exported` marks a piece that other files can import.
  * Files outside `review.streamline.sourceGlobs`, inside its `skipGlobs`, or
  * matching the repo's `generatedFiles` (read from the base, never the branch)
  * are listed as skipped.
@@ -55,7 +56,7 @@ export function declarations(path, added) {
   const out = []
   for (const { line, text } of added) {
     const hit = rules.find(([, re]) => re.test(text))
-    if (hit) out.push({ name: text.match(hit[1])[1], kind: hit[0], line })
+    if (hit) out.push({ name: text.match(hit[1])[1], kind: hit[0], line, exported: text.startsWith('export') })
   }
   return out
 }
