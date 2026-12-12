@@ -14,6 +14,10 @@ stop working. That is the scope. Extra features are not.
 
 ## Take the first rung that holds
 
+**Read the repo's `docs/stack.md` first, where it has one**: the package or house module that
+does each job there, and what not to use in its place. It answers rungs 2 to 4 for the jobs it
+lists. (why: docs/why.md#the-repo-says-which-tool-does-each-job)
+
 For each file, function, hook, type, constant or dependency you are about to add:
 
 1. **Does it need to exist?** Skip options and flexibility the ticket did not ask for, and name

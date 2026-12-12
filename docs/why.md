@@ -1725,6 +1725,18 @@ lenses, `/code-review`, `/security-review` unprompted. So the step names both an
 which it has. The heading above is the same class with a different missing thing, so each keeps its
 own story.
 
+## The repo says which tool does each job
+
+In December 2026 the reviewer replaced several Zod `.refine` calls by hand with parsers Zod already
+ships. The builder had the ladder's rung 4 in front of it, and still wrote its own check inside
+the package, because nothing named the parser that does that job. The guides could not carry it:
+on 2026-12-12 the three web repos held about 96,000, 73,000 and 22,000 words of guides and docs,
+and SahajCloud alone had 58 `AGENTS.md` files. One more paragraph there is one more that is not
+read. So each repo keeps one table, `docs/stack.md`: the job, what to use, what not to use, and one
+path that shows it. The ladder and the scout read it before code is written, and nothing loads it
+otherwise. A row is added after a correction, or where the repo has two ways and one is preferred.
+A row a linter can hold becomes a lint rule and leaves the table.
+
 ## The ladder is ported, not installed
 
 Ponytail's ladder asks, in order: does it need to exist, then the repo, the platform, an installed

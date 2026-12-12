@@ -14,6 +14,8 @@ nothing.
 - The ticket body, or its draft.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it first.
+- `docs/stack.md` at the ref, where the repo has one: the package or house module that does each
+  job there, and what not to use in its place.
 - `review.scout` and `writing.budgets.reviewReply`: the sizes of what you return.
 
 You do not get the reasoning behind the ticket, its thread or a PR, and you do not go looking for
