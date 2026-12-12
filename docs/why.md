@@ -401,9 +401,12 @@ From 2026-11-20 to 2026-12-12 the critic opened 1,097 threads on the four produc
 of them led with **Streamline**. Each one reached the builder after the PR was open, through an
 `address-review` session that had to load the change again. The builder that just wrote the code
 answers the same sketch for less. So `finalize-pr` runs the same script and the same brief, in a
-fresh subagent that sees the code and the ticket and never the builder's plan. The critic keeps its
-own pass, because it reads the branch as pushed. Count what that second pass still finds before
-dropping it.
+fresh subagent that sees the code and the ticket and never the builder's plan
+([The review never shares the implementer's context](#the-review-never-shares-the-implementers-context)).
+It only reads, so it starts beside the reviews, and its sketches are built after `/simplify`'s
+commit. The critic keeps its own pass, because it reads the branch as pushed, and drops a sketch
+the builder already rejected with a fact the code confirms, so no thread argues it twice. Count
+what that second pass still finds before dropping it.
 
 ## The reviews run while simplify does
 

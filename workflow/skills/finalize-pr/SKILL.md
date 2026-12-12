@@ -123,16 +123,11 @@ altitude. It does not hunt for bugs.
   toolkit path leave out its `code-simplifier`, which edits. Wait for its report, then read
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
 
-**Then streamline, on a `FULL` diff**, after that commit:
-
-```bash
-node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/<base> --head HEAD --json
-```
-
-On `PIECES`, start one `Task` with `review-pr/streamliner.md` as its brief, and give it what
-`review-pr`'s *Make every new piece earn its place* does, with `HEAD` as the ref. **Never give it
-your plan or the PR body.** Build each sketch that holds, in its own commit. Reject one only with
-the fact it breaks, named under the body's *Notes for reviewer*. The critic still runs its own.
+**Streamline too, on a `FULL` diff.** Do steps 1 to 3 of `review-pr`'s *Make every new piece earn
+its place*, with `--head HEAD`, `--config` as *Review scope* passes it, and the ticket in place of
+the PR. Start it beside steps 1 and 2: it only reads. **Never give the streamliner your plan or
+the PR body.** After `/simplify`'s commit, build each sketch that still holds, in its own commit.
+Name each one you drop under the body's *Notes for reviewer*, with the fact it breaks.
 (why: docs/why.md#the-builder-streamlines-before-the-critic-does)
 
 ### 2. Review — one pass, several lenses

@@ -145,7 +145,8 @@ builder's reasoning nor your own bug-hunt shapes what it finds.
    When the JSON says `split`, start one per group of related files instead, grouped by import
    and directory, each group under `review.streamline.splitLines`.
 3. **Check every finding against the code.** Drop a sketch that loses a caller, changes behaviour
-   a test pins, or cuts what the ladder's *Never remove* holds.
+   a test pins, or cuts what the ladder's *Never remove* holds. Drop one the PR body's *Notes for
+   reviewer* already rejects with a fact the code confirms.
 4. **Post each finding that holds as a `should-fix`**, led by the word **Streamline**, on the
    line it names, sketch included. A piece the streamliner kept gets no thread. *What was
    checked* gives the two counts.
