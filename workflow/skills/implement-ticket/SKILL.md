@@ -71,8 +71,18 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    `## Summary` bullet. On a docs ticket, so is every docs finding in the repo.
    (why: docs/why.md#the-work-you-hold-takes-what-joins-it)
 
-5. **Plan.** Proceed when the ticket is clear. Locally, pause on genuine ambiguity or
+5. **Plan, after a scout.** Start one `Task` with `write-ticket/scout.md` as its brief, given
+   what `write-ticket`'s *Scout the Approach* gives it, with the ticket body as it stands. Read
+   the files it names, build on what it found, and check each challenge against the code:
+
+   - **It holds, and every criterion is still met** → build the simpler design. Name the design
+     you dropped under the PR body's *Notes for reviewer*, and a ticket claim the code disproves
+     beside it.
+   - **A criterion would change, or you do not agree** → a decision.
+
+   Locally, ask each decision at once with `AskUserQuestion`, before you build, and pause on
    destructive work. In a routine nobody can answer, a decision goes as step 4 says.
+   (why: docs/why.md#a-scout-challenges-the-plan-before-the-build)
 
 6. **Worktree by default, on its final branch.** `EnterWorktree` names its own branch, and a
    rename afterwards breaks `ExitWorktree`. `cd` into the repo's own checkout, create the worktree

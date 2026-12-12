@@ -2271,6 +2271,27 @@ found seven. A net under a weak author costs a session per filing. So `write-tic
 writer (for `file-ticket`, `implement-roadmap` per child, audits and rechecks), the automatic revise
 is gone, and the `proposal` label marks a ticket until a human gives a verdict.
 
+## A scout challenges the plan before the build
+
+On 2026-12-12 four reviewer briefs were replayed on six merged PRs, against 14 structural findings
+the reviewer had made by hand. The best caught 4.5. Nobody caught six, and four of those needed
+knowledge of what already existed: a Payload built-in, a generated type, a component recipe in the
+repo. No reviewer prompt closes that gap after the code is written. A scout given only the ticket
+and the base commit, and told to find what exists, followed the ticket's Approach in seven runs of
+seven. The same scout given the reviewer's profile and told to challenge the Approach raised about
+four of the nine comments the reviewer later made on SahajCloud#1319, SahajCloud#1321 and
+SahajAtlasWeb#564, in four runs: on #1319, that `requiredOnUpdate` was a second way to say
+required. Both briefs also found ticket claims the code disproved, four of them in #564's ticket.
+That is four runs, scored by the session that wrote the brief, at about 100,000 tokens and two
+minutes each on Opus.
+
+So the scout runs where the Approach is written, and again at build start, because a ticket can
+wait while its base moves. Its challenges settle as the critic's second opinion does
+([The critic gives a second opinion on each question](#the-critic-gives-a-second-opinion-on-each-question)):
+agreement takes the simpler design and names the dropped one, and only a disagreement reaches a
+person, with both views. In an attended session the person is there, so the question is asked at
+once. Parked on the ticket, it would cost a round trip, and `implement` would wait on it.
+
 ## Related findings share a ticket
 
 **This amends [Split at reviewability seams](#split-at-reviewability-seams).** That rule said

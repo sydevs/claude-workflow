@@ -507,6 +507,12 @@
       "level": "medium",
       "tinyLevel": "high"
     },
+    "scout": {
+      "$comment": "The most write-ticket's scout returns of each list.",
+      "challenges": 5,
+      "entries": 12,
+      "files": 10
+    },
     "streamline": {
       "$comment": "The pieces new-pieces.mjs lists for review-pr's streamliner.",
       "newFileLines": 150,

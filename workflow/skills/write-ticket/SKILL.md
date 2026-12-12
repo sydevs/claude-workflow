@@ -36,6 +36,24 @@ The same reads serve every mode:
 Settle every fact yourself. Only a decision a person owns may become an open question, and it
 carries options and a recommendation. (why: docs/why.md#experiments-answer-facts)
 
+## Scout the Approach
+
+**Before you keep a new or rewritten `## Approach`** — `create` step 2, and the deep pass — start
+one `Task` with [`scout.md`](scout.md) as its brief. Give it the checkout path, `origin/<base>` as
+the ref, the draft body, and `review.profilePath`, `review.scout` and
+`writing.budgets.reviewReply` from `loop-config.json`. **Never give it your reasoning.** Check each
+thing it returns against the code:
+
+| It returns | Do |
+| --- | --- |
+| Something that already exists | The Approach names it as the thing to use or extend. |
+| A claim the code disproves, in the draft or in a challenge | Correct the draft, or drop the challenge. |
+| A challenge you agree with | The simpler design becomes the Approach. Name the design you dropped, and why, under `## Notes`. |
+| A challenge you do not agree with | An open question with both designs as its options, yours recommended. |
+
+**Locally, ask that question at once** with `AskUserQuestion`, as `file-ticket`'s Ask steps 1 to 4
+do, and write the answer into the body. (why: docs/why.md#a-scout-challenges-the-plan-before-the-build)
+
 ## `create` — file a new ticket
 
 The caller gives you a repo, one or more intents, and optionally a parent roadmap ticket and
