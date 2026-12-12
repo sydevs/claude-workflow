@@ -35,6 +35,16 @@ test('top-level declarations are pieces, nested ones are not', () => {
   ])
 })
 
+test('a hand-written ambient block is a piece', () => {
+  const found = declarations('src/types/temporal.d.ts', added(
+    'declare global {',
+    '  namespace Temporal {',
+    "declare module 'virtual:stories' {",
+    'declare function measure(): number',
+  ))
+  assert.deepEqual(found.map((p) => `${p.kind}:${p.name}`), ['ambient:global', "ambient:module 'virtual:stories'", 'function:measure'])
+})
+
 test('a PHP method counts at any indent; prose and CSS have no declarations', () => {
   assert.deepEqual(declarations('includes/class-atlas.php', added('class Atlas {', '  public static function render( $atts ) {')).map((p) => p.name), ['Atlas', 'render'])
   assert.deepEqual(declarations('docs/guide.md', added('function looks like code')), [])
@@ -105,19 +115,20 @@ test('a small file is still listed for the pieces it adds', () => {
   assert.equal(r.verdict, 'PIECES')
 })
 
-test('fixtures, mocks and stories are in; tests, data, generated and vendored files are out', () => {
+test('fixtures, mocks, stories and declaration files are in; tests, data, generated and vendored files are out', () => {
   const big = (path) => file(path, streamline.newFileLines)
   const r = classify([
     big('tests/browser/fixtures.ts'),
     big('src/mocks/wire.ts'),
     big('src/components/Map.stories.tsx'),
+    big('src/types/temporal.d.ts'),
     big('tests/smoke/embed.smoke.test.ts'),
     big('tests/unit/limits.spec.ts'),
     big('seeds/translations/data.en.json'),
     big('src/payload-types.ts'),
     big('vendor/lib/thing.php'),
   ], { streamline, generated: [/^src\/payload-types\.ts$/, /^vendor\//] }, () => 150)
-  assert.deepEqual(r.files.map((f) => f.path), ['tests/browser/fixtures.ts', 'src/mocks/wire.ts', 'src/components/Map.stories.tsx'])
+  assert.deepEqual(r.files.map((f) => f.path), ['tests/browser/fixtures.ts', 'src/mocks/wire.ts', 'src/components/Map.stories.tsx', 'src/types/temporal.d.ts'])
   assert.equal(r.skipped.length, 5)
 })
 

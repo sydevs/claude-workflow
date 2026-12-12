@@ -331,6 +331,11 @@ because the refactors the reviewer asked for were cross-file: one transcription 
 meditations (SahajCloud#1075), the duplication between mailing-list providers (#1088). It splits
 only past `review.streamline.splitLines`, where one context would dilute again.
 
+A replay on 2026-12-12 ran it over six PRs as they stood before review, against the reviewer's
+fourteen structural comments. `src/types/temporal.d.ts` (SahajAtlasWeb#450) was never listed,
+because every `.d.ts` was skipped as if generated. The seven tracked in the product repos are all
+written by hand, and a generated one belongs in its repo's `generatedFiles`.
+
 ## A refactor where the diff works is in scope
 
 The scope lens flagged a refactor beside the fix as smuggled, and the builder's ticket proposals

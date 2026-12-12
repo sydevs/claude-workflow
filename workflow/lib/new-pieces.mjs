@@ -33,10 +33,12 @@ import { flag, generatedPatterns, loadLoopConfig } from './config.mjs'
 
 const NAME = '([A-Za-z_$][\\w$]*)'
 const SCRIPT = [
-  ['function', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:async\\s+)?function\\b\\s*\\*?\\s*${NAME}`)],
-  ['class', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:abstract\\s+)?class\\s+${NAME}`)],
+  ['function', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:async\\s+)?function\\b\\s*\\*?\\s*${NAME}`)],
+  ['class', new RegExp(`^(?:export\\s+(?:default\\s+)?)?(?:declare\\s+)?(?:abstract\\s+)?class\\s+${NAME}`)],
   ['type', new RegExp(`^(?:export\\s+)?(?:declare\\s+)?(?:type|interface|enum)\\s+${NAME}`)],
-  ['const', new RegExp(`^(?:export\\s+)?(?:const|let|var)\\s+${NAME}`)],
+  ['const', new RegExp(`^(?:export\\s+)?(?:declare\\s+)?(?:const|let|var)\\s+${NAME}`)],
+  // Types written by hand for code that ships none: `declare global`, `declare module 'x'`.
+  ['ambient', /^declare\s+(global\b|(?:module|namespace)\s+[^\s{]+)/],
 ]
 const PHP = [
   ['function', /^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*(\w+)\s*\(/],
