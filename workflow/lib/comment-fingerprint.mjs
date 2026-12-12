@@ -47,7 +47,7 @@ import { readFileSync, existsSync } from 'node:fs'
 import { dirname, extname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { repoRoot as worktreeRoot, resolveBaseRefOrExit } from './base-ref.mjs'
-import { generatedPatterns } from './config.mjs'
+import { SCRIPT_FILE, generatedPatterns } from './config.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const UNIT = String.fromCharCode(31)
@@ -345,8 +345,6 @@ export function compare(before, after, rules = RULES, path = '') {
 const git = (repoRoot, args) =>
   execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', maxBuffer: 1 << 28 })
 
-const SWEEPABLE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/
-
 /**
  * What to check.
  *
@@ -367,7 +365,7 @@ export function targets(repoRoot, base) {
     .filter((d) => d.pathGlob)
     .map((d) => new RegExp(d.pathGlob.replace(/\*\*/g, '.*').replace(/([^.])\*/g, '$1[^/]*')))
   return changed.filter(
-    (f) => SWEEPABLE.test(f) && !generated.some((r) => r.test(f)) && !denied.some((r) => r.test(f)),
+    (f) => SCRIPT_FILE.test(f) && !generated.some((r) => r.test(f)) && !denied.some((r) => r.test(f)),
   )
 }
 

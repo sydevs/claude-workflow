@@ -32,7 +32,7 @@
 import { execFileSync } from 'node:child_process'
 import { matchesGlob } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { flag, generatedPatterns, loadLoopConfig } from './config.mjs'
+import { SCRIPT_EXT, SCRIPT_FILE, flag, generatedPatterns, loadLoopConfig } from './config.mjs'
 
 const NAME = '(?<name>[A-Za-z_$][\\w$]*)'
 const LEAD = '^(?<exported>export\\s+(?:default\\s+)?)?(?:declare\\s+)?'
@@ -49,8 +49,6 @@ const PHP = [
   ['function', /^\s*(?:(?:public|protected|private|static|final|abstract)\s+)*function\s+&?\s*(?<name>\w+)\s*\(/],
   ['class', /^\s*(?:(?:final|abstract)\s+)?(?:class|trait|interface|enum)\s+(?<name>\w+)/],
 ]
-const SCRIPT_EXT = ['ts', 'tsx', 'js', 'jsx', 'mjs', 'cjs', 'mts', 'cts']
-const SCRIPT_FILE = new RegExp(`\\.(?:${SCRIPT_EXT.join('|')})$`)
 
 /** The words this script prints, for budget.test.mjs's check that a skill names only real ones. */
 export const VERDICTS = ['PIECES', 'NONE']
