@@ -94,11 +94,11 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    `review.profilePath` from the claude-workflow checkout first: the critic and the reviewer
    judge the diff by both.
 
-   **Scout before you write**, after step 6: one `Task` with
-   `write-ticket/scout.md` as its brief, given what its *What you get* lists. **Skip it** on a
-   continued build (step 2), on a ticket with no `## Approach` or one that names only paths under
-   `docsOnly.globs` or `findings.testGlobs`, and where the body says `Scouted at <sha>` and
-   `git diff --quiet <sha> origin/<base> -- <the paths the Approach names>` finds no change.
+   **Scout before you write**, after step 6: one `Task` with `write-ticket/scout.md` as its brief,
+   given what its *What you get* lists. **Skip it** on a continued build (step 2), on a ticket
+   with no `## Approach` or one that names only paths under `docsOnly.globs` or
+   `findings.testGlobs`, and where the body says `Scouted at <sha>` and
+   `git diff --stat <sha> origin/<base> -- <the paths the Approach names>` prints nothing.
    Settle what it returns as `write-ticket`'s *Scout the Approach* table does, with the design
    you build in place of the Approach and the PR body's *Notes for reviewer* in place of
    `## Notes`. A design that changes an acceptance criterion is a decision even where you agree,
