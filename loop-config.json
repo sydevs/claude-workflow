@@ -507,6 +507,11 @@
       "level": "medium",
       "tinyLevel": "high"
     },
+    "commentLines": {
+      "$comment": "The most lines of prose in one code comment: doc on a file header or an export's doc, block anywhere else.",
+      "block": 4,
+      "doc": 8
+    },
     "scout": {
       "$comment": "The most write-ticket's scout returns of each list.",
       "challenges": 5,

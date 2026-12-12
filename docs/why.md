@@ -1745,6 +1745,23 @@ path that shows it. The ladder and the scout read it before code is written, and
 otherwise. Each table states its own two rules: a row is added after a correction, or where the
 repo has two ways and prefers one, and a row a linter can hold becomes a lint rule and leaves.
 
+## A comment block has a line cap
+
+The rule said "a five-line block rarely survives intact", and nothing measured it. On 2026-12-12
+comments were 28% to 33% of the non-test TypeScript lines in the three web repos, and about three
+quarters of those lines sat in blocks of five lines or more. An agent that opens a file reads all
+of them. So the rule states a number, `review.commentLines`: 4 lines of prose in a block, and 8 on
+a file header or an export's doc (owner, 2026-12-12). `comment-lint.mjs` reports a block the
+branch added or edited past it, in the check `finalize-pr` already runs, so no repo needs a lint
+rule of its own. A line that opens with a JSDoc tag is not counted, because a tag is a signature,
+and a block that holds frozen text is left alone. The canonical rule states the number too,
+because a repo's copy cannot read `loop-config.json`, and a test holds the two together.
+
+With `--all` the same script is the measure for one sweep per repo, run through `audit-code`'s
+comment sweep. That day it counted 1,042, 363 and 1,693 blocks over the cap in SahajAtlasWeb,
+WeMeditateWeb and SahajCloud. The script needs the target repo's `typescript`, so it reads none of
+this repo's own scripts.
+
 ## The ladder is ported, not installed
 
 Ponytail's ladder asks, in order: does it need to exist, then the repo, the platform, an installed

@@ -43,9 +43,8 @@ import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 import { readFileSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import { commentRanges, RULES } from './comment-fingerprint.mjs'
+import { commentRanges, FROZEN, RULES } from './comment-fingerprint.mjs'
 
-const FROZEN = RULES.frozen.map((r) => new RegExp(r.pattern, (r.flags || '') + 'm'))
 const KEEP = RULES.keep.filter((r) => !r.pathGlob).map((r) => new RegExp(r.pattern, (r.flags || '') + 'm'))
 
 /** A protected comment is never rewritten, never moved, never deleted. */

@@ -170,9 +170,10 @@ node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/comment-lint.mjs" --
 ```
 
 **Advisory. It never fails the gate.** It catches phrasings that are wrong whatever they describe —
-a sentence addressed to a diff reviewer, a pointer at a section number. Fix each, or say in the PR
-body why it stays. It skips anything carrying `⚠`, a `#NNN`, a sync pointer or a `shortcut:`
-marker, because the code-comments rule protects those.
+a sentence addressed to a diff reviewer, a pointer at a section number — and a block the branch
+added or edited that runs past `review.commentLines`. Fix each, or say in the PR body why it stays.
+The wording check skips anything carrying `⚠`, a `#NNN`, a sync pointer or a `shortcut:` marker,
+because the code-comments rule protects those. (why: docs/why.md#a-comment-block-has-a-line-cap)
 
 ### 3. Security review — conditional
 

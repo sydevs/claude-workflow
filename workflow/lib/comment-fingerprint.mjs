@@ -55,6 +55,9 @@ const sha = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16)
 
 export const RULES = JSON.parse(readFileSync(join(HERE, 'comment-protect.json'), 'utf8'))
 
+/** The frozen rules as patterns: text no tool may reword, move or delete. */
+export const FROZEN = RULES.frozen.map((r) => new RegExp(r.pattern, (r.flags || '') + 'm'))
+
 /**
  * Load the target repo's OWN typescript and prettier.
  *
@@ -352,8 +355,8 @@ const SWEEPABLE = /\.(ts|tsx|js|jsx|mjs|cjs|mts|cts)$/
  * already treats that key as the source of truth, and a second copy is a
  * second thing to forget.
  */
-function targets(repoRoot, base) {
-  const changed = git(repoRoot, ['diff', '--name-only', '--diff-filter=ACM', base])
+export function targets(repoRoot, base) {
+  const changed = git(repoRoot, base ? ['diff', '--name-only', '--diff-filter=ACM', base] : ['ls-files'])
     .split('\n')
     .filter(Boolean)
   const workflowJson = join(repoRoot, '.claude/workflow.json')
