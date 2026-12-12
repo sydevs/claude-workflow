@@ -334,12 +334,17 @@
           {
             "producer": "SahajCloud",
             "path": "src/lib/livePreview/translationPreview.ts"
+          },
+          {
+            "producer": "SahajCloud",
+            "path": "src/lib/atlas/atlas-url-contract.json"
           }
         ],
-        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o lib/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts",
+        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o lib/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts && curl -fsSL --retry 3 -o lib/atlas/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json",
         "paths": [
           "types/payload/payload-types.ts",
-          "lib/live-preview/translation-preview.ts"
+          "lib/live-preview/translation-preview.ts",
+          "lib/atlas/atlas-url-contract.json"
         ]
       },
       "SahajAtlasWeb": {
