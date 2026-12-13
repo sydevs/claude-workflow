@@ -230,4 +230,3 @@ shape-level problems.**
   what it holds, and what in it is custom where the platform now has an answer. Name what held as
   well as what should go — a pass that reports nothing is the answer they are owed, and the one
   the reviewer cannot get by reading the diff themselves.
-
