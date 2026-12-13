@@ -461,6 +461,18 @@ reviewer returned "no correctness bugs, production ready" after a **single tool 
 ~2,800-line diff. A manual re-read then found a relationship's stored order silently dropped, so
 `og:image` unfurled the wrong photo.
 
+## A critic installs in a detached worktree
+
+`review-pr` gather step 4 forbids a checkout, because a critic must leave the branch alone. Nine
+sessions over six days read that as forbidding an installed tree too, and said so: *"A critic
+cannot typecheck the branch"*, *"`node_modules` absent, so `grep ValidationFieldError
+node_modules/payload/dist/**/*.d.ts` returned nothing"*, *"the review asserted nothing about
+`@mapbox/search-js-react` defaults"*. Each left a finding unverified, or worded one around the
+gap, on a question only the installed package could answer. A routine clone ships no
+`node_modules`, and `start-run` step 6 already defers `worktreeSetup` until a command needs it.
+A detached worktree moves no ref and touches no branch, and `.claude/worktrees` is exempt from
+the Protected Paths guard, so the one thing a critic was missing was permission to make one.
+
 ## Documentation lives outside .claude/
 
 Writes under `.claude/` hit Claude Code's Protected Paths guard. It requires interactive approval

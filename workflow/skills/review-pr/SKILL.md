@@ -126,7 +126,10 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 4. **The surrounding code** — Read/Grep the touched files whole, and the consumer side of any
    contract surface. The diff alone cannot answer either heavy lens. **Read a file as the branch
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
-   and a critic must not touch the branch.
+   and a critic must not touch the branch. **A detached worktree is neither.** Where only an
+   installed tree can settle a finding, run `git worktree add --detach .claude/worktrees/<slug>
+   origin/<branch>`, then the `worktreeSetup` steps that finding needs. Remove it before you end.
+   (why: docs/why.md#a-critic-installs-in-a-detached-worktree)
 
 ## Make every new piece earn its place
 
