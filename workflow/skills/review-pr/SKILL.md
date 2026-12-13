@@ -126,11 +126,10 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 4. **The surrounding code** — Read/Grep the touched files whole, and the consumer side of any
    contract surface. The diff alone cannot answer either heavy lens. **Read a file as the branch
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
-   and a critic must not touch the branch. **A detached worktree is neither.** Where only an
-   installed tree can settle a finding, run `git worktree add --detach .claude/worktrees/<slug>
-   origin/<branch>`, then the `worktreeSetup` steps that finding needs, read from the default
-   branch as step 2 reads that file. Remove the worktree before you end.
-   (why: docs/why.md#a-critic-installs-in-a-detached-worktree)
+   and a critic must not touch the branch. **Installing is not touching it.** Where only
+   `node_modules` can settle a finding, run the checkout's `worktreeSetup` install step — never a
+   step that starts a service, and only while the deadline leaves room to post the review.
+   (why: docs/why.md#a-critic-installs-what-it-must-read)
 
 ## Make every new piece earn its place
 

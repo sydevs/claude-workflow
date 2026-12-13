@@ -47,7 +47,7 @@
    re-explanation is very unnecessary and is adding extra load to our documentation"* (#247).
    This needs several pieces — a diff that adds one is the layer reading above.
 
-   **Membership, where the diff itself creates the shared owner.** Read the diff whole before
+   **Membership, where the diff creates or adopts the shared owner.** Read the diff whole before
    reading it file by file. When it introduces a plugin, a layout or a helper module, every
    sibling it leaves outside is a finding until you can say why it stayed out: *"Shouldn't this
    endpoint and also the `requestLink` endpoint be part of the `login` plugin and then attached
@@ -61,7 +61,17 @@
    ([#826](https://github.com/sydevs/SahajCloud/pull/826)). This reading proposes no new layer and
    asks only who belongs in the one the diff built. Their prior is strong — #826 and #846 were
    both rebutted first and adopted after the reviewer repeated themselves — so a rebuttal needs a
-   reason the shared owner *cannot* hold the thing, not a reason the caller may. **Not evidence
+   reason the shared owner *cannot* hold the thing, not a reason the caller may.
+   **A convention the diff adopts counts the same as one it creates, and its unit is the call
+   sites across the repo** (2026-12-13, widening the 2026-11-15 refinement's file).
+   [SahajCloud#1320](https://github.com/sydevs/SahajCloud/pull/1320): *"Don't call
+   `createTranslator` inline"*, on four separate files, beside *"This is the correct way to use
+   `createTranslator`"* on the fifth.
+   [SahajAtlasWeb#565](https://github.com/sydevs/SahajAtlasWeb/pull/565) asked for the
+   events-parsing approach *"broadly across the code base"*, on a PR this review closed with
+   **Findings: none**, and [#564](https://github.com/sydevs/SahajAtlasWeb/pull/564) asked the same
+   of `fieldChrome`. Grep the convention's call sites, name the ones still on the old way, or say
+   why each stays. **Not evidence
    for it:** the same PRs' *"what is the difference between X and Y"* questions and the renames
    that followed them. The reviewer says those were them learning new code, not a design both
    things shared. Do not turn such a question into a duplication finding.
@@ -221,19 +231,3 @@ shape-level problems.**
   well as what should go — a pass that reports nothing is the answer they are owed, and the one
   the reviewer cannot get by reading the diff themselves.
 
-- **2026-12-13 — a convention is whole or it is not adopted.** Where a diff introduces or adopts a
-  shared way of doing something, they read every call site still on the old way as part of that
-  diff, including code it never touched. Three PRs in one week asked it, and on one the review had
-  found nothing at all. [SahajCloud#1320](https://github.com/sydevs/SahajCloud/pull/1320):
-  *"Don't call `createTranslator` inline"*, on four separate files, beside *"This is the correct
-  way to use `createTranslator`"* pointing at the fifth.
-  [SahajAtlasWeb#565](https://github.com/sydevs/SahajAtlasWeb/pull/565): *"Didn't we recently
-  implement a system to standardize the way that events are parsed… Can we apply that approach
-  here and broadly across the code base?"*, on a PR this review closed with **Findings: none**.
-  [SahajAtlasWeb#564](https://github.com/sydevs/SahajAtlasWeb/pull/564): *"This `fieldChrome`
-  seems like the same problem we are trying to resolve here. Why are we still seeing it in the
-  code?"*
-  **The unit is the convention's call sites across the repo**, one step wider than the 2026-11-15
-  refinement, whose unit is the file. Where the diff adopts a shared way, grep its call sites and
-  name the ones left behind, or say why each stays. A convention adopted in part leaves two
-  answers to one question, which is the cost behind every one of those comments.

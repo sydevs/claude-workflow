@@ -461,22 +461,27 @@ reviewer returned "no correctness bugs, production ready" after a **single tool 
 ~2,800-line diff. A manual re-read then found a relationship's stored order silently dropped, so
 `og:image` unfurled the wrong photo.
 
-## A critic installs in a detached worktree
+## A critic installs what it must read
 
-`review-pr` gather step 4 forbids a checkout, because a critic must leave the branch alone. Nine
-sessions over six days read that as forbidding an installed tree too, and said so: *"A critic
-cannot typecheck the branch"*, *"`node_modules` absent, so `grep ValidationFieldError
+Gather step 4 forbids a checkout, because a critic must leave the branch alone. Eight sessions over
+six days read that as forbidding an install too, and said so: *"A critic cannot typecheck the
+branch"*, *"`node_modules` absent, so `grep ValidationFieldError
 node_modules/payload/dist/**/*.d.ts` returned nothing"*, *"the review asserted nothing about
 `@mapbox/search-js-react` defaults"*. Each left a finding unverified, or worded one around the
-gap, on a question only the installed package could answer. A routine clone ships no
-`node_modules`, and `start-run` step 6 already defers `worktreeSetup` until a command needs it.
-A detached worktree moves no ref and touches no branch, and `.claude/worktrees` is exempt from
-the Protected Paths guard, so the one thing a critic was missing was permission to make one.
+gap, on a question the installed package answers. The deferral those sessions obeyed is counted
+under [A routine clone is not a developer's checkout](#a-routine-clone-is-not-a-developers-checkout).
 
-`worktreeSetup` comes from the default branch, for the reason gather step 2 pins the same file:
-the branch under review may change it, and a PR that adds a command there would have the critic
-run it. The install still runs the branch's own lifecycle scripts, which is why this stays inside
-`fullTreatment` — the loop reviews the bot's PRs and a member's, nobody else's.
+The install goes in the **checkout**, which is the default branch, so the critic runs no code the
+PR wrote. Two bounds come from what `worktreeSetup` actually holds: SahajCloud's second step
+brings a PostgreSQL cluster up that no review queries, and `review-pr`'s 45-minute lease is the
+shortest in the table beside `resolve-conflicts`, so a cold install started late loses the review
+the session was there to post.
+
+**A finding that needs the branch's own tree built is still out of reach**, and stays worded
+around the gap. A worktree would reach it, and three things make that a bigger decision than this
+one: `pnpm install` runs the branch's own lifecycle scripts, an `onDemand` review fires on an
+outside contributor's PR (`decide.mjs:1043`, `:1116`), and `EnterWorktree` from the wrong checkout
+is a prompt that eats a lease.
 
 ## Documentation lives outside .claude/
 
