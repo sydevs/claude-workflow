@@ -472,7 +472,8 @@ gap, on a question the installed package answers. The deferral those sessions ob
 under [A routine clone is not a developer's checkout](#a-routine-clone-is-not-a-developers-checkout).
 
 The install goes in the **checkout**, which is the default branch, so the critic runs no code the
-PR wrote. Two bounds come from what `worktreeSetup` actually holds: SahajCloud's second step
+PR wrote — `worktreeSetup` included, which is why step 4 names where to read it, as gather step 2
+does for the same file. Two bounds come from what `worktreeSetup` actually holds: SahajCloud's second step
 brings a PostgreSQL cluster up that no review queries, and `review-pr`'s 45-minute lease is the
 shortest in the table beside `resolve-conflicts`, so a cold install started late loses the review
 the session was there to post.

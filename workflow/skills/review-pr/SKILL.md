@@ -127,8 +127,9 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
    contract surface. The diff alone cannot answer either heavy lens. **Read a file as the branch
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
    and a critic must not touch the branch. **Installing is not touching it.** Where only
-   `node_modules` can settle a finding, run the checkout's `worktreeSetup` install step — never a
-   step that starts a service, and only while the deadline leaves room to post the review.
+   `node_modules` can settle a finding, run the install step in `worktreeSetup`, read from the
+   checkout and never from the branch. Never a step that starts a service. Install only while the
+   deadline leaves room to post the review.
    (why: docs/why.md#a-critic-installs-what-it-must-read)
 
 ## Make every new piece earn its place
