@@ -461,6 +461,29 @@ reviewer returned "no correctness bugs, production ready" after a **single tool 
 ~2,800-line diff. A manual re-read then found a relationship's stored order silently dropped, so
 `og:image` unfurled the wrong photo.
 
+## A critic installs what it must read
+
+Gather step 4 forbids a checkout, because a critic must leave the branch alone. Eight sessions over
+six days read that as forbidding an install too, and said so: *"A critic cannot typecheck the
+branch"*, *"`node_modules` absent, so `grep ValidationFieldError
+node_modules/payload/dist/**/*.d.ts` returned nothing"*, *"the review asserted nothing about
+`@mapbox/search-js-react` defaults"*. Each left a finding unverified, or worded one around the
+gap, on a question the installed package answers. The deferral those sessions obeyed is counted
+under [A routine clone is not a developer's checkout](#a-routine-clone-is-not-a-developers-checkout).
+
+The install goes in the **checkout**, which is the default branch, so the critic runs no code the
+PR wrote — `worktreeSetup` included, which is why step 4 names where to read it, as gather step 2
+does for the same file. Two bounds come from what `worktreeSetup` actually holds: SahajCloud's second step
+brings a PostgreSQL cluster up that no review queries — start-run step 6 would run it, so step 4
+runs the install step alone — and `review-pr`'s 45-minute lease is the shortest in the table beside
+`resolve-conflicts`, so a cold install started late loses the review the session was there to post.
+
+**A finding that needs the branch's own tree built is still out of reach**, and stays worded
+around the gap. A worktree would reach it, and three things make that a bigger decision than this
+one: `pnpm install` runs the branch's own lifecycle scripts, an `onDemand` review fires on an
+outside contributor's PR (`decide.mjs:1043`, `:1116`), and `EnterWorktree` from the wrong checkout
+is a prompt that eats a lease.
+
 ## Documentation lives outside .claude/
 
 Writes under `.claude/` hit Claude Code's Protected Paths guard. It requires interactive approval

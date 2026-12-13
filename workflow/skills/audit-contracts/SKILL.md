@@ -29,7 +29,7 @@ The only documentation a host site reads. Verify it against the source, not agai
   full-viewport overlay. `routing=path` needs a canonical embed on the client record.
 - **Origins** — the guide lists every host the widget fetches from.
 
-Then check the two in-tree consumers still match: `WeMeditateWeb/lib/atlas-embed.ts` and the
+Then check the two in-tree consumers still match: `WeMeditateWeb/pages/map/+Page.tsx` and the
 WordPress plugin's templates.
 
 ### 2. Copied contracts are current

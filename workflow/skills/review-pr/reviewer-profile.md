@@ -47,7 +47,7 @@
    re-explanation is very unnecessary and is adding extra load to our documentation"* (#247).
    This needs several pieces — a diff that adds one is the layer reading above.
 
-   **Membership, where the diff itself creates the shared owner.** Read the diff whole before
+   **Membership, where the diff creates or adopts the shared owner.** Read the diff whole before
    reading it file by file. When it introduces a plugin, a layout or a helper module, every
    sibling it leaves outside is a finding until you can say why it stayed out: *"Shouldn't this
    endpoint and also the `requestLink` endpoint be part of the `login` plugin and then attached
@@ -61,7 +61,17 @@
    ([#826](https://github.com/sydevs/SahajCloud/pull/826)). This reading proposes no new layer and
    asks only who belongs in the one the diff built. Their prior is strong — #826 and #846 were
    both rebutted first and adopted after the reviewer repeated themselves — so a rebuttal needs a
-   reason the shared owner *cannot* hold the thing, not a reason the caller may. **Not evidence
+   reason the shared owner *cannot* hold the thing, not a reason the caller may.
+   **A convention the diff adopts counts the same as one it creates, and its unit is the call
+   sites across the repo** (2026-12-13, widening the 2026-11-15 refinement's file).
+   [SahajCloud#1320](https://github.com/sydevs/SahajCloud/pull/1320): *"Don't call
+   `createTranslator` inline"*, on four separate files, beside *"This is the correct way to use
+   `createTranslator`"* on the fifth.
+   [SahajAtlasWeb#565](https://github.com/sydevs/SahajAtlasWeb/pull/565) asked for the
+   events-parsing approach *"broadly across the code base"*, on a PR this review closed with
+   **Findings: none**, and [#564](https://github.com/sydevs/SahajAtlasWeb/pull/564) asked the same
+   of `fieldChrome`. Grep the convention's call sites, name the ones still on the old way, or say
+   why each stays. **Not evidence
    for it:** the same PRs' *"what is the difference between X and Y"* questions and the renames
    that followed them. The reviewer says those were them learning new code, not a design both
    things shared. Do not turn such a question into a duplication finding.
