@@ -473,6 +473,11 @@ gap, on a question only the installed package could answer. A routine clone ship
 A detached worktree moves no ref and touches no branch, and `.claude/worktrees` is exempt from
 the Protected Paths guard, so the one thing a critic was missing was permission to make one.
 
+`worktreeSetup` comes from the default branch, for the reason gather step 2 pins the same file:
+the branch under review may change it, and a PR that adds a command there would have the critic
+run it. The install still runs the branch's own lifecycle scripts, which is why this stays inside
+`fullTreatment` — the loop reviews the bot's PRs and a member's, nobody else's.
+
 ## Documentation lives outside .claude/
 
 Writes under `.claude/` hit Claude Code's Protected Paths guard. It requires interactive approval

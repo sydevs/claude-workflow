@@ -128,7 +128,8 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
    and a critic must not touch the branch. **A detached worktree is neither.** Where only an
    installed tree can settle a finding, run `git worktree add --detach .claude/worktrees/<slug>
-   origin/<branch>`, then the `worktreeSetup` steps that finding needs. Remove it before you end.
+   origin/<branch>`, then the `worktreeSetup` steps that finding needs, read from the default
+   branch as step 2 reads that file. Remove the worktree before you end.
    (why: docs/why.md#a-critic-installs-in-a-detached-worktree)
 
 ## Make every new piece earn its place
