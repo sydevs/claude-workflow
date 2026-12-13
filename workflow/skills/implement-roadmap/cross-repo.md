@@ -17,7 +17,7 @@ silently — a type quietly wrong, not a build error.
 **The embed contract lives in `SahajAtlasWeb/docs/embedding.md`.** Anything a host can observe —
 script-URL parameters, CSP and Permissions-Policy requirements, sizing, the URL shape — changes
 there and in `CHANGELOG.md` first, then in its two in-tree consumers:
-`WeMeditateWeb/lib/atlas-embed.ts` and the WordPress plugin's templates.
+`WeMeditateWeb/pages/map/+Page.tsx` and the WordPress plugin's templates.
 
 **The atlas URL contract is asserted byte-for-byte.** CI diffs
 `SahajAtlasWordpress/tests/atlas-url-contract.json` against SahajCloud's copy, so a change

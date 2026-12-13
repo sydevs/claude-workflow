@@ -233,7 +233,7 @@ grep -rn "<changed setting / env var / command / behaviour>" \
 - **Contract surfaces are mandatory, not discretionary.** In SahajAtlasWeb, anything a host can
   observe — script-URL parameters, CSP or Permissions-Policy, sizing, the URL shape — changes in
   `docs/embedding.md` and `CHANGELOG.md` in the same PR, and its two in-tree consumers
-  (`WeMeditateWeb/lib/atlas-embed.ts`, the WordPress plugin's templates) get checked too.
+  (`WeMeditateWeb/pages/map/+Page.tsx`, the WordPress plugin's templates) get checked too.
 
 Commit as its own `docs(<scope>):` commit, the final commit before pushing. If nothing is stale,
 say "docs checked, nothing stale" in the report.
