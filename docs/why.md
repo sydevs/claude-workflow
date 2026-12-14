@@ -1764,8 +1764,15 @@ on 2026-12-12 the three web repos held about 96,000, 73,000 and 22,000 words of 
 and SahajCloud alone had 58 `AGENTS.md` files. One more paragraph there is one more that is not
 read. So each repo keeps one table, `docs/stack.md`: the job, what to use, what not to use, and one
 path that shows it. The ladder and the scout read it before code is written, and nothing loads it
-otherwise. Each table states its own two rules: a row is added after a correction, or where the
-repo has two ways and prefers one, and a row a linter can hold becomes a lint rule and leaves.
+otherwise.
+
+The first tables kept a row only after a correction, or where two ways were live. SahajAtlasWeb's
+shipped with one row, because seven of eight candidates had one owner and nobody going around it
+(SahajAtlasWeb#680). That is the job a builder who has not met the owner writes a second time. So
+a row is any job with one owner that a builder could write twice, and it stays where a linter
+backs it: the table is read before code is written, lint after. Only a ban on a syntax lives in
+lint alone. A job a path-scoped guide owns is one line pointing at it, since the scout loads no
+such guide.
 
 ## A comment block has a line cap
 
