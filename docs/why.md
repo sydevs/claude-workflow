@@ -2268,6 +2268,27 @@ naming SahajCloud#632, a recheck session paid for when it closes. So the dispatc
 can edit a body, so the one edit refused is a non-member author's own. A member's edit makes it
 state.
 
+## A private member is not a stranger
+
+GitHub computes `author_association` for whoever asks. A member whose org membership is private is
+`MEMBER` to their own login and `CONTRIBUTOR` to a reader that cannot see org members. The
+dispatcher became such a reader on 2026-11-23, when it moved from `sydevs-bot`'s token to its own
+App (#299), which holds no `members` permission. From then on, nine tickets `Ardnived` filed with a
+`Blocked by:` line got no relationship from it, with no word in the log, while the bot's own were
+converted as before.
+
+It surfaced on 2026-12-14. `implement` on sydevs/SahajAtlasWeb#685, sydevs/WeMeditateWeb#425 and
+sydevs/SahajCloud#1409 fired three sessions at tickets whose blockers were open. Each session read
+the line, stopped, and spent the approval, so the blockers closing started nothing. A member's
+roadmap ticket lost its intake review the same way.
+
+So `byOutsider` reads the people on `assignment.respondTo` first, the list that already decides
+whose comments count, and the association only for everyone else. Copilot is on that list and is no
+person, so its markers stay text. An ignored marker is now logged with the association it was
+judged on. The App could be granted `members: read` instead, but the next token without it would
+bring the fault back in silence. A private member who is not on the list is still read as a
+stranger: add them, or have them make their membership public.
+
 ## A dispatcher-owned marker is qualified by its author
 
 A stranger's *body* marker is text, read against `author_association`. Four markers the dispatcher
