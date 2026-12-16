@@ -1,0 +1,47 @@
+{
+  "mcpServers": {
+    "cloudflare-docs": {
+      "type": "http",
+      "url": "https://docs.mcp.cloudflare.com/mcp"
+    },
+    "sentry": {
+      "type": "http",
+      "url": "https://mcp.sentry.dev/mcp"
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "headersHelper": "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" gh auth token | xargs -I{} printf '{\"Authorization\":\"Bearer %s\"}' {}"
+    },
+    "railway": {
+      "type": "stdio",
+      "command": "railway",
+      "args": [
+        "mcp"
+      ],
+      "env": {}
+    },
+    "payloadcms-docs": {
+      "type": "stdio",
+      "command": "uvx",
+      "args": [
+        "--from",
+        "mcpdoc",
+        "--with",
+        "mcp<2",
+        "mcpdoc",
+        "--urls",
+        "PayloadCMS:https://payloadcms.com/llms.txt",
+        "--transport",
+        "stdio"
+      ]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest"
+      ]
+    }
+  }
+}

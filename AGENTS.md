@@ -1,6 +1,7 @@
 # claude-workflow — contributor guide
 
-[`README.md`](README.md) explains what the plugin *is* and what each skill does. Read it first.
+[`README.md`](README.md) explains what the plugin *is* and what a person types. [`docs/loop.md`](docs/loop.md)
+explains the automation, and [`docs/plugin.md`](docs/plugin.md) the per-repo settings. Read them first.
 This file covers only what is dangerous or surprising about **editing** this repo.
 
 ## What makes this repo different from the other four

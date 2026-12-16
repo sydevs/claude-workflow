@@ -1,0 +1,11 @@
+{
+  "folders": [
+    { "path": "SahajCloud" },
+    { "path": "WeMeditateWeb" },
+    { "path": "WeMeditateApp" },
+    { "path": "SahajAtlasWeb" },
+    { "path": "SahajAtlasWordpress" },
+    { "path": "claude-workflow" }
+  ],
+  "settings": {}
+}

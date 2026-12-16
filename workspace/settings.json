@@ -1,0 +1,14 @@
+{
+  "extraKnownMarketplaces": {
+    "sydevs": {
+      "source": {
+        "source": "github",
+        "repo": "sydevs/claude-workflow"
+      },
+      "autoUpdate": true
+    }
+  },
+  "enabledPlugins": {
+    "workflow@sydevs": true
+  }
+}

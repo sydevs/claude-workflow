@@ -214,13 +214,14 @@ writes them with `issue_write`: `field_option_name` for a select, `value` for a 
 
 ### Labels (every repo, identical)
 
-Three, and the dispatcher writes two of them. Nothing else may. Whose turn it is lives in the
+Four, and the dispatcher writes three of them. Whose turn it is lives in the
 board's Status, not in a label. (why: docs/why.md#status-is-derived-never-read)
 
 | Label | Colour | Means | Written by |
 | --- | --- | --- | --- |
 | `bot:working` | blue `1D76DB` | A session holds this item. Its status comment names the handler and links the session. | the dispatcher applies it, the session removes it as its last write |
 | `proposal` | purple `5319E7` | Bot-filed, no human verdict yet. The audits count these against `maxOpenProposals`. | the dispatcher |
+| `paused` | yellow `FBCA04` | The loop leaves this PR alone until a person removes it. | the dispatcher, on `@sydevs-bot hold`, or a person; only a person removes it |
 | `ops-journal` | `0052cc` | The daily diary, in `claude-workflow` only. Every worklist query excludes it. | you, once |
 
 > **The label is what a session reads. `refs/sydevs-lease/<number>` is what decides between two
@@ -240,6 +241,7 @@ recolour alike:
 labels=(
   "bot:working|1D76DB|Lock: a cloud session is running on this item. See its status comment."
   "proposal|5319E7|Bot-filed, no human verdict yet."
+  "paused|FBCA04|The loop leaves this PR alone until a person removes this label."
 )
 for r in SahajCloud SahajAtlasWeb WeMeditateWeb SahajAtlasWordpress claude-workflow; do
   for l in "${labels[@]}"; do
@@ -842,6 +844,7 @@ judgement is the only thing that costs a session.
 | A `search_issues` query returns zero unexpectedly | The `>` in `updated:>…` was HTML-escaped to `&gt;`. It fails silently, with no error. |
 | Loop implements nothing, no error | Correct. Nothing carries an `@sydevs-bot implement` from a `respondTo` human — the gate is working. |
 | A whole repo stops handling events, one failed run named after the workflow file | The caller is an invalid workflow file. `gh workflow run <file> -R <repo>` prints the reason; nothing else does. |
+| `Workflow state` runs end in `startup_failure`, and the run page says GitHub restricts `pull_request_target` | GitHub blocks that event on public repos by default. An organization Actions policy allows it for `.github/workflows/workflow-state.yml` and the events that file lists. A trigger added to the file has to be added to the policy. |
 | `TypeError: Cannot read properties of null (reading 'status')` in `projects.mjs` | The PAT cannot see the org project. `projectV2` returns `null` with no GraphQL error — a permission answer dressed as data. |
 | `POST /repos/.../issues` or `.../labels` returns 403 | The PAT lacks **Issues: write**. The same permission covers labels, comments and issue creation. |
 | An `is:blocked` search returns the wrong issues | In issue **search** it matches the `blocked` label, not the relationship. Use GraphQL `blockedBy` on `Issue`. |

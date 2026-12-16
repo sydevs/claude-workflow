@@ -55,6 +55,7 @@ deploy to confirm, a setting, a plugin update.
 ## Hard rules
 
 - **Never `--admin`**, unless the person asks for it in this run and names the PR. It skips the queue
-  that tests the merge.
+  that tests the merge. Even then, only once every required check has passed on the head, pinned with
+  `--match-head-commit <sha>`.
 - **Never mark a draft ready, approve, dismiss a review or resolve a thread** to make a PR fit.
 - **Never fix anything here.** That is `/workflow:continue-pr`.

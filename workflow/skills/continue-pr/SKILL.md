@@ -17,6 +17,7 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 - **Fetch before anything else, and again before each push.** The loop pushes to PR branches, so a
   local copy goes stale in minutes. Work in the branch's worktree, or make one from
   `origin/<branch>`. Merge the remote in when it moved. Never force-push.
+- **Name what the loop added that nobody asked for.** Read its commits since the person last looked.
 - Read the PR body, its unresolved threads and the ticket it closes.
 
 ## 2. Show it
