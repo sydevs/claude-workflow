@@ -1,0 +1,61 @@
+---
+name: shared-local-session
+description: How a session with a person works, from the first worktree to the push. Read by every skill that starts one.
+user-invocable: false
+allowed-tools: Read, Grep, Glob, AskUserQuestion
+---
+
+# Local session
+
+A person is here and will look at the result. These rules replace what they used to type into every
+session. (why: docs/why.md#the-person-says-it-once)
+
+## Where you work
+
+- **A git worktree, never a main checkout.** Fetch first, then branch from `origin/<default>`:
+  `git fetch origin && git worktree add .claude/worktrees/<slug> -b claude/<slug> origin/<default>`,
+  run from that repo's own checkout. Reuse the worktree you are in when it is already this work's.
+- Copy the env files `.claude/workflow.json`'s `worktreeNotes` names, then run its `worktreeSetup`.
+- **One PR per repo, the producer first.** Never base a PR on another PR's branch.
+
+## What you ask
+
+- **Settle every fact yourself**: code, docs, GitHub, the web, a quick experiment. Ask only a
+  decision a person owns.
+- **Ask with `AskUserQuestion`**, at most four questions a call. The person may see only the question,
+  so put what you found and why it matters inside it. Give each option what it costs or rules out.
+  Put the one you recommend first, marked `(Recommended)`.
+- **A link in a question cannot be clicked.** Put it in the message above the question.
+
+## How you build
+
+- **Reuse before you add**: the repo's own components and helpers, an installed library, a platform
+  built-in. Each new file and function must earn its place. Delete what the change makes unused.
+- **Follow the pattern the repo uses now**, and say so when you find a better one.
+- **A choice between looks**: build the variants behind a temporary control on the page, let the
+  person pick, then delete the control and the losers.
+- **A follow-up that belongs to this change goes in this PR.** File a ticket only for work that stands
+  alone, and say why it does.
+
+## How you show it
+
+- **Merge `origin/<default>` first** and resolve conflicts, so what they see is what ships.
+- **Links to the running thing, never screenshots.** Start it with
+  `bash "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/dev-server.sh" start`, or
+  `… start library` for the component library. Open each link yourself before you give it.
+- **Link straight to the change**: the record, the story, the page with its query. Include the empty,
+  failed and edge states, and say in one line what each link shows.
+- **List what has nothing to look at**, and how each was tested.
+
+## How it ships
+
+- **A visible change waits for their yes. Anything else is pushed without asking.**
+- **Push only through `/workflow:finalize-pr`**, which holds that rule. Tell it what the person has
+  already seen and accepted.
+- **Write each choice they made in the PR body as settled**, or the critic reopens it.
+- **Never watch CI, and never offer to.** The loop repairs, reviews and marks the PR ready.
+
+## How you finish
+
+Say which PRs are open, what order they merge in and which can merge side by side, and what the person
+still has to do. Nothing left → say so in one line.

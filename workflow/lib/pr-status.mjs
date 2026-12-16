@@ -29,11 +29,13 @@ export function pullsQuery(branches, known) {
 }
 
 /** What a PR waits on, in the words a person acts on. First match wins. */
-export function prState(pr, lockLabel = 'bot:working') {
+export function prState(pr, { lock = 'bot:working', paused = 'paused' } = {}) {
+  const labelled = (name) => pr.labels?.nodes?.some((l) => l.name === name)
   if (pr.state === 'MERGED') return 'merged'
   if (pr.state === 'CLOSED') return 'closed'
   if (pr.isInMergeQueue) return 'merging'
-  if (pr.labels?.nodes?.some((l) => l.name === lockLabel)) return 'loop is working'
+  if (labelled(lock)) return 'loop is working'
+  if (labelled(paused)) return 'paused'
   if (pr.mergeable === 'CONFLICTING') return 'conflicts'
   const checks = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state
   if (checks === 'FAILURE' || checks === 'ERROR') return 'checks failed'

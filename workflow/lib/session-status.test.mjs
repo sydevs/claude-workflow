@@ -15,6 +15,7 @@ const checks = (state) => ({ commits: { nodes: [{ commit: { statusCheckRollup: {
 test('prState: what a person would act on comes first', () => {
   assert.equal(prState({ state: 'MERGED', ...checks('FAILURE') }), 'merged')
   assert.equal(prState({ ...open, labels: { nodes: [{ name: 'bot:working' }] }, mergeable: 'CONFLICTING' }), 'loop is working')
+  assert.equal(prState({ ...open, labels: { nodes: [{ name: 'paused' }] }, isDraft: true }), 'paused')
   assert.equal(prState({ ...open, mergeable: 'CONFLICTING', ...checks('FAILURE') }), 'conflicts')
   assert.equal(prState({ ...open, ...checks('FAILURE'), isDraft: true }), 'checks failed')
   assert.equal(prState({ ...open, isDraft: true, ...checks('SUCCESS') }), 'draft')

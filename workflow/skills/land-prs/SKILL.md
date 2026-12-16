@@ -1,0 +1,60 @@
+---
+name: land-prs
+description: Merge your finished pull requests in the right order, after one yes from you.
+argument-hint: '[PR links, or nothing for this session''s PRs]'
+disable-model-invocation: true
+allowed-tools: Bash(gh pr view:*), Bash(gh pr list:*), Bash(gh pr checks:*), Bash(gh pr merge * --auto), Bash(gh api graphql:*), Bash(node *lib/session-status.mjs*), Read, Grep, Glob, AskUserQuestion
+---
+
+# Land pull requests
+
+Turn on auto-merge for PRs that are finished, in an order that breaks nothing. GitHub does the
+merging: its rules, then the merge queue. (why: docs/why.md#github-owns-the-merge)
+
+## 1. Find them
+
+The links given, or every open PR this session opened or pushed to. Read `org` and `labels` from
+`loop-config.json`. For each PR read its state, draft flag, labels, review decision, unresolved
+threads, failing checks, mergeability and what it closes.
+
+## 2. Work out the order
+
+- **A producer merges before its consumer**, by the contracts in the workspace `CLAUDE.md`, the
+  `contractSync` list in `loop-config.json`, and a "merges after" line in a PR body.
+- Everything else can go side by side. Say so, so nobody waits for nothing.
+
+## 3. Show it, and ask once
+
+One table: the PR with its link, whether it can go, its place in the order and why. A PR cannot go
+when it is:
+
+| State | Who moves it |
+| --- | --- |
+| a draft, red, or in conflict | The loop. GitHub refuses auto-merge on a draft. |
+| missing its approval, or with an open thread | The person named. Give the thread's link. |
+| labelled `paused` | Whoever paused it. |
+
+Then ask for one yes covering every PR that can go.
+
+## 4. Turn on auto-merge
+
+`gh pr merge <n> --repo <org>/<repo> --auto` for each PR. Leave the merge method to the queue.
+
+- **Wait only between a producer and its consumer**, and only for that merge. Check about once a
+  minute, for thirty minutes at most, then say where it stands and stop.
+- **A contract sync**: the consumer's re-sync has to land on its PR first. Say so, and leave it to
+  the loop.
+- **Something goes red, or the queue drops a PR** → stop at that PR, say why, and leave it to the
+  loop. Carry on with the ones that do not depend on it.
+
+## 5. Report
+
+What merged, what is queued, what did not go and who moves it. Then what is still to do by hand: a
+deploy to confirm, a setting, a plugin update.
+
+## Hard rules
+
+- **Never `--admin`**, unless the person asks for it in this run and names the PR. It skips the queue
+  that tests the merge.
+- **Never mark a draft ready, approve, dismiss a review or resolve a thread** to make a PR fit.
+- **Never fix anything here.** That is `/workflow:continue-pr`.

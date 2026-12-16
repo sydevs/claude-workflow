@@ -138,7 +138,8 @@ Report each one that applies, as a step the user still owes:
 
 ## 9. Older sessions' leftovers
 
-Prune what earlier sessions left, without asking:
+Each new session already sweeps what an ended one left two days ago, where its work is pushed. Prune
+the rest now, without asking:
 
 - `node cleanup.mjs prune` — dead server state, and records of worktrees whose directory is gone.
 - `node cleanup.mjs remove --orphans <path>…` with every `orphanWorktrees` path.

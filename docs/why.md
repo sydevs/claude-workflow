@@ -2796,6 +2796,14 @@ writes decisions into the body (a human's edit, which later runs reconcile aroun
 comment with no bot mention, so nothing fires or races. It shows a diff first and re-reads a body
 changed since reading. Replying on GitHub still works without a local session.
 
+## A roadmap is sorted in one go
+
+Half the open goals (16 of 32, December 2026) belonged to no milestone, and nothing ever came back to
+one that was already done. Asked one goal at a time, grouping them is thirty questions, and each answer
+depends on the others. One table shows the whole shape, and one yes applies it. Evidence is required
+to close a goal because age alone has been wrong: a goal waiting its turn looks the same as one nobody
+wants.
+
 ## A goal gets one ticket per repo
 
 **This supersedes [Split at reviewability seams](#split-at-reviewability-seams)**, and the split
@@ -2998,6 +3006,14 @@ A later fix can still change the look, so one that touches a component, style or
 The critic reads the diff and the PR body, never the conversation. A choice the owner made in a local
 session looked to it like an oversight, and it raised the choice as a finding that the next run then
 "fixed". Naming the choice in the body as settled, with its reason, is what stops that.
+
+## The person says it once
+
+Across two months of local sessions the same instructions were typed again and again: use a worktree,
+ask me with options, give me links and not screenshots, merge main first, reuse what exists, do not
+watch CI. Each was missed in some session, and each miss cost a round. `shared-local-session` holds
+them once, and every skill that starts a session with a person reads it first, so a command is enough
+to begin. A rule belongs there only if a person has had to repeat it.
 
 ## The status row spends no tokens
 
