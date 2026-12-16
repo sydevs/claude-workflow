@@ -15,7 +15,7 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting, refOf, refText } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
@@ -489,7 +489,7 @@ function evaluateOpenPr(s, config) {
   // with no CI is green the moment the PR opens, so without this the critic
   // fires while implement is still pushing.
   // (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
-  if (s.linkedLocked?.length) return [note(`${String(s.linkedLocked[0]).includes('#') ? '' : '#'}${s.linkedLocked[0]} is still locked — its session owns this branch`)]
+  if (s.linkedLocked?.length) return [note(`${refText(s.linkedLocked[0], s.repo)} is still locked — its session owns this branch`)]
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
@@ -628,7 +628,7 @@ function refuseOpenQuestions(s, config, facts) {
   ]
 }
 
-const refList = (list) => list.map((b) => '#' + b.number).join(', ')
+const refList = (list, here) => list.map((b) => refText(b, here)).join(', ')
 
 /**
  * `implement` approves, and starts the build when nothing stands in the way.
@@ -638,12 +638,12 @@ const refList = (list) => list.map((b) => '#' + b.number).join(', ')
  */
 function implementTicket(s, config, facts) {
   const prs = inFlight(s)
-  if (prs) return [commentOnce(`in-flight ${prs[0]}`, `#${prs[0]} is already open for this ticket, so I will not start a second implementation.`)]
+  if (prs) return [commentOnce(`in-flight ${refText(prs[0], s.repo)}`, `${refText(prs[0], s.repo)} is already open for this ticket, so I will not start a second implementation.`)]
   if (s.openQuestions?.open) return refuseOpenQuestions(s, config, facts)
   const out = [approve(s, facts.author)]
   if (parked(s)) out.push(hold(null), note(`hold until ${s.park.until} cleared — implement answers it`))
   if (s.blockedByOpen.length) {
-    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen)}, and starts by itself when the last one closes.`))
+    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen, s.repo)}, and starts by itself when the last one closes.`))
   }
   if (s.locked) return out.concat(recheck())
   if (s.parent?.setBuild) return out.concat(note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`))
@@ -675,7 +675,7 @@ function implementGoal(s, config, facts) {
   if (s.openQuestions?.open) return refuseOpenQuestions(s, config, facts)
   const out = [approve(s, facts.author)]
   if (s.blockedByOpen.length) {
-    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen)}, and is planned by itself when the last one closes.`))
+    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen, s.repo)}, and is planned by itself when the last one closes.`))
   }
   if (parked(s)) out.push(hold(null), note(`hold until ${s.park.until} cleared — implement answers it`))
   const open = (s.children || []).filter((c) => c.state === 'open')
@@ -683,8 +683,6 @@ function implementGoal(s, config, facts) {
   if (s.locked) return out.concat(recheck())
   return out.concat(record({ approveOnPlan: { by: facts.author || null } }), fire('implement-roadmap', { mode: planned(s) && open.length ? 'replan' : 'plan' }))
 }
-
-const refOf = (c) => `${c.repo?.full || `${c.owner}/${c.repo}`}#${c.number}`
 
 /**
  * The unstarted children one session can build together: each blocked only
@@ -920,7 +918,7 @@ function startApproved(s, config, commentId) {
     if (s.locked) return [recheck()]
     return [record({ approveOnPlan: { by: s.record.approved.by || null } }), fire('implement-roadmap', { mode: 'plan' })]
   }
-  if (inFlight(s)) return [note(`#${inFlight(s)[0]} is already open for it`)]
+  if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
   if (s.openQuestions?.open) return withdraw(s).concat(refuseOpenQuestions(s, config, { commentId }))
   if (s.locked) return [recheck()]
   if (s.parent?.setBuild) return [note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`)]
@@ -1015,7 +1013,7 @@ function route(target, s, config) {
     // a question if the ticket is not free after all.
     // (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
     case 'unblock-check': {
-      if (s.blockedByOpen.length) return [note(`still blocked by ${refList(s.blockedByOpen)}`)]
+      if (s.blockedByOpen.length) return [note(`still blocked by ${refList(s.blockedByOpen, s.repo)}`)]
       if (parked(s)) return [note(`held until ${s.park.until}`)]
       if (s.kind !== 'issue') return [note('not an issue')]
       if (s.item.state !== 'open') return [note('closed')]
@@ -1025,7 +1023,7 @@ function route(target, s, config) {
       // never before it lands; the sweep catches one that needs none.
       if (inFlight(s)) {
         if (config.contractSync?.consumers?.[s.repo.name]) return [note('free — its PR arms after the contract re-sync lands')]
-        return [targets(inFlight(s).map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'ci' })))]
+        return [targets(inFlight(s).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))]
       }
       if (s.parent?.setBuild) return [note('free — its goal\'s set build is building it')]
       if (s.record?.approved) return startApproved(s, config, `unblocked-${facts.closedNumber || s.park?.until || ''}`)
@@ -1084,7 +1082,7 @@ function route(target, s, config) {
     // closes. (why: docs/why.md#children-are-approved-together)
     case 'approve': {
       if (s.item.state !== 'open') return [note('closed — nothing to approve')]
-      if (inFlight(s)) return [note(`#${inFlight(s)[0]} is already open for it`)]
+      if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
       if (s.openQuestions?.open) return [commentOnce('approve-open-questions', `Not started: ${s.openQuestions.open} open question(s) here still need an answer.`)]
       plan.push(label([], [L.proposal]), approve(s, facts.by), ...clearHandback(s))
       if (parked(s)) plan.push(hold(null))
@@ -1143,7 +1141,7 @@ function route(target, s, config) {
     case 'pull_request.reopened': {
       plan.push(ensure())
       if (target.reason === 'pull_request.opened' && fullTreatment(s.pr?.user?.login, config)) {
-        plan.push(targets(s.linkedIssues.map((n) => ({ repo: s.repo, kind: 'issue', number: n, reason: 'linked-in-flight' }))))
+        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-in-flight' }))))
       }
       return plan.concat(evaluatePr(s, config))
     }
@@ -1165,7 +1163,7 @@ function route(target, s, config) {
         for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(li.number, li.sentry.id))
         plan.push(targets(s.otherOpenBotPrs.map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'conflict-scan' }))))
       } else if (isBot(s.pr?.user?.login, config)) {
-        plan.push(targets(s.linkedIssues.map((n) => ({ repo: s.repo, kind: 'issue', number: n, reason: 'linked-abandoned', facts: { pr: s.pr.number } }))))
+        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-abandoned', facts: { pr: refText({ repo: s.repo, number: s.pr.number }, r.repo) } }))))
       }
       return plan
     }
@@ -1173,7 +1171,7 @@ function route(target, s, config) {
     // a rerun there sends the next session to rebuild work somebody dropped.
     case 'linked-abandoned':
       if (s.item.state !== 'open') return [...withdraw(s), note('the ticket closed with its PR')]
-      return [...withdraw(s), commentOnce(`abandoned ${facts.pr}`, `#${facts.pr} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
+      return [...withdraw(s), commentOnce(`abandoned ${facts.pr}`, `${facts.pr} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
     // Drafts too: evaluatePr already leaves a branch a session holds alone.
     case 'conflict-scan':
       return evaluatePr(s, config)
@@ -1232,7 +1230,7 @@ function route(target, s, config) {
         // A set build answers with its PRs, which carry the turn from here.
         if (finished === 'implement' && kids.some((c) => c.state === 'open') && !unstarted(s).length) {
           // Every PR event during the build was held, so each PR is read now.
-          const prs = kids.flatMap((c) => (c.prNumbers || []).map((n) => ({ repo: c.repo, kind: 'pr', number: n, reason: 'ci' })))
+          const prs = kids.flatMap((c) => (c.prRefs || []).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))
           return plan.concat(prs.length ? [targets(prs)] : [], note('the set build answered with its PRs'))
         }
         // write-ticket promoted it, or it was typed while a session ran.

@@ -3,7 +3,8 @@
  *
  * These answer questions no one decider owns: whether a login is the loop's
  * own, whether a PR gets the loop at all, what the snapshot's clock says,
- * what kind of item this is. Membership is the whole small, pure family, not
+ * what kind of item this is, how a reference to another one reads. Membership
+ * is the whole small, pure family, not
  * only the members a cycle forced out — a line drawn where a cycle happened
  * to fall could not place the next one. `decide.mjs` keeps a predicate whose
  * dependency tail is its own, like `needsAddressReview`, and merge policy is
@@ -137,3 +138,18 @@ export function threadsWaiting(s, config) {
     return cs.length > 0 && isBot(cs[cs.length - 1].author, config) && (isQuestion(cs[0], config) || cs.length > 1 || !isBot(cs[0].author, config))
   })
 }
+
+/**
+ * A reference as `owner/repo#N`, from either shape the dispatcher carries: a
+ * target's `{ repo: { full }, number }` or a dependency's
+ * `{ owner, repo, number }`. Always qualified, so it also serves as a key.
+ */
+export const refOf = (c) => `${c.repo?.full || `${c.owner}/${c.repo}`}#${c.number}`
+
+/**
+ * The same reference as prose, read from `here` — a snapshot's `repo`: `#N` in
+ * that repository, `owner/repo#N` in any other. A bare `#N` resolves against
+ * whichever repository renders it, so a reference that crossed one must carry
+ * it. (why: docs/why.md#a-reference-carries-its-repository)
+ */
+export const refText = (c, here) => (refOf(c) === `${here?.full}#${c.number}` ? `#${c.number}` : refOf(c))

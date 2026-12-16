@@ -16,7 +16,7 @@
  * (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
  */
 
-import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf } from './predicates.mjs'
+import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf, refText } from './predicates.mjs'
 import { botTranslationOnly, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyVerdict, translationPlan } from './approvals.mjs'
 import { needsAddressReview } from './decide.mjs'
 
@@ -38,7 +38,7 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   if (s.kind === 'pr') return prStatus(s, config, locked, rec)
   if (s.item?.state !== 'open') return out('done', 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
-  if (s.openPrsClosingIt?.length) return out('done', `#${s.openPrsClosingIt.join(', #')} is open for it`)
+  if (s.openPrsClosingIt?.length) return out('done', `${s.openPrsClosingIt.map((r) => refText(r, s.repo)).join(', ')} is open for it`)
   if (rec.pending) return out('pending', `${rec.pending.handler}: ${rec.pending.reason}`, true)
   if (rec.recheck) return out('pending', 'an event arrived while it was locked', true)
   if (isRoadmap(s, config)) return goalStatus(s, config, rec, now)
@@ -86,7 +86,7 @@ function prStatus(s, config, locked, rec) {
   const pr = s.pr
   if (!pr || pr.state !== 'open') return out('done', pr?.merged ? 'merged' : 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
-  if (s.linkedLocked?.length) return out('pending', `the session on ${s.linkedLocked[0]} owns this branch`)
+  if (s.linkedLocked?.length) return out('pending', `the session on ${refText(s.linkedLocked[0], s.repo)} owns this branch`)
   const author = pr.user?.login
   if (!fullTreatment(author, config)) return out('awaiting', 'outside PR — the bot answers a mention only')
   if (stackedPr(s)) return out('awaiting', `stacked on ${pr.base.ref} — merge it there, or retarget it to ${pr.base.defaultBranch}`)

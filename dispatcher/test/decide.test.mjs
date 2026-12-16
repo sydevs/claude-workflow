@@ -23,6 +23,9 @@ const green = { green: true, reason: '3 check(s) green', running: [], failing: [
 const red = { green: false, reason: 'failing: CI', running: [], failing: [{ name: 'CI' }] }
 const running = { green: false, reason: 'still running', running: [{ name: 'CI' }], failing: [] }
 
+/** A reference as `gather` builds one: the item's own repository, never a bare number. */
+const ref = (number, name = 'SahajCloud') => ({ repo: { owner: 'sydevs', name, full: `sydevs/${name}` }, number })
+
 function prSnap(over = {}) {
   return {
     kind: 'pr',
@@ -261,10 +264,17 @@ test('an implement verb from a human authorises and fires at once — there is n
   assert.ok(p.some((a) => a.type === 'fire' && a.handler === 'implement'))
 })
 
+test('a PR in another repository is named in full, and still refuses a second build', () => {
+  const s = issueSnap({ openPrsClosingIt: [ref(378, 'claude-workflow')] })
+  const p = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER' } }, s, config)
+  assert.match(p.find((a) => a.type === 'comment').body, /^sydevs\/claude-workflow#378 is already open for this ticket/)
+  assert.ok(!p.some((a) => a.type === 'fire'), 'merging it still closes this ticket')
+})
+
 test('implement on a blocked or in-flight ticket is refused', () => {
-  const blocked = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER' } }, issueSnap({ blockedByOpen: [{ number: 3 }] }), config)
+  const blocked = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER' } }, issueSnap({ blockedByOpen: [{ owner: 'sydevs', repo: 'SahajCloud', number: 3, state: 'open' }] }), config)
   assert.ok(!blocked.some((a) => a.type === 'fire'))
-  const inflight = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER' } }, issueSnap({ openPrsClosingIt: [44] }), config)
+  const inflight = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER' } }, issueSnap({ openPrsClosingIt: [ref(44)] }), config)
   assert.ok(!inflight.some((a) => a.type === 'fire'))
 })
 
@@ -405,7 +415,7 @@ test('journal issues are ignored everywhere', () => {
 })
 
 test('a merged PR resolves Sentry for linked issues and scans other ready bot PRs', () => {
-  const s = prSnap({ pr: { ...prSnap().pr, state: 'closed', draft: false }, linkedIssueDetails: [{ number: 3, sentry: { id: '55' } }], otherOpenBotPrs: [8, 9], linkedIssues: [3] })
+  const s = prSnap({ pr: { ...prSnap().pr, state: 'closed', draft: false }, linkedIssueDetails: [{ number: 3, sentry: { id: '55' } }], otherOpenBotPrs: [8, 9], linkedIssues: [ref(3)] })
   const p = decide({ reason: 'pull_request.closed', facts: { merged: true } }, s, config)
   assert.ok(p.some((a) => a.type === 'sentry' && a.id === '55'))
   assert.equal(p.find((a) => a.type === 'targets').list.length, 2)
@@ -445,7 +455,7 @@ test('a blocker closing starts an approved ticket at once, and tells you about a
 })
 
 test('unblock-check with a blocker still open writes nothing — Status follows the relationship', () => {
-  const snap = issueSnap({ item: { number: 195, labels: [] }, blockedByOpen: [{ number: 695 }], record: { approved: { by: 'Ardnived' } } })
+  const snap = issueSnap({ item: { number: 195, labels: [] }, blockedByOpen: [{ owner: 'sydevs', repo: 'SahajCloud', number: 695, state: 'open' }], record: { approved: { by: 'Ardnived' } } })
   const p = decide({ reason: 'unblock-check', facts: {} }, snap, config)
   assert.deepEqual(types(p), ['note'])
   assert.match(p[0].text, /still blocked by #695/)
@@ -461,7 +471,7 @@ test('implement on a held ticket clears the hold and starts it', () => {
 
 test('implement on a blocked ticket approves it, says what it waits on, and fires nothing', () => {
   const verb = { reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'MEMBER', commentId: 77 } }
-  const p = decide(verb, issueSnap({ item: { number: 9, labels: [] }, blockedByOpen: [{ number: 695 }] }), config)
+  const p = decide(verb, issueSnap({ item: { number: 9, labels: [] }, blockedByOpen: [{ owner: 'sydevs', repo: 'SahajCloud', number: 695, state: 'open' }] }), config)
   assert.ok(!p.some((a) => a.type === 'fire'))
   assert.ok(p.some((a) => a.type === 'record' && a.patch.approved?.by === 'Ardnived'), 'Pending, not Blocked: the approval is kept')
   assert.match(p.find((a) => a.type === 'comment').body, /waits on #695, and starts by itself/)
@@ -470,21 +480,21 @@ test('implement on a blocked ticket approves it, says what it waits on, and fire
 test('a PR whose linked issue is still locked belongs to that session alone', () => {
   // A repo with no CI reads a draft green the moment it opens.
   // Without this the critic fires while implement is still pushing.
-  const draft = (over) => prSnap({ pr: { ...prSnap().pr, draft: true, changed_files: 8, additions: 120 }, linkedIssues: [729], ...over })
-  assert.deepEqual(types(evaluatePr(draft({ linkedLocked: [729] }), config)), ['note'], 'held')
+  const draft = (over) => prSnap({ pr: { ...prSnap().pr, draft: true, changed_files: 8, additions: 120 }, linkedIssues: [ref(729)], ...over })
+  assert.deepEqual(types(evaluatePr(draft({ linkedLocked: [ref(729)] }), config)), ['note'], 'held')
   const freed = evaluatePr(draft({ linkedLocked: [] }), config)
   assert.ok(freed.some((a) => a.type === 'fire' && a.handler === 'review-pr'), 'the same PR, once the issue unlocks')
 })
 
 test('an implement verb is answered by the PR, not re-dispatched on unlock', () => {
   const verb = [{ author: 'Ardnived', createdAt: '2026-09-09T12:00:00Z', body: '@sydevs-bot implement', id: 1 }]
-  const withPr = issueSnap({ comments: verb, openPrsClosingIt: [742], botSpokeLast: false })
+  const withPr = issueSnap({ comments: verb, openPrsClosingIt: [ref(742)], botSpokeLast: false })
   const p = decide({ reason: 'unlock', facts: { handler: 'implement' } }, withPr, config)
   assert.ok(!p.some((a) => a.type === 'targets'), 'no second dispatch')
   assert.ok(!p.some((a) => a.type === 'record' && 'approved' in a.patch), 'the approval stands while its PR is open')
 
   // Any other verb still re-derives, and implement does too when no PR exists.
-  const revise = issueSnap({ comments: [{ ...verb[0], body: '@sydevs-bot revise' }], openPrsClosingIt: [742] })
+  const revise = issueSnap({ comments: [{ ...verb[0], body: '@sydevs-bot revise' }], openPrsClosingIt: [ref(742)] })
   assert.ok(decide({ reason: 'unlock', facts: { handler: 'implement' } }, revise, config).some((a) => a.type === 'targets'))
   const noPr = issueSnap({ comments: verb, openPrsClosingIt: [] })
   assert.ok(decide({ reason: 'unlock', facts: { handler: 'implement' } }, noPr, config).some((a) => a.type === 'targets'))
@@ -559,7 +569,7 @@ test('a merged PR is nobody\'s turn when its session finally unlocks', () => {
 test('a ticket born blocked writes no state of its own — Status reads the relationship', () => {
   // SahajCloud#780 got awaiting at 08:23:07 and blocked at 08:23:09: two
   // writers. Now nothing in the plan names a state; one derivation does.
-  const blocked = issueSnap({ item: { number: 780, labels: [], author: 'sydevs-bot' }, blockedByOpen: [{ number: 700 }] })
+  const blocked = issueSnap({ item: { number: 780, labels: [], author: 'sydevs-bot' }, blockedByOpen: [{ owner: 'sydevs', repo: 'SahajCloud', number: 700, state: 'open' }] })
   const p = decide({ reason: 'issues.opened' }, blocked, config)
   assert.deepEqual(p.filter((a) => a.type === 'label').flatMap((a) => a.add), ['proposal'])
   assert.equal(p[p.length - 1].type, 'syncStatus')
@@ -606,8 +616,8 @@ test('a ready consumer is armed only once its producer has closed', () => {
 })
 
 test('a PR whose goal holds the set build lock is left to that session', () => {
-  assert.deepEqual(types(evaluatePr(prSnap({ linkedLocked: ['sydevs/SahajAtlasWeb#300'] }), config)), ['note'])
-  assert.match(evaluatePr(prSnap({ linkedLocked: ['sydevs/SahajAtlasWeb#300'] }), config)[0].text, /^sydevs\/SahajAtlasWeb#300 is still locked/)
+  assert.deepEqual(types(evaluatePr(prSnap({ linkedLocked: [ref(300, 'SahajAtlasWeb')] }), config)), ['note'])
+  assert.match(evaluatePr(prSnap({ linkedLocked: [ref(300, 'SahajAtlasWeb')] }), config)[0].text, /^sydevs\/SahajAtlasWeb#300 is still locked/)
 })
 
 // ---- a feature is built in one session (why: docs/why.md#a-feature-is-built-in-one-session)
@@ -622,7 +632,7 @@ const asked = (over = {}) => issueSnap({
 })
 
 test('a draft with a body checklist goes to the critic: a PR opens only once its ticket is built', () => {
-  const s = prSnap({ item: { number: 5, labels: [], body: '## Summary\n- x\n\n## Phases\n- [x] one\n- [ ] two\n\nCloses #9' }, linkedIssues: [9] })
+  const s = prSnap({ item: { number: 5, labels: [], body: '## Summary\n- x\n\n## Phases\n- [x] one\n- [ ] two\n\nCloses #9' }, linkedIssues: [ref(9)] })
   assert.deepEqual(types(evaluatePr(s, config)), ['fire:review-pr'])
 })
 
@@ -1004,7 +1014,7 @@ test('a red, conflicted draft gets resolve-conflicts, not fix-ci', () => {
 
 test('a conflicted draft whose branch a session holds is left to it', () => {
   assert.deepEqual(types(evaluatePr(conflicted({ locked: true }), config)), ['recheck'])
-  assert.deepEqual(types(evaluatePr(conflicted({ linkedLocked: [9] }), config)), ['note'])
+  assert.deepEqual(types(evaluatePr(conflicted({ linkedLocked: [ref(9)] }), config)), ['note'])
 })
 
 test('a conflict-scan after a merge re-derives a draft too', () => {
