@@ -25,8 +25,8 @@ The record's `flags.mode`:
 | Mode | Fired by | Job |
 | --- | --- | --- |
 | `intake` | a member's new goal, or one typed Roadmap | The full review |
-| `revise` | `@sydevs-bot revise` or `review`, or a bare mention | Fold in answers and edits, and review again what they changed |
-| `block` | `block until <reason>` or `block <reason>` | As in `loop-write-ticket`, on the goal |
+| `revise` | `@sydevs-bot revise`, or a bare mention | Fold in answers and edits, and review again what they changed |
+| `block` | `hold until <reason>` | As in `loop-write-ticket`, on the goal |
 | `verify` | the last child closing | Check what shipped against the goal |
 
 ## Read

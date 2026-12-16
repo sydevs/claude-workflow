@@ -128,7 +128,7 @@ Never promote a `Bug`, and never promote a roadmap child — escalate instead.
 
 The dispatcher then routes the ticket to `revise-roadmap`.
 
-## `block` — a human said `block until <reason>` or `block <reason>`
+## `block` — a human said `hold` with a reason in words
 
 Turn the reason into one of two things the dispatcher can wait on without a session:
 

@@ -17,7 +17,7 @@
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
 import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, paused, threadsWaiting } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
-import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
+import { parseVerb, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
 import { failedDeploys } from '../workflow/lib/railway.mjs'
 
@@ -728,43 +728,21 @@ function approveChildren(s, config, facts) {
 }
 
 /**
- * `hold` on a PR adds the `paused` label; a person removes it. A date is
- * refused because nothing on a PR would read it, and `block` because a blocker
- * belongs on the ticket. Auto-merge goes off with it, or GitHub would merge
+ * `hold` on a PR adds the `paused` label; a person removes it. A date or an
+ * issue to wait for is refused: nothing on a PR would read it. Auto-merge goes off with it, or GitHub would merge
  * what was asked to wait. (why: docs/why.md#a-pr-is-paused-by-a-label)
  */
-function pausePr(s, config, facts, verb) {
+function pausePr(s, config, facts) {
   const p = config.dispatch.commandPrefix
   const name = config.labels.paused
   const key = `pr-park ${facts.commentId || ''}`
-  if (verb === 'block') return [commentOnce(key, `Not blocked: a blocker belongs on the ticket. Say \`${p} hold\` to pause this PR.`)]
-  if (parseHold(facts.body, config.dispatch, nowOf(s)).form === 'date') return [commentOnce(key, `Not paused: a PR has no date to wait for. Say \`${p} hold\` to pause it until you remove the \`${name}\` label.`)]
+  if (['date', 'on'].includes(parseHold(facts.body, config.dispatch, config.org, nowOf(s)).form)) return [commentOnce(key, `Not paused: a PR cannot wait for a date or an issue. Say \`${p} hold\` to pause it until you remove the \`${name}\` label.`)]
   const armed = Boolean(s.pr?.autoMergeArmed)
   return [
     label([name], []),
     ...(armed ? [disarmAutoMerge()] : []),
     commentOnce(key, `Paused: no review, repair or merge from me here${armed ? ', and auto-merge is off' : ''}. Remove the \`${name}\` label when I should carry on, and mention me to start at once.`),
   ]
-}
-
-/**
- * `block on <ref>` is mechanical, and keeps an approval: the ticket starts
- * when the last blocker closes. `block until <reason>` and `block <reason>`
- * ask a session to turn the reason into a relationship or a hold.
- * (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
- */
-function blockVerb(s, config, facts) {
-  const p = config.dispatch.commandPrefix
-  const b = parseBlock(facts.body, config.dispatch, config.org)
-  const key = facts.commentId || ''
-  if (b.form === 'on') {
-    if (!b.refs.length) return [commentOnce(`block-refused ${key}`, `Not blocked: name the blocker as a full issue URL or \`owner/repo#N\`, for example \`${p} block on ${config.org}/SahajCloud#632\`.`)]
-    const refs = b.refs.map((r) => `${r.owner}/${r.repo}#${r.number}`).join(', ')
-    const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
-    return [relationships(b.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
-  }
-  if (s.locked) return [recheck()]
-  return [fire(isRoadmap(s, config) ? 'revise-roadmap' : 'revise', { mode: 'block' })]
 }
 
 /**
@@ -781,15 +759,23 @@ function defaultHoldDate(s, config) {
 }
 
 /**
- * `hold [until] <N days|weeks|months|date>` parks the ticket on a date, and
- * withdraws any approval: a held ticket comes back to you, never straight
- * into a build. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
+ * `hold [until] …` parks a ticket. On a date, the approval is withdrawn: it
+ * comes back to you, never straight into a build. On an issue, the approval
+ * is kept, and the ticket starts when the last one closes. Any other words go
+ * to a session, which turns them into one of those.
+ * (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
  */
 function holdVerb(s, config, facts) {
   const p = config.dispatch.commandPrefix
   const key = facts.commentId || ''
-  const h = parseHold(facts.body, config.dispatch, nowOf(s))
-  if (h.form === 'invalid') return [commentOnce(`hold-refused ${key}`, `Not held: \`${h.text}\` is not a date. Say \`${p} hold\`, \`${p} hold 3 weeks\`, \`${p} hold 2 months\` or \`${p} hold until 2026-12-01\`.`)]
+  const h = parseHold(facts.body, config.dispatch, config.org, nowOf(s))
+  if (h.form === 'on') {
+    if (!h.refs.length) return [commentOnce(`block-refused ${key}`, `Not held: name the issue as a full URL or \`owner/repo#N\`, for example \`${p} hold until ${config.org}/SahajCloud#632\`.`)]
+    const refs = h.refs.map((r) => `${r.owner}/${r.repo}#${r.number}`).join(', ')
+    const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
+    return [relationships(h.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
+  }
+  if (h.form === 'reason') return s.locked ? [recheck()] : [fire(isRoadmap(s, config) ? 'revise-roadmap' : 'revise', { mode: 'block' })]
   const date = h.form === 'default' ? defaultHoldDate(s, config) : h.date
   const days = config.issueFields?.holdUntil?.maxHorizonDays ?? 180
   const today = nowOf(s).toISOString().slice(0, 10)
@@ -1066,7 +1052,7 @@ function route(target, s, config) {
         // review or a thread reply on a PR it works needs none.
         // (why: docs/why.md#a-bot-pr-answers-a-mention-or-a-review)
         if (!v.mentioned) return [note(`${fullTreatment(s.pr?.user?.login, config) ? 'worked' : 'outside'} PR comment, no mention — ignored`)]
-        if (v.verb === 'hold' || v.verb === 'block') return pausePr(s, config, facts, v.verb)
+        if (v.verb === 'hold') return pausePr(s, config, facts)
         // Asked while paused: say why nothing happens, or the ask is lost.
         if (paused(s, config)) return [commentOnce(`paused ${facts.commentId || ''}`, `This PR is paused, so I did nothing. Remove the \`${config.labels.paused}\` label, then mention me again.`)]
         // `approve` vouches for the author's own PR only; anyone else approves
@@ -1085,7 +1071,6 @@ function route(target, s, config) {
       const v = parseVerb(facts.body, config.dispatch, 'issue')
       if (!v.mentioned) return [note('no mention — ignored')]
       plan.push(label([], [L.proposal]), react('eyes'), ...clearHandback(s))
-      if (v.verb === 'block') return plan.concat(blockVerb(s, config, facts))
       if (v.verb === 'hold') return plan.concat(holdVerb(s, config, facts))
       if (v.verb === 'implement') return plan.concat(isRoadmap(s, config) ? implementGoal(s, config, facts) : implementTicket(s, config, facts))
       // `revise`, `review`, or a bare mention: the ticket is changing, so any

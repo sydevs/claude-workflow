@@ -126,28 +126,32 @@
       "issue": [
         "implement",
         "revise",
+        "hold",
         "review",
-        "block",
-        "hold"
+        "block"
       ],
       "pr": [
-        "address",
-        "review",
         "revise",
-        "block",
+        "review",
         "hold",
-        "approve"
+        "approve",
+        "fix",
+        "address",
+        "block"
       ],
       "aliases": {
         "issue": {
-          "review": "revise"
+          "review": "revise",
+          "block": "hold"
         },
         "pr": {
-          "revise": "review"
+          "fix": "revise",
+          "address": "revise",
+          "block": "hold"
         }
       },
       "unknownIssue": "revise",
-      "unknownPr": "address"
+      "unknownPr": "revise"
     },
     "timeoutsMinutes": {
       "implement": 360,

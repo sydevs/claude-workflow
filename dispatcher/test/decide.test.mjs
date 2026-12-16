@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { ASKED, decide, evaluatePr, isDispatcherComment } from '../decide.mjs'
 import { parseRequest } from '../markers.mjs'
 import { _internal as gatherInternal } from '../gather.mjs'
+import { readFileSync } from 'node:fs'
+
+const REAL = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
 
 const config = {
   org: 'sydevs',
@@ -12,7 +15,7 @@ const config = {
   ceilings: { ciFixIterations: 3 },
   mergePolicy: { loopMayNotMerge: ['claude-workflow'] },
   review: { bodyHeader: '## 🧐 Adversarial review', skipWhen: { maxFiles: 2, maxLines: 40 } },
-  dispatch: { commandPrefix: '@sydevs-bot', maxAttempts: 3, pendingDueMinutes: 120, verbs: { issue: ['implement', 'revise', 'review', 'block', 'hold'], pr: ['address', 'review', 'revise', 'block', 'hold'], aliases: { issue: { review: 'revise' }, pr: { revise: 'review' } }, unknownIssue: 'revise', unknownPr: 'address' } },
+  dispatch: { commandPrefix: '@sydevs-bot', maxAttempts: 3, pendingDueMinutes: 120, verbs: REAL.dispatch.verbs },
   issueFields: { holdUntil: { name: 'Hold Until', fieldId: 46423871, maxHorizonDays: 180, defaultDays: [30, 90] } },
   projects: { number: 2, status: { awaiting: 'Awaiting', blocked: 'Blocked', hold: 'Hold', pending: 'Pending', working: 'Working', done: 'Done' } },
   roadmap: { type: 'Roadmap', spikeBranchPrefix: 'claude/spike-' },
@@ -1166,7 +1169,6 @@ test('a PR stacked on another branch is never armed; its review is the gate', ()
   const pc = {
     ...config,
     mergePolicy: { loopMayNotMerge: [], proxyApprove: ['Ardnived'] },
-    dispatch: { ...config.dispatch, verbs: { ...config.dispatch.verbs, pr: [...config.dispatch.verbs.pr, 'approve'] } },
   }
   const critic = { id: 1, user: { login: 'sydevs-bot' }, state: 'COMMENTED', body: '## 🧐 Adversarial review\nfine', submitted_at: '2026-11-17T10:00:00Z', commit_id: 'abc' }
   const owned = (over = {}) => prSnap({

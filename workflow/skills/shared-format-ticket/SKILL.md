@@ -143,8 +143,8 @@ human verdict yet. (why: docs/why.md#status-is-derived-never-read)
 lock. Set the fields and the body markers below. The dispatcher does the
 rest. (why: docs/why.md#status-is-derived-never-read)
 
-**To hand a ticket to the loop, comment a verb**: `@sydevs-bot implement`, `revise` (or
-`review`), or `block`. Only a `respondTo` human's verb counts, and only the verb authorises code —
+**To hand a ticket to the loop, comment a verb**: `@sydevs-bot implement`, `revise` or
+`hold`. Only a `respondTo` human's verb counts, and only the verb authorises code —
 never a field, a drag on the board, or a request in prose.
 (why: docs/why.md#actions-observes-classifies-locks-and-fires)
 
@@ -250,7 +250,7 @@ A local session may also set the native relationship directly. Cross-repo needs 
 gh issue edit <n> --repo "$ORG/$REPO" --add-blocked-by "https://github.com/$ORG/<other>/issues/<m>"
 ```
 
-A human blocks a ticket with a verb instead: `@sydevs-bot block on <org/repo#N>`.
+A human does it with a verb instead: `@sydevs-bot hold until <org/repo#N>`.
 
 ### `Hold Until` — a date the ticket comes back
 
@@ -267,9 +267,8 @@ and the body is what they read. Status is Hold while the date is ahead. Keep it 
 `issueFields.holdUntil.maxHorizonDays`. A hold withdraws any approval; `implement` clears it.
 
 A human holds with `@sydevs-bot hold [until] <N days|weeks|months|YYYY-MM-DD>` — a bare `hold`
-picks a date inside `issueFields.holdUntil.defaultDays` — or asks the bot to turn a reason into a
-relationship or a hold with `@sydevs-bot block until <reason>`. A PR is never held: it is merged
-or closed. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
+picks a date inside `issueFields.holdUntil.defaultDays` — or with `hold until <reason>`, which the
+bot turns into a relationship or a date. `hold` on a PR pauses it instead. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
 
 Clear it with `issue_fields:[{field_name:"Hold Until", delete:true}]`, which leaves Priority
 alone.

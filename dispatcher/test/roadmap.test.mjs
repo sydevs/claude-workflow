@@ -1,7 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { decide } from '../decide.mjs'
-import { parseVerb, parseBlock } from '../verbs.mjs'
+import { readFileSync } from 'node:fs'
+
+const REAL = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
 
 const config = {
   org: 'sydevs',
@@ -16,7 +18,7 @@ const config = {
     commandPrefix: '@sydevs-bot',
     maxAttempts: 3,
     pendingDueMinutes: 120,
-    verbs: { issue: ['implement', 'revise', 'review', 'block', 'hold'], pr: ['address', 'review', 'revise', 'block', 'hold'], aliases: { issue: { review: 'revise' }, pr: { revise: 'review' } }, unknownIssue: 'revise', unknownPr: 'address' },
+    verbs: REAL.dispatch.verbs,
   },
   issueFields: { holdUntil: { name: 'Hold Until', fieldId: 46423871, maxHorizonDays: 180, defaultDays: [30, 90] } },
   projects: { number: 2, status: { awaiting: 'Awaiting', blocked: 'Blocked', hold: 'Hold', pending: 'Pending', working: 'Working', done: 'Done' } },
@@ -141,11 +143,6 @@ test('revise and review are one verb, and a bare mention is revise', () => {
   assert.equal(fires(decide(verb('@sydevs-bot review'), ticket(), config))[0].handler, 'revise')
 })
 
-test('on a PR, revise means review', () => {
-  assert.equal(parseVerb('@sydevs-bot revise', config.dispatch, 'pr').verb, 'review')
-  assert.equal(parseVerb('@sydevs-bot', config.dispatch, 'pr').verb, 'address')
-})
-
 // ---- implement --------------------------------------------------------
 
 test('implement waits while an open question is unticked, on either tier', () => {
@@ -208,9 +205,6 @@ test('hold is mechanical: a date, a span, or none, inside the horizon', () => {
   const far = decide(verb('@sydevs-bot hold until 2027-06-01'), ticket(), config)
   assert.ok(!far.some((a) => a.type === 'hold'))
   assert.match(far.find((a) => a.type === 'comment').body, /no later than 2027-04-05 \(180 days\)/)
-  const junk = decide(verb('@sydevs-bot hold for a bit'), ticket(), config)
-  assert.ok(!junk.some((a) => a.type === 'hold'))
-  assert.match(junk.find((a) => a.type === 'comment').body, /is not a date/)
 })
 
 test('hold withdraws an approval, and says so', () => {
@@ -224,10 +218,10 @@ test('a bare hold spreads a batch: two tickets held together come back apart', (
   assert.ok(new Set(dates).size > 1, dates.join(' '))
 })
 
-test('hold on a PR pauses it by label; a dated hold and a block are refused', () => {
+test('hold on a PR pauses it by label; one that waits for a date or an issue is refused', () => {
   const pr = { kind: 'pr', repo: repo(), item: { number: 9, labels: [] }, locked: false, record: {}, comments: [], threads: [], reviews: [], pr: { number: 9, state: 'open', draft: false, user: { login: 'sydevs-bot' }, head: { sha: 'a' } }, ci: { green: true, failing: [], running: [] }, normalized: {} }
   const say = (body, s = pr) => decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body, association: 'MEMBER', commentId: 4 } }, s, config)
-  for (const [body, why] of [['@sydevs-bot hold 2 weeks', /no date to wait for/], ['@sydevs-bot block on sydevs/SahajCloud#1', /belongs on the ticket/]]) {
+  for (const [body, why] of [['@sydevs-bot hold 2 weeks', /cannot wait for a date/], ['@sydevs-bot block on sydevs/SahajCloud#1', /or an issue/]]) {
     const p = say(body)
     assert.deepEqual(types(p), ['comment'])
     assert.match(p[0].body, why)
@@ -240,12 +234,15 @@ test('hold on a PR pauses it by label; a dated hold and a block are refused', ()
   assert.deepEqual(types(say('@sydevs-bot hold', { ...pr, pr: { ...pr.pr, autoMergeArmed: true } })), ['label', 'disarmAutoMerge', 'comment'], 'or GitHub would merge what was asked to wait')
 })
 
-test('block on a ticket makes a relationship; block with only a reason asks a session', () => {
+test('hold until an issue makes a relationship; hold with a reason asks a session', () => {
+  for (const words of ['hold until', 'block on']) {
+    const p = decide(verb(`@sydevs-bot ${words} sydevs/SahajCloud#632`), ticket({ record: { approved: { by: 'Ardnived' } } }), config)
+    assert.ok(!p.some((a) => a.type === 'record' && a.patch.approved === null), 'the approval is kept')
+  }
   const on = decide(verb('@sydevs-bot block on sydevs/SahajCloud#632'), ticket(), config)
   assert.deepEqual(on.find((a) => a.type === 'relationships').blockedBy, [{ owner: 'sydevs', repo: 'SahajCloud', number: 632 }])
-  const why = decide(verb('@sydevs-bot block until the Howler seek bug is fixed upstream'), ticket(), config)
+  const why = decide(verb('@sydevs-bot hold until the Howler seek bug is fixed upstream'), ticket(), config)
   assert.deepEqual(fires(why).map((a) => [a.handler, a.flags.mode]), [['revise', 'block']])
-  assert.deepEqual(parseBlock('@sydevs-bot block waiting on legal', config.dispatch, 'sydevs'), { form: 'reason', reason: 'waiting on legal' })
 })
 
 test('an unlock while still held or blocked keeps the approval and writes nothing', () => {
