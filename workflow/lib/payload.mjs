@@ -46,7 +46,7 @@ export const SCHEMA_VERSION = 1
  * is empty there, so every run guessed it — 52 sessions in the week to
  * 2026-09-20, each costing a refused call and a retry.
  *
- * Checkout-only: its one caller is this file's CLI, which `start-run` step 2
+ * Checkout-only: its one caller is this file's CLI, which `shared-start-run` step 2
  * runs from the `claude-workflow` checkout, never from a worktree.
  */
 export function defaultAttachedDir() {

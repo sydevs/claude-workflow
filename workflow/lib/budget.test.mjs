@@ -28,7 +28,7 @@ function run(args, text) {
 const budgets = { comment: 1200, reviewReply: 600, journalEntry: 1500 }
 
 /**
- * A journal comment in `finish-run`'s shape: Did leads with the PR the
+ * A journal comment in `shared-finish-run`'s shape: Did leads with the PR the
  * run pushed. `didPad` grows each Did line, so one cut can cover the overage.
  */
 function entry(padding = '', didPad = '') {
@@ -88,7 +88,7 @@ test('a failure is never cut, whatever the overage', () => {
   assert.ok(f.text.includes('- none'))
 })
 
-// improve-loop's weekly usage report, written into the journal entry when no
+// nightly-improve-loop's weekly usage report, written into the journal entry when no
 // reflection PR opens. Cutting from the end of Did took it first.
 const USAGE = [
   '### 📊 Usage',
@@ -153,7 +153,7 @@ test('fit cuts once the marker is there', () => {
   assert.ok(f.text.includes('<sub>marker</sub>'), 'and never cuts the marker itself')
 })
 
-// journalEntry is outside markerRequired, so finish-run's own call is unchanged.
+// journalEntry is outside markerRequired, so shared-finish-run's own call is unchanged.
 test('fit leaves a journal entry alone, marker or not', () => {
   assert.equal(fit(entry(), 'journalEntry', budgets).verdict, 'OK')
 })
@@ -210,7 +210,7 @@ test('the CLI passes a kind inside its budget', () => {
   assert.match(r.stdout, /^OK/)
 })
 
-// `--fit` writes the verdict to stderr, because finish-run redirects
+// `--fit` writes the verdict to stderr, because shared-finish-run redirects
 // stdout to the fitted file.
 test('the --fit CLI reports its verdict on stderr, and fails', () => {
   const r = run(['--fit', '--kind', 'nosuchkind'], 'x')

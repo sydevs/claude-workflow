@@ -153,7 +153,7 @@ test('the strip leaves every line the reader skips', () => {
 })
 
 // ---- a fenced line is documentation, not a blocker
-// Verbatim from workflow/skills/format-ticket/SKILL.md, the one tracked file
+// Verbatim from workflow/skills/shared-format-ticket/SKILL.md, the one tracked file
 // whose own example both readers used to act on.
 const fenced = [
   '## Notes',

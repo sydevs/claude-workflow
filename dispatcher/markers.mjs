@@ -6,7 +6,7 @@
  * dispatcher turns the line into a relationship, then deletes it.
  * `Re-check: <date>` parks a ticket until a date. `Sentry: <url> (id: <n>)`
  * names the Sentry issue a merge resolves. All three formats come from
- * `format-ticket/SKILL.md`. A ticket's `## Open questions` and a session's
+ * `shared-format-ticket/SKILL.md`. A ticket's `## Open questions` and a session's
  * `sydevs-request` marker are read here too.
  */
 
@@ -33,7 +33,7 @@ const isFence = (line) => line.trim().startsWith('```')
 
 /**
  * The body's lines, trimmed, with every fenced block dropped. A marker inside
- * a fence is documentation: `format-ticket/SKILL.md` shows three of these
+ * a fence is documentation: `shared-format-ticket/SKILL.md` shows three of these
  * formats that way, and its own examples would otherwise be read as state.
  * (why: docs/why.md#the-marker-reader-matches-words-not-punctuation)
  */

@@ -46,7 +46,7 @@ import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
 import { branchStamps, lines, nearbyRepos, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
-const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', 'dev-server', 'dev-server.sh')
+const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
 const SAFE = ['--remotes', '--glob=refs/cleanup/pull/*']
 const WORKTREES = `${sep}.claude${sep}worktrees${sep}`

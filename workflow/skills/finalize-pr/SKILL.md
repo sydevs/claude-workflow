@@ -1,6 +1,6 @@
 ---
 name: finalize-pr
-description: Use when the user asks to open, raise, create or refresh the current branch's pull request, or to put the branch up for review. Simplify, review, run a conditional security review, run the lean gate, sync docs, push, and write the body, with preview links wherever the repo deploys previews: a draft for the bot's run, ready for a member's own branch. Never waits for CI, never merges. Do not use to answer a question about a PR, or to read, review, merge or check one. Also the final step of every skill that opens a PR; address-review runs steps 3 to 5 and 7c.
+description: 'Put this branch up for review: show it to you, tidy and check the code, push, and open or refresh the pull request. Use when asked to open, raise, update or push a PR. Not for questions about a PR, or to read, review or merge one.'
 effort: max
 allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 ---
@@ -12,7 +12,7 @@ simplify → review → conditional security review → lean gate → docs sync 
 the PR (a draft in a cloud run; ready when a member runs it) → report. CI, the critic, the
 reviewer request, and the merge are events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
-Phase 3 of Implement → Adjust → **Finalize**. `/implement-ticket` calls this at the end. You also
+Phase 3 of Implement → Adjust → **Finalize**. `/workflow:loop-implement-ticket` calls this at the end. You also
 run it directly once you are happy with a batch of local-only Adjust-phase commits — it turns
 un-pushed commits into one pushed PR and one CI run.
 
@@ -384,7 +384,7 @@ reviewer reads threads inside the diff they judge, and the ruleset merges nothin
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 
 1. **Ask only a decision a person owns.** Settle every fact yourself first
-   (format-ticket's *Decisions, facts, and open questions*).
+   (shared-format-ticket's *Decisions, facts, and open questions*).
 2. **Recommend the option that leaves less to maintain**, even when it makes this PR bigger.
    (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) **Build it.** The branch
    is then complete whatever the answer, and any other answer costs one commit.
@@ -396,7 +396,7 @@ open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
    with `method:"submit_pending"` and `event:"COMMENT"`. The body is one line, `<n> question(s)
    for the reviewer, one per thread.`, plus `identity.commentMarker`. Never open it with
    `review.bodyHeader`, which marks the critic's review.
-5. **Shape each question as format-ticket's options:** the question in bold, then options A, B…,
+5. **Shape each question as shared-format-ticket's options:** the question in bold, then options A, B…,
    each with what it implies, the recommended one first and marked as built. End with `Reply
    with a letter, or your own answer.`, then `review.questionMarker`, then
    `identity.commentMarker`. Measure it with `--kind comment`.

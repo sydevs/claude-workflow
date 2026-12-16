@@ -3,7 +3,7 @@
 The rules live in the skills. **This file holds the failure that produced each one, and nothing
 else.** No rule appears here unless a `SKILL.md` already states it as an imperative.
 
-The split is deliberate. `start-run`, `finish-run` and the handler's own skill load on every run.
+The split is deliberate. `shared-start-run`, `shared-finish-run` and the handler's own skill load on every run.
 Extra length there costs tokens every time, and dilutes the rules it carries. But a rule with no
 story behind it is a rule a model can talk itself out of, the first time it meets a case the
 wording did not predict. So the story stays one hop away, cited from the rule as
@@ -78,7 +78,7 @@ either:
 So the sweep still charges a stall as `timed out` and re-fires it into the same prompt, and charges
 a session that sat queued behind a usage limit the same way. claude-workflow#268 specifies that
 fix and closed unbuilt on 2026-12-03, because no such reader exists: reopen it when one does.
-Prevention is the whole defence meanwhile: `start-run`'s protected-path check, and a skill rule
+Prevention is the whole defence meanwhile: `shared-start-run`'s protected-path check, and a skill rule
 for each other way in as it is found.
 
 Wake events carry an authoritative `current-time` in GitHub's own frame. Prefer it over the local
@@ -173,7 +173,7 @@ only reduces its own autonomy.
 
 The field version is riskier: the loop legitimately writes four other `Stage` values, so writing
 one is habit, not exception. That is why the rule is a bare imperative in `preflight`,
-`format-ticket`, and `implement-ticket`, not inferred from an ownership table.
+`shared-format-ticket`, and `loop-implement-ticket`, not inferred from an ownership table.
 
 ## A request in prose is not permission
 
@@ -194,14 +194,14 @@ were access-control gaps, e.g. a field `read` lock gating output but not `where`
 
 The guide's own *"A new PR needs no prior approval"* already split new work from mutating items;
 what was missing was **precedence** between a product guide and these skills. The loop's rule was
-inconsistent too: `implement-ticket` capped nothing, the handlers that became `write-ticket` capped
-at one, and `review-pr` gave a critic's off-PR finding nowhere to go. `run-audit` exempts findings
+inconsistent too: `loop-implement-ticket` capped nothing, the handlers that became `loop-write-ticket` capped
+at one, and `review-pr` gave a critic's off-PR finding nowhere to go. `nightly-run` exempts findings
 you trip over, so the cost was review capacity, never a ceiling breach. Rejected: **PR body only**
 (loses every merged finding; the prose handlers and critic open no PR) and **one standing ticket
 per repo** (a new `-label:` exclusion in every query, like `ops-journal`; `awaiting` forever).
 So findings are routed, never dropped: owning PR, ticketless PR if small, else a ticket. The
 `SahajCloud/AGENTS.md:21` carve-out was extended, not deleted (SahajCloud#949): attended sessions
-ask first; unattended runs follow `start-run`.
+ask first; unattended runs follow `shared-start-run`.
 
 ## Every claim names the call that produced it
 
@@ -236,7 +236,7 @@ dies. Lingering is platform behavior, not a fault to work around.
 
 ## The run-audit is not a ladder
 
-The nightly run, now `run-audit`, was then the survey routine, split out so a busy queue could never
+The nightly run, now `nightly-run`, was then the survey routine, split out so a busy queue could never
 starve it. Both still shared one skill file and one rung numbering, implying a ladder no run
 descended: the nightly run executed "rung 6" without rungs 1–5, the loop run stepped over 6 on its
 way to 7, and the shared bookends, preflight and journal, carried rung numbers.
@@ -474,7 +474,7 @@ under [A routine clone is not a developer's checkout](#a-routine-clone-is-not-a-
 The install goes in the **checkout**, which is the default branch, so the critic runs no code the
 PR wrote — `worktreeSetup` included, which is why step 4 names where to read it, as gather step 2
 does for the same file. Two bounds come from what `worktreeSetup` actually holds: SahajCloud's second step
-brings a PostgreSQL cluster up that no review queries — start-run step 6 would run it, so step 4
+brings a PostgreSQL cluster up that no review queries — shared-start-run step 6 would run it, so step 4
 runs the install step alone — and `review-pr`'s 45-minute lease is the shortest in the table beside
 `resolve-conflicts`, so a cold install started late loses the review the session was there to post.
 
@@ -624,19 +624,19 @@ points the review, which reads the outline first, at the wrong thing.
 
 ## The template owns the reflect PR's sections
 
-In #148, seven rule statements in three files (three in `improve-loop`, four in `finalize-pr` and
-its template) said what Sunday's `improve-loop` PR body leads with, and disagreed: the grading
+In #148, seven rule statements in three files (three in `nightly-improve-loop`, four in `finalize-pr` and
+its template) said what Sunday's `nightly-improve-loop` PR body leads with, and disagreed: the grading
 first, or the outline and Preview first. A fourth turned up during the fix. #147 hit the collision
 first and chose in a preamble. Its critic asked for a ticket, so one PR a week re-made the
 judgement. It also shipped with no `## Summary`, which no file allowed deleting.
 
-Naming `improve-loop` as the template's exception leaves
+Naming `nightly-improve-loop` as the template's exception leaves
 [Show the shape, not the file list](#show-the-shape-not-the-file-list) arguing against it. Moving
 the grading out of the body needs a new `writing.budgets` kind (#147's grading section is 3527
 characters, 2327 over `comment`, 2027 over `journalEntry`, and
 [only bodies are unbudgeted](#budgets-not-adjectives)), and `AGENTS.md` forbids that config edit
 riding the skill edit, so it costs two PRs across two weeks. So the template gained the two
-headings `improve-loop` needs, as conditional sections below `## Preview`. The dispatcher reads only
+headings `nightly-improve-loop` needs, as conditional sections below `## Preview`. The dispatcher reads only
 `## Phases` (`dispatcher/markers.mjs`), a scan that breaks at the next heading of any level, so a
 new `##` costs it nothing. The length exemption now covers the grading section, and `finalize-pr`
 step 7 cites `pr-template.md` instead of stating the outline's position itself.
@@ -681,8 +681,8 @@ What changed is the read, and the reason to change the rule is not that `gh` wor
 `mcp__github__search_*` comes and goes. It was absent on 2026-11-01, 11-02, 11-03, 11-04 and
 11-08, and present in other sessions the same week (#233). Five audit nights each spent five
 `list_issues` calls on a proposal ceiling that is one indexed search, and journalled it as
-friction; `improve-loop`'s escalation count and roadmap set were floors from reads rather than
-counts for two weeks running. So `start-run` names `gh api -X GET search/…` as the fallback for a
+friction; `nightly-improve-loop`'s escalation count and roadmap set were floors from reads rather than
+counts for two weeks running. So `shared-start-run` names `gh api -X GET search/…` as the fallback for a
 search: the ceiling that mattered was never the credential, it was that search is
 cross-repository by design and no `list_*` call expresses `reviewed-by:` or `type:`. A body read
 joined it a week later, for its own reason — see below.
@@ -697,7 +697,7 @@ full — against 2 bytes for `-f per_page=1 --jq .total_count`, measured 2026-11
 Since 2026-11-30 the routine sessions have had no `mcp__github__*`. The server refuses to register
 with HTTP 403 ("sessions are bound to their configured repositories"), or asks for a sign-in no
 routine can give. The last journal entry naming an MCP call was posted at 01:48Z that day, and the
-first naming the `gh` fallback at 22:52Z. `start-run` then required `mcp__github__get_me` before
+first naming the `gh` fallback at 22:52Z. `shared-start-run` then required `mcp__github__get_me` before
 anything else and forbade a `gh` write, while each session's own GitHub instructions named
 `gh api` as the stand-in for an absent `mcp__github__` tool. Each run picked a side.
 
@@ -715,7 +715,7 @@ cannot reach one nobody attached. The proxy now scopes `gh api` the same way: a 
 run on 2026-12-01 read its own repository and was refused the other four. So `gh api` is the rule
 wherever MCP is absent, for reads and writes, with the owner and repo taken from config. MCP stays
 first where a session has it: one set of calls reads the same locally and in a routine
-(`format-ticket`).
+(`shared-format-ticket`).
 
 The REST path needs no new tool. A review is one `POST pulls/<n>/reviews` carrying its inline
 comments, which is what that sixth run sent. GraphQL stays refused, so an operation only GraphQL
@@ -740,7 +740,7 @@ add one line risked corrupting it"*. One run moved code rather than correct a ti
 that said 302 where the code answered 307, because the ticket body was 30 KB.
 
 Four runs found the answer themselves and ran it against the rule: `gh api repos/<org>/<repo>/pulls/<n>
---jq .body`, edit, write back through MCP, diff the readback — *"`start-run` allows `gh` for a
+--jq .body`, edit, write back through MCP, diff the readback — *"`shared-start-run` allows `gh` for a
 search only, so that read is outside the rule"* (sydevs/SahajCloud#1135, #1134, #1105, #1104).
 The rule was wrong, not the runs. A read is the one thing `gh` adds here that MCP cannot, the
 write still goes through `mcp__github__*` where the repository scope lives, and the readback diff
@@ -752,7 +752,7 @@ writes a long body`, and in the week to 2026-11-21 three runs stopped there: syd
 (*"correcting one stale line risks corrupting the body it retypes"*) and #293 (*"the file the
 read-to-disk rule produces has no writer"*). All three left a known-stale body on a PR the next
 run grounds from, which is the failure the rule was written to stop. Four more wrote the body with
-`gh api -X PATCH`, which `start-run` bars, and that path rewrites the trailing attribution
+`gh api -X PATCH`, which `shared-start-run` bars, and that path rewrites the trailing attribution
 (sydevs/WeMeditateWeb#283, #316, sydevs/SahajAtlasWeb#442, sydevs/SahajCloud#1231 — where it
 appended a Claude Code footer to a *ticket*).
 
@@ -775,7 +775,7 @@ There was never a missing writer. The retype those three runs feared is the one 
 file to disk removes.
 
 This does not reach the other half of the same tool gap. `issue_read method:get` has no field
-projection, so `start-run`'s lock re-check — once before the first write and once before every
+projection, so `shared-start-run`'s lock re-check — once before the first write and once before every
 push — pays the whole body each time: about 15k tokens a check on a 30 KB PR
 (sydevs/SahajCloud#1088, 2026-11-10). A fix there is the MCP server's, not a rule's.
 
@@ -880,7 +880,7 @@ instead of the thread.
 `check()` has always returned `UNBUDGETED` for a kind `writing.budgets` does not name, and the CLI
 exited **0** on it, so a typo'd or unnamed `--kind` read as a pass. That is how a review body spent
 three weeks measured against `comment`'s 1200 (#145). `--fit` already exited 1 on `UNBUDGETED`, and
-`finish-run` read that as *"cut prose from Friction"*, so a run that mistyped the kind was told,
+`shared-finish-run` read that as *"cut prose from Friction"*, so a run that mistyped the kind was told,
 forever, to cut text never over budget. The exit code cannot carry the difference, because both
 answers are "not OK". So every verdict but `OK` now exits 1, and the skills act on the printed
 word: `OVER` means cut, `UNBUDGETED` means fix the kind and cut nothing. Fixing only one half would
@@ -898,8 +898,8 @@ SahajCloud#861 took nine trim passes to fit three sections and five findings.
 **2000 is measured, not guessed.** Marker 124, harness attribution footer 58, `review.bodyHeader`
 24: 206 before a word of review. Observed prose ran 1318 to 1913, so 2000 clears the 1318–1659 band
 and still binds at the outlier. Raising `comment` was refused: it would loosen every ticket and PR
-comment. What may never be cut (the marker included) is a general rule, so it lives in `start-run`
-beside "shorten by leaving things out, never by compressing", since `write-ticket` and
+comment. What may never be cut (the marker included) is a general rule, so it lives in `shared-start-run`
+beside "shorten by leaving things out, never by compressing", since `loop-write-ticket` and
 `address-review` also fit the marker in `comment`'s 1200. An unnamed kind returned `UNBUDGETED`
 with exit 0, which hid this gap for three weeks, so `workflow/lib/budget.test.mjs` now fails for
 any `--kind` a skill names that `writing.budgets` does not.
@@ -908,7 +908,7 @@ any `--kind` a skill names that `writing.budgets` does not.
 
 `writing.budgets` was written to bound what a later run pays to read, and `budget.mjs` counts the
 whole artefact so that no container can hide text. Two of the things it counted were not the run's
-to shorten: `identity.commentMarker`, which `start-run` requires and forbids cutting, and the
+to shorten: `identity.commentMarker`, which `shared-start-run` requires and forbids cutting, and the
 harness attribution footer, which the server writes and rewrites — the blank line before `---`
 included, because the separator is the server's too. 124 + 58: a fixed 182 the author cannot vary
 means the number permits a different amount of prose in every artefact.
@@ -957,7 +957,7 @@ So the limit is compared against what the run chose to write, and `reason` names
 
 ## The marker check belongs in the script
 
-`start-run` says to append `identity.commentMarker` to every comment, and that the budget may never
+`shared-start-run` says to append `identity.commentMarker` to every comment, and that the budget may never
 cut it. Both are prose, and SahajAtlasWeb#233 shipped a review with no attribution while following
 them. `CLAUDE.md` gives a mechanical rule to a script, and `budget.mjs` already holds the artefact
 on stdin and the marker through `loadLoopConfig()`.
@@ -965,12 +965,12 @@ on stdin and the marker through `loadLoopConfig()`.
 - **A sibling of `writing.budgets`, not a shape change.** Turning each budget into
   `{chars, marker}` would break `budget.mjs`'s two number lookups, the fallback's `deepEqual`, and
   every `--kind` call. `journalEntry` is absent from `writing.markerRequired` because
-  `finish-run` posts no marker.
+  `shared-finish-run` posts no marker.
 - **`--fit` answers the rule too, before it cuts.** It applied no marker rule at all, so
   `--fit --kind comment` printed `OK` on a comment carrying no `identity.commentMarker` — the one
-  answer `start-run` says it cannot give. Two runs read that `OK` and posted unmarked
+  answer `shared-start-run` says it cannot give. Two runs read that `OK` and posted unmarked
   (sydevs/SahajCloud#1127 and #1135, 2026-11-12). An artefact missing the marker is incomplete, so
-  nothing should be cut from it yet. `journalEntry`, the one kind `finish-run` fits, is
+  nothing should be cut from it yet. `journalEntry`, the one kind `shared-finish-run` fits, is
   outside `markerRequired`, so no shipped caller changes behaviour and the fix's own tests are
   its only exercise.
 - **Presence, not position.** A loop comment carries the harness footer after the marker, so an
@@ -982,14 +982,14 @@ on stdin and the marker through `loadLoopConfig()`.
 
 ## Ground from the body, never the thread
 
-`format-ticket` has always said *"comments are conversation; the body is state."* Nothing enforced
+`shared-format-ticket` has always said *"comments are conversation; the body is state."* Nothing enforced
 it, so a run grounding a ticket pulled the whole thread, body plus six comments, about 27,000
 characters, to learn what 4,854 already held. Reading the body alone costs a third of that, and
 **when the body does not carry what a run needs, the body is the bug**: fixing it improves every
 future read. The journal is the sharp case: one day's thread reached 134,000 characters, and a
 single `get_comments` call returned 97,279 of them, exceeding the token limit and breaking the run.
 The journal is now one rewritten document per day, and **no run calls `get_comments` on a journal
-issue** — except `improve-loop`, once a week, at `perPage` 20 on the days whose title or tally
+issue** — except `nightly-improve-loop`, once a week, at `perPage` 20 on the days whose title or tally
 block names something only a comment carries.
 
 ## Lint measures style, not content
@@ -1194,7 +1194,7 @@ While `version` read `0.1.0`, every session on that machine loaded install-day `
 
 On 2026-09-04 a maintainer's session filed a ticket with no Type, Priority, Effort, or Stage. The
 loaded `file-ticket` was commit `864e72e`, the repo's first, pinned at install on 2026-08-27 and 53
-commits behind a `main` that had since grown `format-ticket`, the native issue fields and `Stage`.
+commits behind a `main` that had since grown `shared-format-ticket`, the native issue fields and `Stage`.
 Twelve of seventeen skills were missing from that cache, and the marketplace clone sat nine commits
 behind. `version` is the cache key, the only thing that invalidates it, so bumping the manifest is
 a required part of any skill change, not a release ceremony.
@@ -1240,7 +1240,7 @@ and a dropped database cannot be recovered. A stray one costs disk space; drop i
 
 ## A missed version declaration passes CI
 
-`cut-release` named three places SahajAtlasWordpress declares its version: the plugin header,
+`nightly-release` named three places SahajAtlasWordpress declares its version: the plugin header,
 `readme.txt`'s `Stable tag`, and `package.json`. `package.json` there is dev tooling, declares no
 version, and `.distignore` keeps it out of the zip. The list omitted `SAHAJ_ATLAS_VERSION` in
 `sahaj-atlas.php` and `version` in `blocks/embed/block.json`. `SAHAJ_ATLAS_VERSION` is the `$ver`
@@ -1254,7 +1254,7 @@ every PR. The grep stays, for a fifth.
 
 ## Merging a version bump is the release
 
-`cut-release` ended with the run pushing a `v*` tag once the bump PR merged. On 2026-09-25 the push
+`nightly-release` ended with the run pushing a `v*` tag once the bump PR merged. On 2026-09-25 the push
 got `HTTP 403`: a cloud session pushes `claude/*` refs only, and no MCP tool creates a tag or
 Release. It was also unreachable: the bump run ends before the merge (`#push-and-end`), and no
 handler runs after one. The v0.2.0 bump merged 2026-09-18 and sat untagged a week while 13 sites
@@ -1374,7 +1374,7 @@ on one item in one repo. So there is one routine per repo, cloning it and its pr
 prompt kept verbatim in `docs/routine-setup.md`. It restates two rules — the lock is the lease,
 push and end — because they must hold even when the `claude-workflow` clone fails.
 
-The cost is one model and tool grant per repo: a short `write-ticket` answer runs on the same Opus
+The cost is one model and tool grant per repo: a short `loop-write-ticket` answer runs on the same Opus
 as `implement`, five to eight turns. "Never pushes" is a skill rule now; the lock label and the
 dispatcher's actor filter were always the controls that mattered.
 
@@ -1462,7 +1462,7 @@ fires and one `board-unreachable` anomaly goes in the journal.
 The second live dispatch died on `POST /repos/.../issues` — 403, `Resource not accessible by
 personal access token` — while creating the day's journal issue to name it in the record, before
 the fire. `journal.issue` only saves the handler a search. So `ensureJournalDay` never throws: it
-returns `0`, `payload.mjs` accepts it, and `finish-run` finds or creates today's issue itself, as
+returns `0`, `payload.mjs` accepts it, and `shared-finish-run` finds or creates today's issue itself, as
 the nightly survey already does. The rule for anything the dispatcher writes: **the fire is the
 work, and everything else is bookkeeping around it.** Failed bookkeeping should be visible, not
 fatal.
@@ -1477,7 +1477,7 @@ Both causes are closed. An issue matched by creation date for lack of a marker i
 the marker**, so later lookups are exact. Two `act` jobs can both find nothing and create, so after
 creating, the dispatcher looks again and **closes its own issue if an older one appeared** — a rule
 racing jobs agree on without talking. The scheduled journal job sweeps up leftovers on its next run,
-keeping the oldest; it never runs on an event, so it never races itself. `improve-loop` counts a
+keeping the oldest; it never runs on an event, so it never races itself. `nightly-improve-loop` counts a
 week from these titles, and a day counted twice at half strength is worse than once.
 
 ## The marker reader matches words, not punctuation
@@ -1493,7 +1493,7 @@ with or without the colon, and takes a URL or `owner/repo#N`. It stays closed wh
 wrong: a bare `#N` names no repo, a PR is not an issue, another org is not ours, and a
 struck-through line is a cleared blocker.
 
-A fenced line is the fifth. `format-ticket/SKILL.md` documents the format inside a code fence, and
+A fenced line is the fifth. `shared-format-ticket/SKILL.md` documents the format inside a code fence, and
 both the reader and `stripBlockedBy` acted on that example: swept over every tracked `.md`, it was
 the one file that would have related `SahajCloud#632` and then had its own documentation deleted.
 
@@ -1669,7 +1669,7 @@ later. `attempts-exhausted`, `ci-capped`, `orphan` and `handed-over` each paired
 `commentOnce` on the item with an unconditional `postAnomaly` on the journal, so the journal got one
 per sweep pass, forever. (`sweep-orphan` re-runs `evaluatePr`, so a stuck PR cost three a pass.)
 
-**The journal is `improve-loop`'s only input**: a title reading *37 anomalies* when eleven things
+**The journal is `nightly-improve-loop`'s only input**: a title reading *37 anomalies* when eleven things
 are wrong loses the number that matters, and the `<!-- tally -->` count inherits it. The key is the
 **visible line**: same kind, same item is one fact however many dispatch ids produced it, and a
 changed reason posts. A listing the dispatcher cannot read falls through to posting, because a
@@ -1712,7 +1712,7 @@ passed with and without the patch, so the new cases were written first and commi
 
 ## A routine clone is not a developer's checkout
 
-`worktreeSetup` was named only in `implement-ticket` step 6, so other handlers never installed, and
+`worktreeSetup` was named only in `loop-implement-ticket` step 6, so other handlers never installed, and
 a fresh clone ships no `node_modules`. **37 sessions across five days** paid in the week to
 2026-09-27 (17 on Monday), 30-odd the week before. Runs worked around it (`npm pack
 payload@3.86.0`, registry `curl`, `unpkg`, `jsdelivr`) or without: one critic left its two key
@@ -1785,7 +1785,7 @@ branch added or edited past it, in the check `finalize-pr` already runs, so no r
 rule of its own. The canonical rule states the number too, because a repo's copy cannot read
 `loop-config.json`, and a test holds the two together.
 
-With `--all` the same script is the measure for one sweep per repo, run through `audit-code`'s
+With `--all` the same script is the measure for one sweep per repo, run through `nightly-audit-code`'s
 comment sweep. That day it counted 1,049, 363 and 1,695 blocks over the cap in SahajAtlasWeb,
 WeMeditateWeb and SahajCloud. About half of them carry a `⚠`, a `#NNN`, a sync pointer or a
 `shortcut:` marker, so the cap applies to those too, and the finding says to keep that line. The
@@ -1816,7 +1816,7 @@ producer's, on `main`. Yet Thursday's survey filed a `Task` for a stale copy, an
 each copy's producer sources and consumer command and paths; when a merged producer PR touches a
 source, the dispatcher runs the command on the consumer's `main` and opens one bot PR. Red CI goes
 to `fix-ci`, the survey opens any missed sync, and `implement-roadmap` files a child only for work
-that needs a decision. The same holds for audit-contracts findings where the source is plainly
+that needs a decision. The same holds for nightly-audit-contracts findings where the source is plainly
 right (a misdescribing doc, a missing changelog entry, a dead command); a ticket is kept for when
 the code may be the wrong side.
 
@@ -1987,7 +1987,7 @@ read the schema's `default`. Nothing moved it there, so the override and the def
 apart for good. Reading the normal API cannot tell an override from a default, so the read is
 `?merge=false`, which returns the published overrides alone, with the loop's read-only client key.
 
-The move is a weekly `sync-english` chore, one PR per declaring repo, through `finalize-pr`. A
+The move is a weekly `nightly-sync-english` chore, one PR per declaring repo, through `finalize-pr`. A
 person reviews each, because an override can be older than a default a developer has since
 reworded, and moving it would undo that rewording. Once the PR merges and the schema syncs back,
 the override equals the default, and SahajCloud's nightly prune drops it. A richText override is
@@ -1997,7 +1997,7 @@ hand.
 ## A weekly chore takes no audit's night
 
 Every night already ran one audit, and the English sync needed a weekly slot. Taking a night from
-`audit-code` would have dropped a whole family's rotation; a routine of its own would have needed
+`nightly-audit-code` would have dropped a whole family's rotation; a routine of its own would have needed
 one more routine created by hand. A chore is three reads and usually nothing to move, so
 `auditCalendar.chores.<weekday>` runs it before that night's audit instead, whichever audit that
 is, override included. The proposal ceiling does not cap it: a chore opens upkeep PRs, not
@@ -2068,7 +2068,7 @@ permanent lock, so every release path deletes it, a throw before the fire releas
 The sweeper's timeout removes the lock, releases the lease, and re-fires the same handler, which
 re-adds `bot:working` in the same pass. Sessions linger past their deadline
 ([Sessions linger](#sessions-linger)): a slow one re-checks before a push, finds the label, pushes
-onto attempt 2's branch, and its `finish-run` strips attempt 2's lock. The label cannot say whose it
+onto attempt 2's branch, and its `shared-finish-run` strips attempt 2's lock. The label cannot say whose it
 is; the record's deadline can. So the re-check reads both, and a session past its deadline neither
 pushes nor unlocks. The re-check applies only where the run holds a lock: read literally, it
 stopped cron, repo and local runs at their first push.
@@ -2285,7 +2285,7 @@ The journal carries the other two, and it is a public issue in this repo. `postA
 the visible line, so a hand-posted `⚠️ **<kind>** · <text>` silences that anomaly for the day — its
 own doc comment said *"said once a day, like the `commentOnce` beside it"*, and the resemblance was
 exact. `refreshTally` counted every author's `sydevs-dispatch-done` marker, so a stranger could
-inflate the day's title and the tally block `improve-loop` reads as the loop's usage evidence.
+inflate the day's title and the tally block `nightly-improve-loop` reads as the loop's usage evidence.
 
 Every filter is the one clause `isBot` already applies elsewhere: the author must be
 `identity.expectedLogin`. None costs a call — the listings all four seams already make carry
@@ -2294,7 +2294,7 @@ Every filter is the one clause `isBot` already applies elsewhere: the author mus
 only, as `inSetBuild` does with `lock`, so the login is threaded in and `isLogin` holds the compare
 `isBot` is now a one-liner over. The filter lives in `loadRecord`, not `parseRecord`, which sees a
 body and no author, and in the journal's `ownComments`, not in its two readers: a session's own
-entry is a comment too, but `finish-run` posts it as `identity.expectedLogin`, so filtering at the
+entry is a comment too, but `shared-finish-run` posts it as `identity.expectedLogin`, so filtering at the
 listing keeps it and a third reader inherits the clause.
 
 A missing expected login throws. Refusing every comment instead would be quiet in the wrong place:
@@ -2379,7 +2379,7 @@ Tickets were written by `draft-ticket`, `cross-repo-issue` and three surveys, an
 `revise-ticket` and `answer-ticket`, each with its own idea of a complete body. So every bot-filed
 proposal got an automatic `revise` session on arrival, because so many arrived half-specified:
 sydevs/claude-workflow#160 was filed naming two dangling `docs/why.md` anchors, and the revision
-found seven. A net under a weak author costs a session per filing. So `write-ticket` is the only
+found seven. A net under a weak author costs a session per filing. So `loop-write-ticket` is the only
 writer (for `file-ticket`, `implement-roadmap` per child, audits and rechecks), the automatic revise
 is gone, and the `proposal` label marks a ticket until a human gives a verdict.
 
@@ -2407,8 +2407,8 @@ agreement takes the simpler design and names the dropped one, and only a disagre
 person, with both views. In an attended session the person is there, so the question is asked at
 once. Parked on the ticket, it would cost a round trip, and `implement` would wait on it.
 
-It is skipped where it cannot change the build (`implement-ticket`'s *Scout before you write* and
-`write-ticket`'s *Scout the Approach* hold the conditions). A ticket handed to the loop minutes
+It is skipped where it cannot change the build (`loop-implement-ticket`'s *Scout before you write* and
+`loop-write-ticket`'s *Scout the Approach* hold the conditions). A ticket handed to the loop minutes
 after it was written would otherwise pay for the same answer twice.
 
 ## Related findings share a ticket
@@ -2419,11 +2419,11 @@ where a split is allowed, not when to join, so "separable" became a reason to fi
 The address-review run on SahajAtlasWeb#284 filed SahajAtlasWeb#285 (a unit-lane time budget) and
 SahajAtlasWeb#286 (one shared `src/` walker for nine specs) 18 seconds apart. Each named the other
 as sibling, both verified with `time pnpm test:run` (median of three), and #286's walker limited
-what #285 could buy. Findings went to `write-ticket` singly and `create` sought only duplicates, so
+what #285 could buy. Findings went to `loop-write-ticket` singly and `create` sought only duplicates, so
 the reviewer paid two triages, verbs, PRs, critic rounds and reviews for one sitting's judgement —
 the costs [A ticket is built in phases, never split](#a-ticket-is-built-in-phases-never-split)
 lists. So work one reviewer would judge together shares a ticket by default, each change keeping its
-own Approach part and criteria; a run's ticket-bound findings go to `write-ticket` in one call;
+own Approach part and criteria; a run's ticket-bound findings go to `loop-write-ticket` in one call;
 `create` looks for a home, and an unapproved open ticket can absorb related work (an approved one
 cannot); and `revise absorb #N` merges two existing tickets. Findings are never dropped or capped.
 
@@ -2441,7 +2441,7 @@ applied to the ticket in flight. Runs read "Never widen a PR" ("not part of") as
 
 `review-pr` called anything unlisted scope creep, and `address-review` ticketed "anything that
 generalises", against the reviewer's habit of sending a fix back to apply system-wide. So
-format-ticket's join rule, plus same root cause and disproved premise, decides for tickets and PRs:
+shared-format-ticket's join rule, plus same root cause and disproved premise, decides for tickets and PRs:
 a joined finding folds into the work in flight with its own Summary bullet, any decision a question
 thread with the recommended option built. Only a part that would not fit the run was filed.
 
@@ -2477,9 +2477,9 @@ notice).
 
 ## Effort was removed
 
-Every author set Effort (Easy, Moderate, Hard), and only `implement-ticket` read it, to phase a
+Every author set Effort (Easy, Moderate, Hard), and only `loop-implement-ticket` read it, to phase a
 `Hard` ticket. After `split-ticket` was retired nothing else did, and it was a filing-time guess
-re-estimated at each revision. `write-ticket` now writes `## Phases` from the code it has just read,
+re-estimated at each revision. `loop-write-ticket` now writes `## Phases` from the code it has just read,
 and a guessed size could only disagree with that. So the field is gone, and Priority, the
 consequence of not doing the work, is the one field every ticket carries.
 
@@ -2487,7 +2487,7 @@ consequence of not doing the work, is the one field every ticket carries.
 
 `survey-analysis` ran Wednesdays only, stepping ten angles by ISO week, so each came round every ten
 weeks and Saturday ran nothing; and correctness or security needs a ticket, performance or
-accessibility a decision, a behaviour-preserving cleanup a ticketless PR. So `audit-code` runs
+accessibility a decision, a behaviour-preserving cleanup a ticketless PR. So `nightly-audit-code` runs
 Tuesday (**risk**: Bug or Task tickets), Thursday (**experience**: tickets) and Saturday
 (**hygiene**: prefers ticketless PRs; `comment-cleanup` became one angle). No family runs twice in a
 row; each angle recurs every four to eight weeks. Hygiene's ticketless PRs, beside the docs and
@@ -2497,7 +2497,7 @@ proves comment-only, dead code proven unreferenced, and a doc fix where the code
 [A docs fix is a PR, not a ticket](#a-docs-fix-is-a-pr-not-a-ticket)). The proof replaces the
 ticket, not the review. Rotations count their day's runs by date from `auditCalendar.rotationEpoch`,
 so an override delays an angle rather than skipping it; a weekday can hold a list that takes turns.
-`audit-contracts` overrode the first Saturday, then moved to Mondays, alternating with
+`nightly-audit-contracts` overrode the first Saturday, then moved to Mondays, alternating with
 `audit-deps`'s routine updates, when the dispatcher took vulnerability fixes.
 ([A vulnerability is checked before a session is spent](#a-vulnerability-is-checked-before-a-session-is-spent))
 
@@ -2526,9 +2526,9 @@ goal or criteria. After filing, the old rule stands.
 
 Sixteen docs-only fixes became tickets between 2026-08-15 and 2026-10-09; ten predate the ticketless
 routes (#132, #152). The six since followed the rules: the handlers that find most drift
-(`revise-roadmap`, `write-ticket`, `review-pr`, `address-review`) never push (SahajCloud#901,
+(`revise-roadmap`, `loop-write-ticket`, `review-pr`, `address-review`) never push (SahajCloud#901,
 SahajAtlasWeb#261); a comment fix fell outside `**/*.md` in `prAllowlistGlobs` (SahajAtlasWeb#264);
-`write-ticket` widened a doc fix into code with a guard test (SahajCloud#810, #862). Only three
+`loop-write-ticket` widened a doc fix into code with a guard test (SahajCloud#810, #862). Only three
 needed a ticket: a decision (SahajAtlasWeb#173), a browser measurement (SahajAtlasWeb#263), another
 repo's copy (SahajAtlasWeb#226). So a docs-only fix where the code is plainly right is a ticketless
 PR of any size, from any handler, on its own branch, the one exception to "never push". One that
@@ -2550,7 +2550,7 @@ the work in flight. `findings.testGlobs` sets the scope; `test-only.mjs` proves 
 inside it by path only, so a spec that loosens its own assertion passes and the reviewer still
 judges each test. **Neither route reaches claude-workflow's own skills:** there `workflow/**` and
 `loop-config.json` *are* what ships, and a drive-by fix would bypass the version bump,
-`rule-delta.mjs` and improve-loop's recurrence bar, so those go to `🧭 Friction`.
+`rule-delta.mjs` and nightly-improve-loop's recurrence bar, so those go to `🧭 Friction`.
 
 ## Only required checks are CI
 
@@ -2592,7 +2592,7 @@ failed fire is not retried. The first run found `SYDEVS_BOT_PAT` lacked the Depe
 never lose the audit. SahajAtlasWordpress ships no production dependencies and is skipped. With no
 item there is no lock: a `kind: "repo"` record, accepted by `payload.mjs` only for a `scope: "repo"`
 handler, kept idempotent by the daily cron and open-PR check. Routine updates stay on the calendar,
-alternating Mondays with `audit-contracts`.
+alternating Mondays with `nightly-audit-contracts`.
 
 ## Dependency review checks what a PR adds
 
@@ -2642,7 +2642,7 @@ unrelated SahajCloud PR shipped. WordPress's required `URL contract in sync` job
 So, as with [dependency review](#dependency-review-checks-what-a-pr-adds), the check asks only what
 the PR changes: a PR that touches a `contractSync` copy must leave it exactly as its sync command
 writes it. A PR that leaves the copy alone passes, and drift on `main` is the contract sync's and
-`audit-contracts`' to fix, which a sync now does unattended
+`nightly-audit-contracts`' to fix, which a sync now does unattended
 ([A verified contract sync is approved by Actions](#a-verified-contract-sync-is-approved-by-actions)).
 It is a composite action, a step inside each consumer's existing required job, so no ruleset
 changes and the job's toolchain is already set up; `paths` and `command` inputs cover a copy
@@ -2678,7 +2678,7 @@ its prose is unread says so in its own `light`.
 `contractSync.consumers.<repo>.paths` is what all three contract guards read, and each
 goes quiet rather than loud when a consumer moves its copy: `check.sh` finds an absent path in no
 diff, `contracts-sync` reads a clean `git status` on a file its command never writes, and
-`audit-contracts` step 2 reads that same status as current. All three then report success about a
+`nightly-audit-contracts` step 2 reads that same status as current. All three then report success about a
 file the repo no longer builds from, reopening WeMeditateWeb#269's failure mode: a hand edit to the
 live copy that nothing compares with its source. WeMeditateWeb was the first to move one, to
 `types/payload/payload-types.ts`, and the config lagged; merging claude-workflow#297 back to back
@@ -2764,7 +2764,7 @@ previous choice. On 2026-10-10 four of the owner's decisions on SahajCloud#902 a
 reopened in one afternoon, and finding each old answer meant reading the earlier body and thread
 for prose like *"as decided on 2026-10-09"*, which no rule required. So a reopened question carries
 one line before its options: when, by whom, and the previous answer with attribution, verbatim, so
-the answerer sees what they reverse and `settle-roadmap` can mark it without guessing.
+the answerer sees what they reverse and `groom-roadmap` can mark it without guessing.
 
 ## Technical notes live in the body
 
@@ -2782,7 +2782,7 @@ Answering on GitHub costs a fixed-shape reply (`@sydevs-bot revise 1A 2B`), a cl
 wait, and can be lost: a verb posted during a lock re-fires on unlock only if newer than the bot's
 last comment. On 2026-10-09 an owner's answers to SahajCloud#902 were swallowed so; the review
 renumbered the questions, and the answers pointed at different ones. The same owner answered about
-forty questions in an afternoon via local `AskUserQuestion`. So `settle-roadmap` is preferred: it
+forty questions in an afternoon via local `AskUserQuestion`. So `groom-roadmap` is preferred: it
 writes decisions into the body (a human's edit, which later runs reconcile around) and posts one
 comment with no bot mention, so nothing fires or races. It shows a diff first and re-reads a body
 changed since reading. Replying on GitHub still works without a local session.
@@ -2878,7 +2878,7 @@ waited, and the session sat at `SESSION_STATUS_REQUIRES_ACTION` until the deadli
 earlier the same call into claude-workflow's worktree, made after a `cd` into claude-workflow, had
 gone through.
 
-No protected path was involved, so `start-run`'s check could not see it coming. `cd` first is the
+No protected path was involved, so `shared-start-run`'s check could not see it coming. `cd` first is the
 whole fix.
 
 ## The reviewer's ask is the spec
@@ -3210,7 +3210,7 @@ that produced #340: 15 commits a session could have pushed straight to #318 (202
 #217 had fixed the same question in resolve-conflicts only. A cloud session can push to any
 `claude/*` branch, whoever opened the PR, and to nothing else, so the branch is the only fact that
 answers it. The dispatcher computes it once, as `flags.push` on every session it fires at a PR:
-`direct`, `relay`, or `none` for a fork or a PR the loop only answers. start-run holds the one rule.
+`direct`, `relay`, or `none` for a fork or a PR the loop only answers. shared-start-run holds the one rule.
 
 ## The relay
 

@@ -582,7 +582,7 @@ test('a draft is armed at mark-ready, the first moment GitHub allows it', () => 
   assert.ok(t.indexOf('markReady') < t.indexOf('armAutoMerge'), 'ready first — GitHub refuses auto-merge on a draft')
 })
 
-test('no implementation ticket is revised on arrival — write-ticket already wrote it', () => {
+test('no implementation ticket is revised on arrival — loop-write-ticket already wrote it', () => {
   const bot = issueSnap({ item: { number: 800, state: 'open', labels: [], author: 'sydevs-bot', authorAssociation: 'MEMBER', type: 'Bug' } })
   assert.ok(!decide({ reason: 'issues.opened' }, bot, config).some((a) => a.type === 'fire'))
   const mine = issueSnap({ item: { number: 801, state: 'open', labels: [], author: 'Ardnived', authorAssociation: 'MEMBER', type: 'Feature' } })

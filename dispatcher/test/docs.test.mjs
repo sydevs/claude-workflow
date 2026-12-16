@@ -34,7 +34,7 @@ test('code, MDX and dot directories are not', () => {
 test("claude-workflow's skills, guides and the rules they load are the product: only why.md and the README qualify", () => {
   assert.deepEqual(docsGlobs(config, 'claude-workflow'), ['docs/why.md', 'README.md'])
   assert.ok(ok('claude-workflow', ['docs/why.md', 'README.md']))
-  for (const p of ['AGENTS.md', 'docs/documentation.md', 'docs/code-comments.md', 'workflow/skills/review-pr/SKILL.md', 'workflow/skills/AGENTS.md', 'workflow/hooks/AGENTS.md']) {
+  for (const p of ['AGENTS.md', 'docs/documentation.md', 'docs/code-comments.md', 'workflow/skills/loop-review-pr/SKILL.md', 'workflow/skills/AGENTS.md', 'workflow/hooks/AGENTS.md']) {
     assert.ok(!ok('claude-workflow', [p]), p)
   }
 })

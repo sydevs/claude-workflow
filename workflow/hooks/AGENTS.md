@@ -2,7 +2,7 @@
 
 Hooks run in a maintainer's own session with their credentials, on every matching tool call.
 
-- Resolve paths against the **git worktree root**, not `CLAUDE_PROJECT_DIR` — `/implement-ticket`
+- Resolve paths against the **git worktree root**, not `CLAUDE_PROJECT_DIR` — `/workflow:loop-implement-ticket`
   works in a worktree by default. Use `worktreeRoot()` in `hooks/lib/workflow-config.mjs`, the one
   place that decides this.
 - **Never break a session on bad input.** `loadConfig()` returns `{}` for a missing or malformed

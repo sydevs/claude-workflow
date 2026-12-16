@@ -3,7 +3,7 @@
 The canonical rule for prose about the code — `AGENTS.md` and `CLAUDE.md` guides, `docs/`,
 READMEs — in every repo the loop works. Code comments have their own rule,
 [`code-comments.md`](code-comments.md). `/workflow:finalize-pr` step 5 applies this one when
-writing, `review-pr` flags what breaks it, and `audit-code`'s docs angle reclaims what gets
+writing, `review-pr` flags what breaks it, and `nightly-audit-code`'s docs angle reclaims what gets
 through.
 
 There are no per-repo copies. A copy is a second home for a fact, which is what this rule forbids.

@@ -36,7 +36,7 @@ Remove from `loop-config.json`:
 ## 2. The skills
 
 `workflow/skills/work-routine/`, `preflight/` and `journal/` — delete all three, with their
-scripts. Nothing reads them: `start-run` and `finish-run` replaced the bookends, and
+scripts. Nothing reads them: `shared-start-run` and `shared-finish-run` replaced the bookends, and
 the handlers replaced the ladder.
 
 In the same PR:

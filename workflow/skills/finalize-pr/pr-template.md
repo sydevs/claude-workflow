@@ -40,11 +40,11 @@ here in `<details>`. See `finalize-pr/SKILL.md` step 7.]
 
 ## Grading last week
 
-[The `improve-loop` PR only. Write it per `improve-loop/SKILL.md`. Otherwise delete.]
+[The `nightly-improve-loop` PR only. Write it per `nightly-improve-loop/SKILL.md`. Otherwise delete.]
 
 ## 📊 Usage
 
-[The `improve-loop` PR only. Write it per `improve-loop/SKILL.md`. Otherwise delete.]
+[The `nightly-improve-loop` PR only. Write it per `nightly-improve-loop/SKILL.md`. Otherwise delete.]
 
 ## Email previews
 

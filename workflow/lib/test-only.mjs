@@ -5,7 +5,7 @@
  * ## Why this exists
  *
  * A test-only fix skips the ticket and goes straight to a PR, from any
- * handler (start-run's incidental-finding table). That route is safe only
+ * handler (shared-start-run's incidental-finding table). That route is safe only
  * because a test change cannot alter what ships. "I only touched tests" is a
  * promise. This turns it into a check: every changed path must match
  * `findings.testGlobs` in `loop-config.json`.

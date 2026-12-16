@@ -54,7 +54,7 @@ export const DEFAULT_BUDGETS = {
  *
  * `loop-config.json` → `writing.markerRequired` and `identity.commentMarker`
  * are authoritative, and `budget.test.mjs` fails on a drift from either.
- * A journal entry is absent on purpose: `finish-run` posts no marker.
+ * A journal entry is absent on purpose: `shared-finish-run` posts no marker.
  *
  * Test presence, never position: the harness attribution footer follows the
  * marker in a real comment. (why: docs/why.md#the-marker-check-belongs-in-the-script)
@@ -145,7 +145,7 @@ export function detailsShare(text = '') {
 // `##` in the day's journal body, `###` in a run's journal comment. Both are the Did section.
 const DID_HEADING = /^#{2,3}\s+(?:\u{1F4C4}\s*)?Did\s*$/u
 const SECTION_HEADING = /^#{2,3}\s/
-// improve-loop's weekly usage report. It ends Did at any depth, so even nested
+// nightly-improve-loop's weekly usage report. It ends Did at any depth, so even nested
 // under Did it is a section of its own, and fit() cuts only Did.
 const USAGE_HEADING = /^#{2,4}\s+(?:\u{1F4CA}\s*)?Usage\s*$/u
 const DROPPABLE = /^-\s/
@@ -172,7 +172,7 @@ const endsDid = (l) => SECTION_HEADING.test(l) || USAGE_HEADING.test(l)
  * `\u{1F4C4} Did` section and was told it had "532 to spare", and a 1,599-character one
  * dropped a second line after the first left it at 1,433.
  *
- * **It cuts from the END of `\u{1F4C4} Did`.** `finish-run`'s template leads that
+ * **It cuts from the END of `\u{1F4C4} Did`.** `shared-finish-run`'s template leads that
  * section with the PR the run pushed, and the register rule leads with the
  * outcome, so the first line is the most important one. Cutting top-down took
  * the PR link from three entries in the week to 2026-09-20, and taught a
@@ -186,7 +186,7 @@ const endsDid = (l) => SECTION_HEADING.test(l) || USAGE_HEADING.test(l)
  * empty section.
  *
  * **A `\u{1F4CA} Usage` section is never cut**, even nested under Did with a
- * `####` heading. improve-loop writes its weekly report there when no
+ * `####` heading. nightly-improve-loop writes its weekly report there when no
  * reflection PR opens, and cutting from the end of Did took it first. It still
  * counts: an entry that is over once Did is gone is OVER, as any other is.
  */

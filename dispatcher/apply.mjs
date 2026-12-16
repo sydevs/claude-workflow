@@ -466,7 +466,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         // the whole point of a timeout, and a ref the dead session left is
         // what would refuse every later fire.
         await release(gh, config, t, { now, dryRun, log })
-        // Every timeout, re-fired or the last: improve-loop counts them per
+        // Every timeout, re-fired or the last: nightly-improve-loop counts them per
         // handler to tune `dispatch.timeoutsMinutes`. A journal failure must
         // not cost the re-fire.
         if (cur && !dryRun) {

@@ -13,7 +13,7 @@ const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
 
 /** A single-line frontmatter value, unquoted, or null. */
 const field = (text, key) =>
-  text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2') ?? null
+  text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2').replaceAll("''", "'") ?? null
 
 /** Each skill not hidden from the menu: its name and its description's first sentence. */
 export function commands(dir = SKILLS) {

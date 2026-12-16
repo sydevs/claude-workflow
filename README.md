@@ -20,9 +20,9 @@ nightly audit, work starts only on an event. Each session does one job, pushes, 
  ROADMAP — needs a decision, or spans repos           DIRECT — a bug or one repo's change
 
  a goal is filed: file-ticket, the public             file-ticket
- "Suggest a goal" form, or an improve-loop proposal        │
+ "Suggest a goal" form, or an nightly-improve-loop proposal        │
       │                                                    ▼
-      ▼                                               write-ticket writes the spec
+      ▼                                               loop-write-ticket writes the spec
  revise-roadmap ⇄ you answer: @sydevs-bot revise 1A        │
  (the build plan, one line per repo, is in its notes)      │
       │                                                    │
@@ -34,7 +34,7 @@ nightly audit, work starts only on an event. Each session does one job, pushes, 
  approved by that same verb                                │
       │                                                    │
       ▼                                                    ▼
- implement-ticket builds the set in one session       implement-ticket builds it in one session
+ loop-implement-ticket builds the set in one session       loop-implement-ticket builds it in one session
       │                                                    │
       └──────────────────────────┬─────────────────────────┘
                                  ▼
@@ -91,7 +91,7 @@ Approval lives in the item's status comment, not on the board.
 
 | Mon | Tue | Wed | Thu | Fri | Sat | Sun |
 | --- | --- | --- | --- | --- | --- | --- |
-| `audit-deps` and `audit-contracts`, taking turns | `audit-code` risk | `audit-sentry` | `audit-code` experience | `cut-release` | `audit-code` hygiene | `improve-loop` |
+| `audit-deps` and `nightly-audit-contracts`, taking turns | `nightly-audit-code` risk | `nightly-audit-sentry` | `nightly-audit-code` experience | `nightly-release` | `nightly-audit-code` hygiene | `nightly-improve-loop` |
 
 **Vulnerabilities** don't wait for Monday. Once a day the dispatcher reads each repo's Dependabot
 alerts, and fires `audit-deps` there only when a high or critical runtime alert is due and no
@@ -118,14 +118,14 @@ claude-workflow only `docs/why.md` and the README count.
 | Skill | Use it to | Example |
 | --- | --- | --- |
 | `/workflow:file-ticket` | File a bug, a change or a roadmap goal. It checks for duplicates and past decisions first, asks each open question with a recommendation (or leaves it on the ticket), then files in the right tier. A docs- or test-only fix becomes a PR instead. | `/workflow:file-ticket the map flickers when zooming on Safari` |
-| `/workflow:settle-roadmap` | Answer the open questions on roadmap goals in the terminal instead of on GitHub. It briefs each goal, asks each question with a recommendation (and your earlier answer, when one is reopened), researches anything you ask back, then writes the decisions into the ticket on your yes. No cloud session is spent. | `/workflow:settle-roadmap` or `/workflow:settle-roadmap sydevs/SahajCloud#902` |
+| `/workflow:groom-roadmap` | Answer the open questions on roadmap goals in the terminal instead of on GitHub. It briefs each goal, asks each question with a recommendation (and your earlier answer, when one is reopened), researches anything you ask back, then writes the decisions into the ticket on your yes. No cloud session is spent. | `/workflow:groom-roadmap` or `/workflow:groom-roadmap sydevs/SahajCloud#902` |
 | `/workflow:finalize-pr` | Finish your own branch: simplify, review, gate, push, open or refresh the PR. Asking for a PR in prose runs it too — it is the only path to one. A cloud run opens a draft. On your own branch it opens ready once the branch is complete, so the loop works it at all — your draft it leaves alone. It never merges. | `/workflow:finalize-pr` |
 | `/workflow:dev-server` | Start, stop or check this worktree's dev server. Each worktree gets its own port and database. | `/workflow:dev-server status` |
 | `/workflow:cleanup` | End a session. It stops the servers this session started, removes its worktrees, local branches and dev databases once their work is pushed, and prunes what older sessions left, then lists what you still owe: uncommitted or unpushed work, PRs that need you, follow-up tickets never filed, and cross-repo steps. It never touches anything another running session made or uses, and never deletes a branch on GitHub. | `/workflow:cleanup` |
 
-`write-ticket`, `implement-ticket`, `revise-roadmap`, `implement-roadmap` and `review-pr` also run
-locally against an issue or PR number, for example `/workflow:implement-ticket 41` or
-`/workflow:review-pr sydevs/SahajCloud#880`.
+`loop-write-ticket`, `loop-implement-ticket`, `revise-roadmap`, `implement-roadmap` and `review-pr` also run
+locally against an issue or PR number, for example `/workflow:loop-implement-ticket 41` or
+`/workflow:loop-review-pr sydevs/SahajCloud#880`.
 
 ## Talking to the bot on GitHub
 
@@ -135,8 +135,8 @@ Start the comment with `@sydevs-bot`. Case does not matter.
 | --- | --- | --- |
 | Roadmap ticket | `@sydevs-bot revise` (or `review`, or a bare mention) | `revise-roadmap` reviews the goal or reads your answers. On a non-member's suggestion, this accepts it. |
 | Roadmap ticket | `@sydevs-bot implement` | `implement-roadmap` files one ticket per repo, absorbing the ones the review attached, and the build starts when it ends. Already planned: every unstarted child is approved. |
-| Implementation ticket | `@sydevs-bot revise <what to change>` | `write-ticket` updates the ticket, or answers your question from the code. |
-| Implementation ticket | `@sydevs-bot implement` | `implement-ticket` builds it into a draft PR. On a blocked ticket the approval waits (Pending); on a held one the hold is cleared and it starts. |
+| Implementation ticket | `@sydevs-bot revise <what to change>` | `loop-write-ticket` updates the ticket, or answers your question from the code. |
+| Implementation ticket | `@sydevs-bot implement` | `loop-implement-ticket` builds it into a draft PR. On a blocked ticket the approval waits (Pending); on a held one the hold is cleared and it starts. |
 | Any issue | `@sydevs-bot hold` · `hold 3 weeks` · `hold until 2026-12-01` | Sets Hold Until and withdraws any approval. Alone, it picks a date 30–90 days out; never more than 180. |
 | Any issue | `@sydevs-bot block on sydevs/SahajCloud#632` | Adds a native blocked-by link. An approval is kept, and the build starts when that issue closes. |
 | Any issue | `@sydevs-bot block until legal signs off` | A short session turns the reason into a blocker or a hold, and writes it into the body. |
@@ -180,29 +180,29 @@ Fired by the dispatcher (GitHub Actions) on events:
 | --- | --- | --- |
 | `revise-roadmap` | a member's new goal; `revise`; `block until <reason>`; the last child closing | a plain-language goal, decisions as options, technical notes in the body; or the completion verdict |
 | `implement-roadmap` | the first `implement` on a goal; a re-plan request | one implementation ticket per repo, as sub-issues in merge order, absorbing existing tickets |
-| `write-ticket` | `revise` on a ticket; `block until <reason>` | the updated ticket, or an answer from the code |
-| `implement-ticket` | `implement`; a goal's approval; the blocker of an approved ticket closing; its own continue request | a draft PR once the ticket is built, or a goal's set of PRs |
+| `loop-write-ticket` | `revise` on a ticket; `block until <reason>` | the updated ticket, or an answer from the code |
+| `loop-implement-ticket` | `implement`; a goal's approval; the blocker of an approved ticket closing; its own continue request | a draft PR once the ticket is built, or a goal's set of PRs |
 | `review-pr` | a bot PR going green, draft or ready, with no critic review or approval yet (skipped for tiny PRs); `review` | one advisory critic review: findings, a sketch for each new piece it cannot justify, a second opinion on each open question |
 | `address-review` | a review, thread reply or mention on a bot PR; its own continue request | a commit per ask, a rebuttal only of a fact, or a ticket proposed as options — review-body points included |
 | `fix-ci` | a red required check on a bot PR, up to 3 times; a failed Railway preview, once per head | one fix commit, or a comment naming the log line |
 | `audit-deps` | the daily check finding a Dependabot alert due | PRs that fix the vulnerable dependencies in that repo |
 | `resolve-conflicts` | a bot PR that conflicts, draft or ready, once per head | `main` merged in, conflicts resolved |
-| `translate-sync` | a contract-sync PR in a repo that commits machine text, once per head the sync wrote | the machine translations the synced schemas owe |
+| `loop-translate-sync` | a contract-sync PR in a repo that commits machine text, once per head the sync wrote | the machine translations the synced schemas owe |
 
-Run by the nightly routine through `run-audit`:
+Run by the nightly routine through `nightly-run`:
 
 | Skill | Produces |
 | --- | --- |
 | `audit-deps` | alternate Mondays: routine minor and patch updates, one PR per repo |
-| `audit-code` | one angle a night from that day's family. Risk and experience file tickets. Hygiene opens ticketless PRs it can prove safe (comment sweep, dead code). Any family sends a docs- or test-only fix straight to a PR. |
-| `audit-sentry` | Bug tickets for production errors worth fixing |
-| `cut-release` | the changelog and version-bump PR; merging it publishes the release |
-| `audit-contracts` | alternate Mondays: checks the cross-repo contracts, and opens PRs where the source is plainly right |
-| `improve-loop` | grades the week, reports usage, and proposes loop changes as a PR, and goals as Roadmap proposals |
-| `sync-english` | a weekly chore, before Monday's audit: each English override an editor saved in SahajCloud, moved into its declaring schema's default, one PR per repo |
+| `nightly-audit-code` | one angle a night from that day's family. Risk and experience file tickets. Hygiene opens ticketless PRs it can prove safe (comment sweep, dead code). Any family sends a docs- or test-only fix straight to a PR. |
+| `nightly-audit-sentry` | Bug tickets for production errors worth fixing |
+| `nightly-release` | the changelog and version-bump PR; merging it publishes the release |
+| `nightly-audit-contracts` | alternate Mondays: checks the cross-repo contracts, and opens PRs where the source is plainly right |
+| `nightly-improve-loop` | grades the week, reports usage, and proposes loop changes as a PR, and goals as Roadmap proposals |
+| `nightly-sync-english` | a weekly chore, before Monday's audit: each English override an editor saved in SahajCloud, moved into its declaring schema's default, one PR per repo |
 
-Every run begins with `start-run` and ends with `finish-run`, which writes one comment on the day's
-`ops-journal` issue in this repo. Every ticket follows `format-ticket`. A merged SahajCloud PR that
+Every run begins with `shared-start-run` and ends with `shared-finish-run`, which writes one comment on the day's
+`ops-journal` issue in this repo. Every ticket follows `shared-format-ticket`. A merged SahajCloud PR that
 changes a file a consumer copies re-syncs that consumer, with no ticket: a commit on the consumer PR
 its goal built beside it, or else a sync PR.
 
@@ -276,4 +276,4 @@ brings its own toolchain.
 ## Licence
 
 MIT. `finalize-pr/change-outline.md` is adapted from humanlayer's `visual-pr` (MIT), and
-`implement-ticket/ladder.md` from DietrichGebert's `ponytail` (MIT).
+`loop-implement-ticket/ladder.md` from DietrichGebert's `ponytail` (MIT).

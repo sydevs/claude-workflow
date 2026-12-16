@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { execFileSync } from 'node:child_process'
-import { applyChanges, englishChanges } from '../skills/sync-english/english.mjs'
+import { applyChanges, englishChanges } from '../skills/nightly-sync-english/english.mjs'
 
 // The weekly English sync moves an editor's English override into the
 // declaring schema's default. (why: docs/why.md#english-flows-back-to-the-repo-that-declares-it)
@@ -60,7 +60,7 @@ test('applyChanges sets each default and leaves the input alone', () => {
 test('--write rewrites the schema in its own indentation, and only when something moved', () => {
   const dir = mkdtempSync(join(tmpdir(), 'english-sync-'))
   const file = join(dir, 'schema.json')
-  const script = new URL('../skills/sync-english/english.mjs', import.meta.url).pathname
+  const script = new URL('../skills/nightly-sync-english/english.mjs', import.meta.url).pathname
   const run = (stored) => JSON.parse(execFileSync('node', [script, '--schema', file, '--write'], { input: JSON.stringify(stored) }).toString())
   writeFileSync(file, `${JSON.stringify(schema, null, 4)}\n`)
   assert.deepEqual(run({}).changes, [])

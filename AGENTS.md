@@ -57,7 +57,7 @@ this exclusion in every query you add to a skill.
 for the plugin's prose**; `.github/workflows/ci.yml` runs it, with both test suites, on every PR. It checks only the plugin manifest and skill
 frontmatter, never whether the prose is *right*, because the skills are prose. The lib suite, its
 second half, tests the `workflow/lib/` scripts that own mechanical rules. It must pass from the
-checkout **and** from a `.claude/worktrees/<slug>` worktree, because `implement-ticket` runs the
+checkout **and** from a `.claude/worktrees/<slug>` worktree, because `loop-implement-ticket` runs the
 gate from one.
 
 ⚠ **`.github/workflows/` is mostly not CI** (`ci.yml` is). It holds `dispatcher.yml` — the reusable
@@ -99,7 +99,7 @@ much.
 
 ## ⚠ A skill's length is a running cost
 
-`start-run`, `finish-run`, the handler's own skill, and `loop-config.json` are read
+`shared-start-run`, `shared-finish-run`, the handler's own skill, and `loop-config.json` are read
 on **every** dispatch — 25 to 40 times a day. A paragraph added to any of them is paid for on
 every one, forever.
 Before you add prose to a run-loaded skill, check the rule is not stated elsewhere already. Put
@@ -130,7 +130,7 @@ place only when a bare value is unclear alone, and then in one line.
 
 **Scripts, not prose, own mechanical rules.** No script here talks to GitHub, so the run gathers
 the data and a script only decides, on JSON piped to stdin. Which client the run gathers with is
-`start-run`'s rule, and it changes with what a session is given.
+`shared-start-run`'s rule, and it changes with what a session is given.
 (why: docs/why.md#a-run-without-the-github-mcp-server-uses-gh-api)
 `workflow/lib/merge-gate.mjs` and the scripts under `skills/*/` exist for the same reason: a
 computation re-derived nine times a day is nine chances to derive it differently. Evaluate a rule
@@ -167,7 +167,7 @@ What bites this org:
 - Shell rc files, `.devcontainer/`, `.vscode/`, `.idea/`, `.cargo/`, `.yarn/`, `.mvn/`
 
 **`.claude/worktrees` is exempt.** `git worktree add .claude/worktrees/<slug>`, and every edit
-inside that worktree, are ordinary writes. `implement-ticket` step 6 is correct as written, and
+inside that worktree, are ordinary writes. `loop-implement-ticket` step 6 is correct as written, and
 `--no-worktree` is not a workaround for this guard. Several past runs took it believing otherwise,
 and journalled the belief as fact.
 
@@ -179,7 +179,7 @@ writable.
 
 When a change genuinely needs a protected path edited, expect the prompt and do the edit attended.
 A handler that finds one in its way hands the ticket back rather than attempting the write — see
-`start-run`.
+`shared-start-run`.
 
 ## Conventions
 

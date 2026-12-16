@@ -966,7 +966,7 @@ function route(target, s, config) {
       // An outsider's own markers are already text, so there is nothing to refuse.
       if (!outsider) plan.push(...refuseUnresolvedBlockers(s, config))
       // Nothing the loop files is revised on arrival any more: every author
-      // writes through write-ticket, so a proposal arrives fully specified.
+      // writes through loop-write-ticket, so a proposal arrives fully specified.
       // (why: docs/why.md#one-author-writes-every-implementation-ticket)
       if (!bornBlocked && needsIntake(s, config)) plan.push(s.locked ? recheck() : fire('revise-roadmap', { mode: 'intake' }))
       return plan
@@ -1225,7 +1225,7 @@ function route(target, s, config) {
           const prs = kids.flatMap((c) => (c.prNumbers || []).map((n) => ({ repo: c.repo, kind: 'pr', number: n, reason: 'ci' })))
           return plan.concat(prs.length ? [targets(prs)] : [], note('the set build answered with its PRs'))
         }
-        // write-ticket promoted it, or it was typed while a session ran.
+        // loop-write-ticket promoted it, or it was typed while a session ran.
         if (needsIntake(s, config) && finished !== 'revise-roadmap') return plan.concat(fire('revise-roadmap', { mode: 'intake' }))
       }
       if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${s.repo.full}#${s.item.number} session ended without a comment`))
