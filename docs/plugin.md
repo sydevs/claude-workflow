@@ -24,17 +24,20 @@ error. Each person still runs `/plugin install` once.
 
 The plugin also ships five hooks: `block-generated-files`, `block-wrong-bash`, `prettier-format`,
 `eslint-fix`, and `stamp-ownership`, which records the session that created each worktree and
-local branch for `/workflow:cleanup`. `status-row.tsx` is a sixth, of another kind: it draws the row above
-the prompt, answers `/workflow-help`, and sweeps what old sessions left. Code review, security review and type-checking on edit come from
+local branch for `/workflow:cleanup`. `status.ts` is a sixth, of another kind: it gathers the facts for the
+status row, answers `/workflow-help`, and sweeps what old sessions left. The second plugin,
+`sydevs-status`, draws that row. It is separate because Claude Code shows a row's plugin by name, and
+nothing else. It depends on `workflow`, never the other way, so a broken row cannot turn the commands off. Code review, security review and type-checking on edit come from
 official plugins instead (`pr-review-toolkit`, `/security-review` with `security-guidance`,
 `typescript-lsp` and `php-lsp`).
 
 **Developing this repo.** Read [`AGENTS.md`](../AGENTS.md) first — merging to `main` is the deploy.
 
 ```bash
-claude --plugin-dir ./workflow    # load without installing
+claude --plugin-dir ./workflow --plugin-dir ./sydevs-status    # load without installing
 claude plugin validate ./workflow --strict
-claude plugin test ./workflow     # the status row
+claude plugin validate ./sydevs-status --strict
+claude plugin test ./sydevs-status
 node --test workflow/lib/*.test.mjs
 node --test dispatcher/test/*.test.mjs
 ```

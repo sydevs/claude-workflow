@@ -25,7 +25,8 @@ rollback except another PR. A routine may fire before you finish writing one.
 ⚠ **The installed plugin is pinned by commit and keyed by version.** `installed_plugins.json`
 records a `gitCommitSha` and never revisits it. The cache directory is named after `version`, so an
 unchanged version string keeps the old cache, however far `main` has moved. `version` is **not**
-decorative here: it is the one thing a skill change must always update.
+decorative here: it is the one thing a skill change must always update. `sydevs-status/` has a
+version of its own, and the same rule.
 (why: docs/why.md#an-installed-plugin-does-not-track-main)
 `.claude-plugin/marketplace.json`, one level above `workflow/`, must stay valid alongside
 `plugin.json`, or an install fails.
@@ -57,7 +58,7 @@ this exclusion in every query you add to a skill.
 **`claude plugin validate`, the first part of `leanGate.command`, is the entire automated gate
 for the plugin's prose**; `.github/workflows/ci.yml` runs it, with both test suites, on every PR. It checks only the plugin manifest and skill
 frontmatter, never whether the prose is *right*, because the skills are prose. `claude plugin
-test` covers the status row. The lib suite tests the `workflow/lib/` scripts that own mechanical rules. It must pass from the
+test` covers `sydevs-status/`, the status row. The lib suite tests the `workflow/lib/` scripts that own mechanical rules. It must pass from the
 checkout **and** from a `.claude/worktrees/<slug>` worktree, because `loop-implement-ticket` runs the
 gate from one.
 

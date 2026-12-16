@@ -76,13 +76,15 @@ if [ -e "$ROOT/.claude/settings.json" ]; then ok ".claude/settings.json"
 else mkdir -p "$ROOT/.claude" && cp "$HERE/settings.json" "$ROOT/.claude/settings.json" && ok ".claude/settings.json (created)"; fi
 
 if has claude && has jq; then
-  say "The workflow plugin"
-  if ! claude plugin list 2>/dev/null | grep -q 'workflow@sydevs'; then
+  say "Our plugins"
+  # The status row's plugin depends on workflow, and brings it.
+  if ! claude plugin list 2>/dev/null | grep -q 'sydevs-status@sydevs'; then
     claude plugin marketplace add sydevs/claude-workflow >/dev/null 2>&1
-    claude plugin install workflow@sydevs >/dev/null 2>&1
+    claude plugin marketplace update sydevs >/dev/null 2>&1
+    claude plugin install sydevs-status@sydevs >/dev/null 2>&1
   fi
-  if claude plugin list 2>/dev/null | grep -q 'workflow@sydevs'; then ok "installed"
-  else todo "Install it in Claude Code: /plugin install workflow@sydevs"; fi
+  if claude plugin list 2>/dev/null | grep -q 'sydevs-status@sydevs'; then ok "installed"
+  else todo "Install them in Claude Code: /plugin install sydevs-status@sydevs"; fi
 
   settings="$HOME/.claude/settings.json"
   if jq -e '.extraKnownMarketplaces.sydevs.autoUpdate == true' "$settings" >/dev/null 2>&1; then ok "updates itself"

@@ -1,10 +1,10 @@
 import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import type { Place, Pull, Row } from '../types'
+import type { Line, Status } from 'workflow'
 
 const BAND = {
-  plugin: 'workflow',
+  plugin: 'sydevs-status',
   component: 'AbovePrompt',
   requestId: 'above-prompt',
   props: {
@@ -18,36 +18,29 @@ const BAND = {
   },
 } as const
 
-const pull = (number: number, says: string, turn: Pull['turn']): Pull => ({
-  repository: 'sydevs/SahajCloud',
+const line = (number: number, says: string, more: Partial<Line> = {}): Line => ({
+  repo: 'SahajAtlasWordpress',
   number,
-  url: `https://github.com/sydevs/SahajCloud/pull/${number}`,
-  branch: `change-${number}`,
-  head: `sha-${number}`,
-  preview: `https://pr-${number}.example.com/`,
+  branch: 'local-session-names',
   says,
-  turn,
-})
-
-const place = (branch: string, more: Partial<Place> = {}): Place => ({
-  repository: 'sydevs/SahajCloud',
-  branch,
-  head: branch,
-  isOurs: true,
-  isHeld: false,
-  isDirty: false,
-  isUnpushed: false,
-  local: 0,
-  storybook: 0,
+  isYours: true,
+  url: number ? `https://github.com/sydevs/SahajAtlasWordpress/pull/${number}` : '',
+  preview: '',
+  local: '',
+  storybook: '',
   ...more,
 })
 
-const ROW: Row = { pulls: [], places: [], servers: 1 }
+const CLEAN_UP = { skill: 'cleanup', label: 'Clean up (1)', isNext: true }
+const NONE: Status = { lines: [], merged: [], actions: [] }
 const SURFACES = ['terminal', 'vscode', 'desktop'] as const
 
-/** The engine's `$.state`, holding the row a test starts from. */
-function holdRow(on: On, row: Row) {
-  const held: Record<string, unknown> = { row: { value: row, shape: 'row-3' } }
+/** The engine's `$.state`, holding what the `workflow` plugin would have written. */
+function holdStatus(on: On, status: Status) {
+  const held: Record<string, unknown> = {
+    status: { value: status, shape: 'status-1' },
+    commands: [{ name: 'start-change', does: 'Start.' }],
+  }
   on('state.get', (_, e) => ({ value: { value: held[e.key], version: 1 } }))
   on('state.set', (_, e) => {
     held[e.key] = e.value
@@ -55,8 +48,9 @@ function holdRow(on: On, row: Row) {
   })
 }
 
-test('shows each pull request and runs the plugin’s own skill from a button', async ($, on) => {
-  holdRow(on, { ...ROW, pulls: [pull(2, 'ready to merge', 'you'), pull(1, 'merged', 'over')], places: [place('claude/new-map', { isUnpushed: true })] })
+test('shows each line and what merged, and runs the workflow’s skill from a button', async ($, on) => {
+  const merged = [1, 2].map(n => ({ name: `SahajCloud#${n}`, url: `https://github.com/sydevs/SahajCloud/pull/${n}` }))
+  holdStatus(on, { lines: [line(3, 'needs approval'), line(0, 'not pushed')], merged, actions: [CLEAN_UP] })
   const ran: string[] = []
   on('command.run', (_, e) => {
     ran.push(e.command)
@@ -64,17 +58,15 @@ test('shows each pull request and runs the plugin’s own skill from a button', 
   })
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect(await ui.find({ type: 'Text', text: /ready to merge/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /not pushed/ })).toBeDefined()
-    expect(await ui.find({ type: 'Text', text: /^SahajCloud new-map$/ })).toBeDefined()
-    for (const key of ['land-prs', 'finalize-pr', 'cleanup']) await ui.press({ key })
+    for (const text of [/needs approval/, /^SahajAtlasWordpress local-session-names$/, /^Merged: $/]) expect(await ui.find({ type: 'Text', text })).toBeDefined()
+    await ui.press({ key: 'cleanup' })
     await ui.unmount()
   }
-  expect(ran).toEqual(SURFACES.flatMap(() => ['workflow:land-prs', 'workflow:finalize-pr', 'workflow:cleanup']))
+  expect(ran).toEqual(SURFACES.map(() => 'workflow:cleanup'))
 })
 
-test('a link shows only while its server runs, and no command is offered mid-turn', async ($, on) => {
-  holdRow(on, { ...ROW, pulls: [pull(2, 'needs review', 'you')], places: [place('change-2', { local: 5174 })] })
+test('a link shows only for what runs, and no command is offered mid-turn', async ($, on) => {
+  holdStatus(on, { ...NONE, lines: [line(2, 'needs approval', { preview: 'https://p.example/', local: 'http://localhost:5174' })], actions: [CLEAN_UP] })
   const ran: string[] = []
   on('process.run', (_, e) => {
     ran.push(e.argv.join(' '))
@@ -92,10 +84,17 @@ test('a link shows only while its server runs, and no command is offered mid-tur
   await terminal.unmount()
 })
 
+test('a narrow column cuts the name and keeps the number and every link', async ($, on) => {
+  const links = { preview: 'https://p.example/', local: 'http://localhost:5174', storybook: 'http://localhost:61100' }
+  holdStatus(on, { ...NONE, lines: [line(104, 'needs approval', links), line(0, 'not pushed')] })
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, bodyColumns: 50 }, surface: 'vscode' })
+  for (const text of [/^SahajAtla…#104$/, /^storybook$/]) expect(await ui.find({ type: 'Link', text })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /^SahajAtlasWordpress local-sessio…$/ })).toBeDefined()
+  await ui.unmount()
+})
+
 test('Help lists the commands, and a press puts one before the words already typed', async ($, on) => {
-  holdRow(on, ROW)
-  on('session.id', () => ({ value: 'session-1' }))
-  on('process.run', () => ({ value: { exitCode: 0, stdout: '[{"name":"start-change","does":"Start."}]', stderr: '' } }))
+  holdStatus(on, { ...NONE, actions: [CLEAN_UP] })
   on('prompt.read', () => ({ value: { text: 'fix the map', cursor: 0 } }))
   const filled: string[] = []
   on('prompt.fill', (_, e) => {
@@ -115,7 +114,7 @@ test('Help lists the commands, and a press puts one before the words already typ
 })
 
 test('draws nothing once every pull request is over and nothing is left', async ($, on) => {
-  holdRow(on, { ...ROW, servers: 0, pulls: [pull(1, 'merged', 'over')] })
+  holdStatus(on, { ...NONE, merged: [{ name: 'SahajCloud#1', url: 'https://github.com/sydevs/SahajCloud/pull/1' }] })
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>

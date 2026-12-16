@@ -10,6 +10,11 @@
       "name": "workflow",
       "source": "./workflow",
       "description": "The shared issue-to-PR workflow for the sydevs projects: draft a ticket, implement it in a worktree, and finalize the PR. Per-repo variation comes from .claude/workflow.json."
+    },
+    {
+      "name": "sydevs-status",
+      "source": "./sydevs-status",
+      "description": "The status row above the prompt: your pull requests and branches, whose turn each is, and a button for the next step. It brings the workflow plugin with it."
     }
   ]
 }

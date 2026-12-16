@@ -33,112 +33,105 @@ export function pullsQuery(branches, known) {
 }
 
 /**
- * What a PR waits on, and whose turn that is: `you` (a person), `wait` (the
- * loop, or GitHub) or `over`. First match wins. Without the loop, what it
- * would have mended is a person's.
+ * Every status, most urgent first: a person's turn, then the loop's or
+ * GitHub's. A line is drawn in this order, so one that needs you is on top.
+ */
+const YOURS = ['ready to merge', 'needs approval', 'check comments', 'CI failed', 'has conflicts', 'draft', 'not pushed', 'paused']
+const THEIRS = ['sydevs-bot working', 'sydevs-bot queued', 'CI running', 'merging', 'no PR']
+const OVER = ['merged', 'closed']
+const rank = [...YOURS, ...THEIRS, ...OVER]
+
+/**
+ * What a PR waits on, as one of the statuses above. First match wins. Without
+ * the loop, what it would have mended is a person's.
  */
 export function prState(pr, { hasLoop = true, bot = 'sydevs-bot', lock = 'bot:working', paused = 'paused' } = {}) {
-  const you = (says) => ({ says, turn: 'you' })
-  const wait = (says) => ({ says, turn: 'wait' })
-  const loop = (says, without) => (hasLoop ? wait(says) : you(without))
+  const loop = (without) => (hasLoop ? 'sydevs-bot queued' : without)
   const labelled = (name) => pr.labels?.nodes?.some((l) => l.name === name)
-  if (pr.state !== 'OPEN') return { says: pr.state.toLowerCase(), turn: 'over' }
-  if (pr.isInMergeQueue) return wait('merging')
-  if (labelled(lock)) return wait('loop is working')
-  if (labelled(paused)) return you('paused')
-  if (pr.mergeable === 'CONFLICTING') return loop('loop to fix conflicts', 'has conflicts')
+  if (pr.state !== 'OPEN') return pr.state.toLowerCase()
+  if (pr.isInMergeQueue) return 'merging'
+  if (labelled(lock)) return 'sydevs-bot working'
+  if (labelled(paused)) return 'paused'
+  if (pr.mergeable === 'CONFLICTING') return loop('has conflicts')
   const checks = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state
-  if (checks === 'FAILURE' || checks === 'ERROR') return loop('loop to fix checks', 'checks failed')
-  if (checks === 'PENDING' || checks === 'EXPECTED') return wait('checks running')
-  if (pr.isDraft) return loop('loop to review', 'draft')
+  if (checks === 'FAILURE' || checks === 'ERROR') return loop('CI failed')
+  if (checks === 'PENDING' || checks === 'EXPECTED') return 'CI running'
+  if (pr.isDraft) return loop('draft')
   const open = pr.reviewThreads?.nodes?.filter((t) => !t.isResolved) ?? []
-  const answered = open.filter((t) => t.comments.nodes[0]?.author?.login === bot).length
-  if (open.length > answered) return loop('loop to answer', 'has open comments')
-  if (answered) return you(answered === 1 ? '1 reply to read' : `${answered} replies to read`)
-  if (pr.reviewDecision === 'CHANGES_REQUESTED') return loop('loop to make changes', 'changes requested')
-  if (pr.reviewDecision === 'APPROVED') return pr.autoMergeRequest ? wait('merging') : you('ready to merge')
-  return you('needs review')
+  const isAnswered = open.every((t) => t.comments.nodes[0]?.author?.login === bot)
+  if (!isAnswered || pr.reviewDecision === 'CHANGES_REQUESTED') return loop('check comments')
+  if (open.length) return 'check comments'
+  if (pr.reviewDecision === 'APPROVED') return pr.autoMergeRequest ? 'merging' : 'ready to merge'
+  return 'needs approval'
 }
 
 /** The first preview link in a PR body, or ''. `finalize-pr` writes the section. */
 const previewIn = (body) =>
   (body?.split(/^## Preview[ \t]*$/m)[1]?.split(/^## /m)[0].match(/https:\/\/[^\s)>\]]+/g) ?? []).find((u) => !u.startsWith('https://github.com/')) ?? ''
 
-const TURNS = ['you', 'wait', 'over']
-
-/** The answer as rows, each PR once: a person's turn first, so it is never the part cut off. */
+/** The answer as a list, each PR once. */
 export function readPulls(data) {
   const byUrl = new Map()
   for (const repo of Object.values(data ?? {})) {
     for (const pr of repo?.pullRequest ? [repo.pullRequest] : (repo?.pullRequests?.nodes ?? [])) {
       const { number, url, body, headRefName: branch, headRefOid: head } = pr
-      byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), ...prState(pr, { hasLoop: Boolean(repo.loop) }) })
+      byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), says: prState(pr, { hasLoop: Boolean(repo.loop) }) })
     }
   }
   return byTurn([...byUrl.values()])
 }
 
-export const byTurn = (pulls) =>
-  [...pulls].sort((a, b) => TURNS.indexOf(a.turn) - TURNS.indexOf(b.turn) || a.repository.localeCompare(b.repository) || a.number - b.number)
+export const byTurn = (items) => [...items].sort((a, b) => rank.indexOf(a.says) - rank.indexOf(b.says))
 
-export const isOver = (pr) => pr.turn === 'over'
-
-/**
- * A branch whose commits a PR holds is pushed, though its remote branch is
- * gone: GitHub deletes that after a squash merge, and keeps the PR's head.
- */
-export const settle = (places, pulls) =>
-  places.map((b) => (b.isUnpushed && !b.isDirty && pulls.some((p) => p.repository === b.repository && p.head === b.head) ? { ...b, isUnpushed: false } : b))
+export const isOver = (pr) => OVER.includes(pr.says)
 
 const repoName = (slug) => slug.split('/').at(-1)
-export const nameOf = (pr) => `${repoName(pr.repository)}#${pr.number}`
+const localhost = (port) => (port ? `http://localhost:${port}` : '')
 
 /**
- * One line per open PR, then one per branch that has none but holds work or
- * runs a server. A person's turn comes first in each.
+ * Whether a branch holds work GitHub has not got. A PR that holds its commits
+ * has them, though the remote branch is gone: GitHub deletes that after a
+ * squash merge, and keeps the PR's head.
  */
-export function linesOf({ pulls, places }) {
+const isAhead = (place, pulls) =>
+  place.isUnpushed && (place.isDirty || !pulls.some((p) => p.repository === place.repository && p.head === place.head))
+
+/**
+ * What the status row draws. One line per open PR, and one per branch that
+ * has none but holds work or runs a server. Work not pushed outranks what the
+ * PR waits on, because a push starts that over.
+ */
+export function statusOf({ pulls, places: found, servers }) {
+  const places = found.map((b) => ({ ...b, isUnpushed: isAhead(b, pulls) }))
   const going = pulls.filter((p) => !isOver(p))
-  const isFor = (b) => (p) => p.repository === b.repository && p.branch === b.branch
-  const alone = places
-    .filter((b) => (b.isUnpushed || b.local || b.storybook) && !going.some(isFor(b)))
-    .sort((a, b) => Number(b.isUnpushed) - Number(a.isUnpushed))
-  return [
-    ...going.map((p) => {
-      const { local = 0, storybook = 0, isUnpushed = false } = places.find((b) => isFor(b)(p)) ?? {}
-      return { name: nameOf(p), url: p.url, says: p.says, turn: p.turn, isAhead: isUnpushed, preview: p.preview, local, storybook }
-    }),
-    ...alone.map((b) => ({
-      name: `${repoName(b.repository)} ${b.branch.replace(/^claude\//, '')}`,
-      url: '',
-      says: b.isUnpushed ? 'not pushed' : 'running',
-      turn: b.isUnpushed ? 'you' : 'wait',
-      isAhead: false,
-      preview: '',
-      local: b.local,
-      storybook: b.storybook,
-    })),
+  const isSame = (a, b) => a.repository === b.repository && a.branch === b.branch
+  const line = (place, pull) => ({
+    repo: repoName((pull ?? place).repository),
+    number: pull?.number ?? 0,
+    branch: (pull ?? place).branch.split('/').at(-1),
+    says: place?.isUnpushed ? 'not pushed' : (pull?.says ?? 'no PR'),
+    url: pull?.url ?? '',
+    preview: pull?.preview ?? '',
+    local: localhost(place?.local),
+    storybook: localhost(place?.storybook),
+  })
+  const lines = byTurn([
+    ...going.map((p) => line(places.find((b) => isSame(b, p)), p)),
+    ...places.filter((b) => (b.isUnpushed || b.local || b.storybook) && !going.some((p) => isSame(b, p))).map((b) => line(b)),
+  ]).map((l) => ({ ...l, isYours: YOURS.includes(l.says) }))
+
+  const ready = lines.filter((l) => l.says === 'ready to merge').length
+  const unpushed = places.filter((b) => b.isUnpushed).length
+  // What Clean up would take now: it keeps a worktree or branch with work in it.
+  const left = servers + places.filter((b) => b.isOurs && !b.isHeld && !b.isUnpushed).length
+  const actions = [
+    { skill: 'land-prs', label: 'Merge', count: ready, isNext: true },
+    { skill: 'finalize-pr', label: 'Push for review', count: unpushed, isNext: !ready },
+    { skill: 'cleanup', label: 'Clean up', count: left, isNext: pulls.length > 0 && !lines.some((l) => l.says !== 'no PR') },
   ]
-}
-
-/** How many things Clean up would take now: servers, and the worktrees and branches whose work is pushed. */
-export const leftovers = ({ places, servers }) => servers + places.filter((b) => b.isOurs && !b.isHeld && !b.isUnpushed).length
-
-export const isEmpty = (row) => !linesOf(row).length && !leftovers(row)
-
-/**
- * The commands worth a button now, the next step first. `isNext` marks it.
- * Clean up is the next step only once the session's work is finished.
- */
-export function actions({ pulls, places, servers }) {
-  const ready = pulls.filter((p) => p.says === 'ready to merge').length
-  const isUnpushed = places.some((b) => b.isUnpushed)
-  const left = leftovers({ places, servers })
-  const isDone = pulls.length > 0 && pulls.every(isOver) && !isUnpushed
-  const list = [
-    ready && { skill: 'land-prs', label: ready === 1 ? 'Merge' : `Merge (${ready})`, isNext: true },
-    isUnpushed && { skill: 'finalize-pr', label: 'Push for review', isNext: !ready },
-    left && { skill: 'cleanup', label: `Clean up (${left})`, isNext: isDone },
-  ]
-  return list.filter(Boolean)
+  return {
+    lines,
+    merged: pulls.filter((p) => p.says === 'merged').map((p) => ({ name: `${repoName(p.repository)}#${p.number}`, url: p.url })),
+    actions: actions.filter((a) => a.count).map(({ skill, label, count, isNext }) => ({ skill, label: `${label} (${count})`, isNext })),
+  }
 }

@@ -9,6 +9,7 @@
     }
   },
   "enabledPlugins": {
-    "workflow@sydevs": true
+    "workflow@sydevs": true,
+    "sydevs-status@sydevs": true
   }
 }

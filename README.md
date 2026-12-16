@@ -21,8 +21,8 @@ gh repo clone sydevs/claude-workflow
 ./claude-workflow/workspace/setup.sh
 ```
 
-The script clones the other repos, links the files they share, installs the plugin, and lists what is
-still missing: a tool, a secret, a sign-in. Run it again whenever you like. It never changes a repo
+The script clones the other repos, links the files they share, installs our two plugins, and lists what
+is still missing: a tool, a secret, a sign-in. Run it again whenever you like. It never changes a repo
 you already have. Ask `Ardnived` for the secrets it names.
 
 Then open `WeMeditate.code-workspace` in VS Code, start Claude Code, and type `/workflow-help`.
@@ -44,13 +44,30 @@ You don't need to explain how to work. Each command already makes its own copy o
 only real decisions, shows you links to the running change, and waits for your yes before it pushes
 anything you can see.
 
-**The row above the prompt** has one line for each of this session's pull requests and unpushed
-branches. A line starts with its status (● your turn, ○ the loop's or GitHub's), then links to what is
-running: `preview` (the deployed preview), `local` (your dev server) and `storybook` (your component
-library). The buttons run the next step for you, and each shows only when it has work: **Merge**,
-**Push for review**, **Clean up (3)**. **Help** lists the commands; press one to put it in the prompt
-box. In VS Code the links open in its own browser, because the workspace file says so. Sign in to
-GitHub there once.
+### The status row
+
+The row above the prompt comes from our own `sydevs-status` plugin. It has one line for each of this
+session's pull requests and unpushed branches, with what needs you on top (●).
+
+| Status | What it means |
+| --- | --- |
+| ● `ready to merge` | Approved. Press **Merge** |
+| ● `needs approval` | Waits for a person's review |
+| ● `check comments` | `sydevs-bot` answered a comment. Read it, and resolve the thread |
+| ● `not pushed` | Work that is only on your laptop. Press **Push for review** |
+| ● `paused` | The loop leaves it alone until someone takes the `paused` label off |
+| ○ `sydevs-bot working` | The loop is on it now |
+| ○ `sydevs-bot queued` | It is the loop's turn: a review, a fix or a conflict |
+| ○ `CI running` | GitHub is running its checks |
+| ○ `merging` | Approved, and GitHub merges it |
+| ○ `no PR` | A branch with a server running, and nothing to push |
+
+Where the loop does not run, you can also see ● `CI failed`, `has conflicts` and `draft`.
+
+A line ends with links to what is running: `preview` (deployed), `local` (your dev server) and
+`storybook` (your component library). In VS Code they open in its own browser; sign in to GitHub there
+once. A button shows only when it has work, with how much: **Clean up (3)**. **Help** lists the
+commands; press one to put it in the prompt box.
 
 ## The loop
 
