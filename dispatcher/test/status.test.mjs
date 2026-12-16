@@ -99,8 +99,10 @@ test('a PR: review is yours, the queue is the machinery\'s, and a question threa
   assert.equal(key(pr({ repo: { ...repo, name: 'claude-workflow' }, normalized: { reviewDecision: 'APPROVED' } })), 'pending', 'claude-workflow is armed like the rest')
   const noMerge = { ...config, mergePolicy: { ...config.mergePolicy, loopMayNotMerge: ['claude-workflow'] } }
   assert.equal(deriveStatus(pr({ repo: { ...repo, name: 'claude-workflow' }, normalized: { reviewDecision: 'APPROVED' } }), noMerge, now).key, 'awaiting', 'a repo the loop may not merge')
-  assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] })), 'pending')
-  assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] }), config, now).due, false, 'waiting on its producer has no due')
+  const producer = [{ owner: 'sydevs', repo: 'SahajAtlasWeb', number: 1, state: 'open' }]
+  assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer })), 'pending')
+  assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer }), config, now).due, false, 'waiting on its producer has no due')
+  assert.match(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer }), config, now).reason, /merges after sydevs\/SahajAtlasWeb#1$/, 'a producer elsewhere is named in full')
 })
 
 // A stood-down address-review fires nothing, and a draft never reaches the

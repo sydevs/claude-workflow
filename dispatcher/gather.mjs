@@ -506,7 +506,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
       const goal = await parentOf(gh, ref)
       if (await inSetBuild(gh, goal, refOf(li), config.labels.lock, bot)) s.linkedLocked.push({ repo: goal.repo, number: goal.number })
       const deps = await dependencies(gh, ref, 'blocked_by')
-      if (Array.isArray(deps)) s.linkedBlockedOpen.push(...deps.filter((b) => b.state === 'open').map(refOf))
+      if (Array.isArray(deps)) s.linkedBlockedOpen.push(...deps.filter((b) => b.state === 'open'))
     }
   }
   if (target.reason === 'pull_request.closed' && target.facts?.merged) {

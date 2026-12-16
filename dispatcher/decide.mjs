@@ -549,12 +549,12 @@ function evaluateGreenPr(s, config) {
   const pr = s.pr
   // A consumer built beside its producer is reviewed with it, and merges
   // after it. (why: docs/why.md#a-cross-repo-set-is-built-together)
-  const waitsOn = s.linkedBlockedOpen?.length ? s.linkedBlockedOpen.join(', ') : null
+  const blockers = s.linkedBlockedOpen?.length ? s.linkedBlockedOpen : null
   // evaluatePr stops a stacked PR before here; never arming one is the
   // guard behind that. (why: docs/why.md#a-stacked-pr-is-never-armed)
   // The owner's own PR is approved by the bot, so arming it too would merge
   // it with no person deciding. (why: docs/why.md#the-owner-arms-their-own-pr)
-  const mayArm = !loopMayNotMerge(s, config) && !waitsOn && !stackedPr(s) && !proxyApproves(pr.user?.login, config)
+  const mayArm = !loopMayNotMerge(s, config) && !blockers && !stackedPr(s) && !proxyApproves(pr.user?.login, config)
 
   if (pr.draft) {
     // implement opens the PR only once the ticket is built, so the critic
@@ -576,7 +576,10 @@ function evaluateGreenPr(s, config) {
       : pr.docsOnly ? [markReady(), ...docsPlan(s)]
       : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
-    if (waitsOn) plan.push(commentOnce(`waits-on ${waitsOn}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
+    if (blockers) {
+      const waitsOn = refList(blockers, s.repo)
+      plan.push(commentOnce(`waits-on ${blockers.map(refOf).join(', ')}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
+    }
     if (small && !ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
     return plan
   }

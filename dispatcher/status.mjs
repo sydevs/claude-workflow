@@ -106,7 +106,7 @@ function prStatus(s, config, locked, rec) {
   if (loopMayNotMerge(s, config)) return out('awaiting', 'approved — merging it is yours')
   if (s.mergeable === 'CONFLICTING') return out('pending', 'approved — conflicts with its base', true)
   if (s.ci?.failing?.length) return out('pending', 'approved — CI is red', true)
-  if (s.linkedBlockedOpen?.length) return out('pending', `approved — merges after ${s.linkedBlockedOpen.join(', ')}`)
+  if (s.linkedBlockedOpen?.length) return out('pending', `approved — merges after ${refList(s.linkedBlockedOpen, s.repo)}`)
   if (pr.autoMergeArmed) return out('pending', 'approved — the merge queue owes it', true)
   // (why: docs/why.md#the-owner-arms-their-own-pr)
   if (proxyApproves(author, config)) return out('awaiting', 'approved — enable auto-merge when you want it merged')

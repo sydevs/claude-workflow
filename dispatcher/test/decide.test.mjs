@@ -602,17 +602,28 @@ test('no implementation ticket is revised on arrival — write-ticket already wr
 
 // ---- a consumer merges after its producer (why: docs/why.md#a-cross-repo-set-is-built-together)
 
+const producer = (name = 'SahajAtlasWeb', number = 10) => ({ owner: 'sydevs', repo: name, number, state: 'open' })
+
 test('a green consumer draft is marked ready for review with its producer, but not armed', () => {
-  const s = prSnap({ reviews: [criticReview], linkedBlockedOpen: ['sydevs/SahajCloud#10'] })
+  const s = prSnap({ reviews: [criticReview], linkedBlockedOpen: [producer()] })
   const p = evaluatePr(s, config)
   assert.deepEqual(types(p).slice(0, 2), ['markReady', 'requestReviewer'])
   assert.ok(!p.some((a) => a.type === 'armAutoMerge'))
-  assert.match(p.find((a) => a.type === 'comment' && a.key.startsWith('waits-on')).body, /merges after sydevs\/SahajCloud#10/)
+  assert.match(p.find((a) => a.type === 'comment' && a.key.startsWith('waits-on')).body, /merges after sydevs\/SahajAtlasWeb#10/)
+})
+
+// The same list, read twice: the comment reads it from the PR's repository,
+// the key never does. (why: docs/why.md#a-reference-carries-its-repository)
+test('a producer in the PR\'s own repository reads bare, and still keys in full', () => {
+  const s = prSnap({ reviews: [criticReview], linkedBlockedOpen: [producer('SahajCloud', 10)] })
+  const c = evaluatePr(s, config).find((a) => a.type === 'comment' && a.key.startsWith('waits-on'))
+  assert.equal(c.key, 'waits-on sydevs/SahajCloud#10')
+  assert.match(c.body, /merges after #10/)
 })
 
 test('a ready consumer is armed only once its producer has closed', () => {
   const ready = { pr: { ...prSnap().pr, draft: false, autoMergeArmed: false }, reviews: [criticReview] }
-  assert.ok(!evaluatePr(prSnap({ ...ready, linkedBlockedOpen: ['sydevs/SahajCloud#10'] }), config).some((a) => a.type === 'armAutoMerge'))
+  assert.ok(!evaluatePr(prSnap({ ...ready, linkedBlockedOpen: [producer()] }), config).some((a) => a.type === 'armAutoMerge'))
   assert.deepEqual(types(evaluatePr(prSnap({ ...ready, linkedBlockedOpen: [] }), config)), ['armAutoMerge'])
 })
 
