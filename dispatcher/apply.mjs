@@ -388,7 +388,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
       }
       case 'sentry': {
         const token = env.SENTRY_CLAUDE_WORKFLOW_TOKEN
-        log(`sentry resolve ${a.id} (issue #${a.issue})`)
+        log(`sentry resolve ${a.id} (issue ${a.issue})`)
         if (dryRun || !token) { if (!token) log('no SENTRY_CLAUDE_WORKFLOW_TOKEN — skipped'); break }
         const res = await (fetchImpl || globalThis.fetch)(`${config.sentry.apiBase}/issues/${a.id}/`, { method: 'PUT', headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'resolved' }) })
         log(`sentry → ${res.status}`)

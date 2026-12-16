@@ -425,7 +425,7 @@ test('a closed issue re-checks its dependents, naming itself', () => {
   const p = decide({ reason: 'issues.closed' }, issueSnap({ item: { number: 9, state: 'closed', labels: [] }, dependents: [{ repo: { owner: 'sydevs', name: 'SahajCloud', full: 'sydevs/SahajCloud' }, kind: 'issue', number: 12 }] }), config)
   const next = p.find((a) => a.type === 'targets').list[0]
   assert.equal(next.reason, 'unblock-check')
-  assert.deepEqual(next.facts, { closedNumber: 9 })
+  assert.deepEqual(next.facts, { closed: { repo: { owner: 'sydevs', name: 'SahajCloud', full: 'sydevs/SahajCloud' }, number: 9 } })
   assert.equal(p[p.length - 1].type, 'syncStatus', 'Done is derived from the closed state')
 })
 
@@ -444,12 +444,13 @@ test('a passed Hold Until date starts an approved ticket and hands any other bac
 // relationship is the fact. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
 test('a blocker closing starts an approved ticket at once, and tells you about an unapproved one', () => {
   const free = (over) => issueSnap({ item: { number: 1, state: 'open', labels: [] }, blockedByOpen: [], ...over })
-  const approved = decide({ reason: 'unblock-check', facts: { closedNumber: 632 } }, free({ record: { approved: { by: 'Ardnived' } } }), config)
+  const closed = { closed: ref(632) }
+  const approved = decide({ reason: 'unblock-check', facts: closed }, free({ record: { approved: { by: 'Ardnived' } } }), config)
   assert.deepEqual(types(approved), ['fire:implement'])
-  const mine = decide({ reason: 'unblock-check', facts: { closedNumber: 632 } }, free(), config)
+  const mine = decide({ reason: 'unblock-check', facts: closed }, free(), config)
   assert.deepEqual(types(mine), ['comment'])
   assert.match(mine[0].body, /#632 closed, so nothing blocks this now/)
-  const asks = decide({ reason: 'unblock-check', facts: { closedNumber: 632 } }, free({ record: { approved: { by: 'Ardnived' } }, openQuestions: { total: 1, open: 1 } }), config)
+  const asks = decide({ reason: 'unblock-check', facts: closed }, free({ record: { approved: { by: 'Ardnived' } }, openQuestions: { total: 1, open: 1 } }), config)
   assert.deepEqual(types(asks), ['record', 'comment'], 'still not free: the approval is spent and the question is asked')
   assert.deepEqual(asks[0].patch, { approved: null })
 })

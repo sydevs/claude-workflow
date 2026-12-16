@@ -146,7 +146,7 @@ test('a goal sibling built beside the producer takes the re-sync on its branch',
   const gh = {
     ...github([{ filename: 'src/payload-types.ts' }]),
     graphql: async (q, v) => (q.includes('closingIssuesReferences')
-      ? { repository: { pullRequest: { closingIssuesReferences: { nodes: [{ number: 10 }] } } } }
+      ? { repository: { pullRequest: { closingIssuesReferences: { nodes: [{ number: 10, repository: { name: 'SahajCloud', owner: { login: 'sydevs' } } }] } } } }
       : { repository: { issue: { closedByPullRequestsReferences: { nodes: v.r === 'SahajAtlasWeb' ? [{ number: 77, state: 'OPEN', headRefName: 'claude/feat-12-map', author: { login: 'sydevs-bot' } }] : [] } } } }),
     request: async () => ({ data: [{ number: 12, state: 'open', repository: { name: 'SahajAtlasWeb' } }] }),
   }

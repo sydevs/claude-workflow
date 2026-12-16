@@ -16,7 +16,7 @@
  * instead. (why: docs/why.md#docs-fixes-and-re-syncs-ride-the-feature)
  */
 
-import { dispatcherLogins, isLogin } from './predicates.mjs'
+import { dispatcherLogins, isLogin, loopRef } from './predicates.mjs'
 import { installRetry } from './retry.mjs'
 
 /**
@@ -105,9 +105,11 @@ export async function featurePrFor({ github, config, owner, repo, prNumber, cons
     // Each reference is read in its own repository: a ticket the producer's PR
     // closes may be in another one, and the `catch` below would report that
     // 404 as "no feature PR". (why: docs/why.md#a-reference-carries-its-repository)
-    for (const { number, repository } of d.repository.pullRequest.closingIssuesReferences.nodes || []) {
-      const at = { owner: repository?.owner?.login || owner, repo: repository?.name || repo }
-      const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{n}/dependencies/blocking', { ...at, n: number, per_page: 100 })
+    for (const node of d.repository.pullRequest.closingIssuesReferences.nodes || []) {
+      const ref = loopRef(node, config)
+      if (!ref) continue
+      const at = { owner: ref.repo.owner, repo: ref.repo.name }
+      const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{n}/dependencies/blocking', { ...at, n: ref.number, per_page: 100 })
       for (const dep of data || []) {
         const depRepo = dep.repository?.name || /\/repos\/[^/]+\/([^/]+)$/.exec(String(dep.repository_url || ''))?.[1] || at.repo
         if (dep.state !== 'open' || depRepo !== consumer) continue

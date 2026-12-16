@@ -139,12 +139,11 @@ export function threadsWaiting(s, config) {
   })
 }
 
-/**
- * A reference as `owner/repo#N`, from either shape the dispatcher carries: a
- * target's `{ repo: { full }, number }` or a dependency's
- * `{ owner, repo, number }`. Always qualified, so it also serves as a key.
- */
-export const refOf = (c) => `${c.repo?.full || `${c.owner}/${c.repo}`}#${c.number}`
+/** The `owner/repo` of either shape the dispatcher carries: a target's `{ repo: { full } }` or a dependency's `{ owner, repo }`. */
+const fullOf = (c) => c.repo?.full || `${c.owner}/${c.repo}`
+
+/** A reference as `owner/repo#N`. Always qualified, so it also serves as a key. */
+export const refOf = (c) => `${fullOf(c)}#${c.number}`
 
 /**
  * The same reference as prose, read from `here` — a snapshot's `repo`: `#N` in
@@ -152,4 +151,18 @@ export const refOf = (c) => `${c.repo?.full || `${c.owner}/${c.repo}`}#${c.numbe
  * whichever repository renders it, so a reference that crossed one must carry
  * it. (why: docs/why.md#a-reference-carries-its-repository)
  */
-export const refText = (c, here) => (refOf(c) === `${here?.full}#${c.number}` ? `#${c.number}` : refOf(c))
+export const refText = (c, here) => (fullOf(c) === here?.full ? `#${c.number}` : refOf(c))
+
+/**
+ * A GraphQL closing-reference node as `{ repo: { owner, name, full }, number }`
+ * — the shape a target takes — or null for a repository the dispatcher does not
+ * run in, where no target could be gathered. The node must select `repository {
+ * name owner { login } }`: without it every reference drops.
+ * (why: docs/why.md#a-reference-carries-its-repository)
+ */
+export function loopRef(node, config) {
+  const owner = node.repository?.owner?.login
+  const name = node.repository?.name
+  if (!owner || lower(owner) !== lower(config.org) || !(config.repos || []).some((r) => lower(r) === lower(name))) return null
+  return { repo: { owner, name, full: `${owner}/${name}` }, number: node.number }
+}

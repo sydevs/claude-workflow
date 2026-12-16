@@ -8,7 +8,7 @@
 import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
-import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor, refOf } from './predicates.mjs'
+import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor, loopRef, refOf } from './predicates.mjs'
 import { checkFacts, proxyApproves } from './approvals.mjs'
 import { TRANSLATION_APPROVAL_MARKER, translationFacts, translationRules } from './translations.mjs'
 import { DOCS_APPROVAL_MARKER, docsFacts } from './docs.mjs'
@@ -117,20 +117,6 @@ async function contractSyncFacts(gh, { owner, repo, number }, pr, reviews, confi
     approvedByCheck,
     decision: await checkDecision(gh, { owner, repo, number }, approvedByCheck),
   }
-}
-
-/**
- * A GraphQL node's own repository and number as `{ repo: { owner, name, full },
- * number }` — the shape a target takes — or null for a repository the
- * dispatcher does not run in. A closing reference crosses repositories, and a
- * number alone would be read in whichever one asked.
- * (why: docs/why.md#a-reference-carries-its-repository)
- */
-function loopRef(node, config) {
-  const owner = node.repository?.owner?.login
-  const name = node.repository?.name
-  if (owner !== config.org || !(config.repos || []).includes(name)) return null
-  return { repo: { owner, name, full: `${owner}/${name}` }, number: node.number }
 }
 
 async function linkedIssues(gh, { owner, repo, number }, config) {
@@ -360,7 +346,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     s.openPrsClosingIt = await openPrsClosing(gh, base, config)
     s.openQuestions = parseOpenQuestions(issue.body)
     s.parent = await parentOf(gh, base)
-    if (s.parent) s.parent.setBuild = await inSetBuild(gh, s.parent, `${owner}/${repo}#${number}`, config.labels.lock, bot)
+    if (s.parent) s.parent.setBuild = await inSetBuild(gh, s.parent, refOf({ repo: s.repo, number }), config.labels.lock, bot)
     // A roadmap ticket's state is its children. (why: docs/why.md#a-roadmap-ticket-has-no-status)
     s.children = s.item.type === (config.roadmap?.type || 'Roadmap') ? await subIssues(gh, base, config.labels.lock, config) : []
     // An approval starts only the open children no PR answers yet, and builds
@@ -375,7 +361,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     }
     const blocking = target.reason === 'issues.closed' ? await dependencies(gh, base, 'blocking') : []
     s.dependents = Array.isArray(blocking)
-      ? blocking.filter((d) => d.state === 'open').map((d) => ({ repo: { owner: d.owner, name: d.repo, full: `${d.owner}/${d.repo}` }, kind: 'issue', number: d.number, facts: { closedNumber: number } }))
+      ? blocking.filter((d) => d.state === 'open').map((d) => ({ repo: { owner: d.owner, name: d.repo, full: `${d.owner}/${d.repo}` }, kind: 'issue', number: d.number, facts: { closed: { repo: s.repo, number } } }))
       : []
     return s
   }
@@ -527,7 +513,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     s.linkedIssueDetails = []
     for (const li of s.linkedIssues) {
       const { data: ticket } = await gh.rest.issues.get({ owner: li.repo.owner, repo: li.repo.name, issue_number: li.number })
-      s.linkedIssueDetails.push({ number: li.number, sentry: parseSentry(ticket.body) })
+      s.linkedIssueDetails.push({ repo: li.repo, number: li.number, sentry: parseSentry(ticket.body) })
     }
     // Drafts too: a conflicted draft runs no CI, so nothing else would see it.
     const open = await gh.paginate(gh.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })

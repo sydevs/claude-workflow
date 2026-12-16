@@ -638,7 +638,7 @@ const refList = (list, here) => list.map((b) => refText(b, here)).join(', ')
  */
 function implementTicket(s, config, facts) {
   const prs = inFlight(s)
-  if (prs) return [commentOnce(`in-flight ${refText(prs[0], s.repo)}`, `${refText(prs[0], s.repo)} is already open for this ticket, so I will not start a second implementation.`)]
+  if (prs) return [commentOnce(`in-flight ${refOf(prs[0])}`, `${refText(prs[0], s.repo)} is already open for this ticket, so I will not start a second implementation.`)]
   if (s.openQuestions?.open) return refuseOpenQuestions(s, config, facts)
   const out = [approve(s, facts.author)]
   if (parked(s)) out.push(hold(null), note(`hold until ${s.park.until} cleared — implement answers it`))
@@ -743,7 +743,7 @@ function blockVerb(s, config, facts) {
   const key = facts.commentId || ''
   if (b.form === 'on') {
     if (!b.refs.length) return [commentOnce(`block-refused ${key}`, `Not blocked: name the blocker as a full issue URL or \`owner/repo#N\`, for example \`${p} block on ${config.org}/SahajCloud#632\`.`)]
-    const refs = b.refs.map((r) => `${r.owner}/${r.repo}#${r.number}`).join(', ')
+    const refs = b.refs.map(refOf).join(', ')
     const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
     return [relationships(b.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
   }
@@ -1001,7 +1001,7 @@ function route(target, s, config) {
     case 'issues.transferred':
       return [ensure(), ...withdraw(s), ...clearHandback(s)]
     case 'issues.closed': {
-      const next = s.dependents.map((d) => ({ ...d, reason: 'unblock-check', facts: { closedNumber: s.item.number } }))
+      const next = s.dependents.map((d) => ({ ...d, reason: 'unblock-check', facts: { closed: { repo: s.repo, number: s.item.number } } }))
       // The last child of a roadmap ticket closing is the cue to check the
       // goal was met. (why: docs/why.md#a-goal-is-verified-not-assumed)
       if (s.parent?.state === 'open') next.push({ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'child-closed', facts: { child: `${s.repo.full}#${s.item.number}` } })
@@ -1026,9 +1026,9 @@ function route(target, s, config) {
         return [targets(inFlight(s).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))]
       }
       if (s.parent?.setBuild) return [note('free — its goal\'s set build is building it')]
-      if (s.record?.approved) return startApproved(s, config, `unblocked-${facts.closedNumber || s.park?.until || ''}`)
+      if (s.record?.approved) return startApproved(s, config, `unblocked-${facts.closed ? refOf(facts.closed) : s.park?.until || ''}`)
       const p = config.dispatch.commandPrefix
-      if (facts.closedNumber) return [commentOnce(`unblocked ${facts.closedNumber}`, `#${facts.closedNumber} closed, so nothing blocks this now. Say \`${p} implement\` to start it, or \`${p} revise\` to rework it first.`)]
+      if (facts.closed) return [commentOnce(`unblocked ${refOf(facts.closed)}`, `${refText(facts.closed, s.repo)} closed, so nothing blocks this now. Say \`${p} implement\` to start it, or \`${p} revise\` to rework it first.`)]
       return [note('free — it is yours')]
     }
     case 'issue_comment': {
@@ -1160,10 +1160,10 @@ function route(target, s, config) {
     case 'pull_request.closed': {
       plan.push(...clearHandback(s))
       if (facts.merged) {
-        for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(li.number, li.sentry.id))
+        for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(refOf(li), li.sentry.id))
         plan.push(targets(s.otherOpenBotPrs.map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'conflict-scan' }))))
       } else if (isBot(s.pr?.user?.login, config)) {
-        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-abandoned', facts: { pr: refText({ repo: s.repo, number: s.pr.number }, r.repo) } }))))
+        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-abandoned', facts: { pr: { repo: s.repo, number: s.pr.number } } }))))
       }
       return plan
     }
@@ -1171,7 +1171,7 @@ function route(target, s, config) {
     // a rerun there sends the next session to rebuild work somebody dropped.
     case 'linked-abandoned':
       if (s.item.state !== 'open') return [...withdraw(s), note('the ticket closed with its PR')]
-      return [...withdraw(s), commentOnce(`abandoned ${facts.pr}`, `${facts.pr} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
+      return [...withdraw(s), commentOnce(`abandoned ${refOf(facts.pr)}`, `${refText(facts.pr, s.repo)} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
     // Drafts too: evaluatePr already leaves a branch a session holds alone.
     case 'conflict-scan':
       return evaluatePr(s, config)
