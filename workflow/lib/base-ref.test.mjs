@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveBaseRef, repoRoot, BaseRefError } from './base-ref.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -317,6 +317,19 @@ test('rule-delta reports a clean delta on a clean tree whose local main is stale
     assert.match(r.stdout, /No directive disappeared/)
     assert.doesNotMatch(r.stdout, /ADDED/)
     assert.match(r.stderr, /Comparing against origin\/main/)
+  } finally {
+    cleanup(dir)
+  }
+})
+
+test('rule-delta follows a renamed file, and names what a deleted one held', () => {
+  const { dir } = synced()
+  try {
+    const run = () => spawnSync(process.execPath, [join(lib, 'rule-delta.mjs'), '--base', 'main', 'skills'], { cwd: dir, encoding: 'utf8' })
+    renameSync(join(dir, 'skills', 'one'), join(dir, 'skills', 'two'))
+    assert.match(run().stdout, /No directive disappeared/)
+    writeFileSync(join(dir, 'skills', 'two', 'SKILL.md'), 'Nothing left.\n')
+    assert.equal(run().status, 1)
   } finally {
     cleanup(dir)
   }
