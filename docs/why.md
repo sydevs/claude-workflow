@@ -2985,6 +2985,20 @@ label, and turns auto-merge off so GitHub does not merge what was asked to wait.
 - **Removing the label fires nothing.** The repos' workflows wake on the lock's label alone, so the
   next event or sweep picks the PR up, and a mention starts it at once.
 
+## A person sees it before the reviews
+
+In local sessions the same correction came back again and again: "let me see it first", after the
+simplify pass, the review and the gate had all run on a look the person then changed, so each ran
+twice. `finalize-pr` now shows the work first and reviews what was accepted. It asks only where there
+is something to see, because a question with nothing to open is a click that teaches people to click.
+A later fix can still change the look, so one that touches a component, style or story is shown again.
+
+## A settled choice is written down
+
+The critic reads the diff and the PR body, never the conversation. A choice the owner made in a local
+session looked to it like an oversight, and it raised the choice as a finding that the next run then
+"fixed". Naming the choice in the body as settled, with its reason, is what stops that.
+
 ## The status row spends no tokens
 
 People kept a dozen sessions open and asked each "what is the state of your PR?", which is a whole

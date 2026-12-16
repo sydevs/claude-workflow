@@ -8,8 +8,8 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 # Finalize PR
 
 The reusable **ship pipeline**: take the branch's accumulated local commits and ship them —
-simplify → review → conditional security review → lean gate → docs sync → push → open or refresh
-the PR (a draft in a cloud run; ready when a member runs it) → report. CI, the critic, the
+show it (local only) → simplify → review → conditional security review → lean gate → docs sync →
+push → open or refresh the PR, always a draft → report. CI, the critic, the
 reviewer request, and the merge are events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
 Phase 3 of Implement → Adjust → **Finalize**. `/workflow:loop-implement-ticket` calls this at the end. You also
@@ -48,9 +48,10 @@ take the non-interactive branch and record the decision in the report instead.
 [ -n "$CLAUDE_CODE_REMOTE_SESSION_ID" ] && NONINTERACTIVE=1
 ```
 
-It changes two steps. **Pre-flight**: locally, unexpected uncommitted changes stop and ask. On a
+It changes three steps. **Pre-flight**: locally, unexpected uncommitted changes stop and ask. On a
 runner nobody can answer, so abort with the file list rather than commit files nobody has looked
-at. **Step 7**: a cloud run opens the PR as a draft, a member's own complete branch opens ready.
+at. **Step 0b** runs locally only. **Step 7c**: locally the person is here, so ask them now, with
+AskUserQuestion, and post no question thread.
 
 ## Invocation
 
@@ -83,6 +84,22 @@ git rev-list --count origin/<base>..HEAD
   If anything looks unrelated, stop and ask (or abort, non-interactively). Never commit secrets or
   `.env`.
 - **Nothing ahead of `origin/<base>`**, and the PR exists → say so and exit.
+
+### 0b. Show it first (local only)
+
+Skip this step in a cloud run, and when the caller has already shown this exact diff and got a yes.
+It comes before the reviews, so nobody pays for a review of a look they then reject.
+(why: docs/why.md#a-person-sees-it-before-the-reviews)
+
+1. Merge `origin/<base>` in and resolve conflicts, so what is seen is what ships.
+2. **Something visible changed** (a component, a style, a story, a page, an admin view, an email):
+   start it with `lib/dev-server.sh` and write links to each changed screen, empty and failed states
+   included. Say in a line what each link shows, and list what has nothing to look at with how it was
+   tested. Then ask whether to push, with AskUserQuestion.
+3. **Nothing visible changed** → go on without asking.
+
+**A later fix that touches a component, style or story is shown again before step 6**, by the same
+two steps. Any other fix is not.
 
 ### Review scope
 
@@ -356,7 +373,7 @@ Create or refresh with MCP, which takes the body directly — no temp file, and 
 markdown-mangling that made `gh --body` unusable:
 
 ```
-mcp__github__create_pull_request   owner:$ORG repo:$REPO head:<branch> base:<base> draft:<true|false> title:"…" body:"…"
+mcp__github__create_pull_request   owner:$ORG repo:$REPO head:<branch> base:<base> draft:true title:"…" body:"…"
 mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"…" body:"…"
 ```
 
@@ -364,24 +381,25 @@ mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"�
   `author:<bot>`. The dispatcher requests `assignment.reviewer` when it marks the PR ready, after
   CI and the adversarial review — a request at open puts unfinished work in their queue.
 
-  **In a cloud run (the runner check above), every PR opens as a draft, without exception.** Draft means
-  *the loop is still working on this*. The dispatcher clears the flag once CI is green and the
-  critic has run, or at once for a PR under `review.skipWhen`. **Run locally by a member on their
-  own branch, open it ready (`draft:false`) once the branch is complete**: the dispatcher leaves a
-  member's draft alone, and gives a ready one the critic, CI fixes and a reviewer request. Keep a
-  draft only for work still in progress. (why: docs/why.md#draft-is-the-prs-baton,
-  docs/why.md#the-critic-skips-small-prs)
+  **Every PR opens as a draft, whoever runs this.** A draft is the loop's turn: the dispatcher
+  repairs it, runs the critic, and marks it ready once CI is green and the threads are answered, or
+  at once for a PR under `review.skipWhen`. Ready is a person's turn. A PR that should be left alone
+  carries the `labels.paused` label, never the draft flag. (why: docs/why.md#draft-is-the-prs-baton,
+  docs/why.md#a-pr-is-paused-by-a-label, docs/why.md#the-critic-skips-small-prs)
 - **PR exists** → refresh **title and body** as `pr-template.md`'s *Refresh* says. **Leave the
-  assignee alone**, and **never put a ready PR back into draft** — the dispatcher reads draft as
-  "the loop is still working", so a ready PR would drop out of the reviewer's queue. Locally, on a
-  member's own draft whose branch is complete, mark it ready: add `draft:false` to the refresh
-  call above.
+  assignee and the draft flag alone**: the loop marks a PR ready once, and a ready one put back into
+  draft drops out of the reviewer's queue.
+- **The person settled a choice in this session** → record it in the body as settled, with the
+  reason, or the critic reopens it. (why: docs/why.md#a-settled-choice-is-written-down)
 
 ### 7c. Ask the reviewer, on the line
 
 **A decision this branch could not settle is a question thread, never a section of the body.** The
 reviewer reads threads inside the diff they judge, and the ruleset merges nothing while one is
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
+
+**Locally, ask the person instead, before step 6**, and build the answer. A question thread is the
+bot's: one posted from a person's account reads as work for the loop.
 
 1. **Ask only a decision a person owns.** Settle every fact yourself first
    (shared-format-ticket's *Decisions, facts, and open questions*).
@@ -408,7 +426,8 @@ their reply fires `address-review`. Name each question in the report.
 
 ### 8. Push and end
 
-**This skill never watches CI and never merges. In a cloud run it never marks a PR ready.** It waits for nothing. Nothing in the loop
+**This skill never watches CI, never merges and never marks a PR ready.** It waits for nothing, and
+never offers to. Nothing in the loop
 merges: the dispatcher arms auto-merge once a PR is ready and GitHub's ruleset and queue do the rest. On a `mergePolicy.proxyApprove` author's own PR, the author arms it.
 CI completion is an event. The dispatcher reads it through `workflow/lib/merge-gate.mjs`, the one definition of
 "green": red → `fix-ci`, green on a draft → the adversarial review, then ready and the reviewer
@@ -416,10 +435,7 @@ request, approval → the merge. (why: docs/why.md#push-and-end, docs/why.md#ci-
 
 - **A conflicted PR schedules zero CI runs.** Merge `origin/<base>` in and resolve before you push,
   so CI fires on the push. (why: docs/why.md#a-conflicted-pr-schedules-zero-ci-runs)
-- **Locally, on your own PR**: the dispatcher leaves a member's draft alone and runs the loop on
-  a ready one. Mark a complete branch ready now, without waiting for CI. The dispatcher requests
-  the reviewer and fires the critic in one plan, so both start together — a draft gets neither.
-  Ready is not merge: every ruleset requires an approval. Never wait for CI yourself.
+- **Every conflict is yours to resolve before the push**, however small. Never leave one for the loop.
 
 Then report: PR URL, dismissed findings with reasons, and the acceptance criteria a human should
 verify by hand. If the session surfaced a durable, non-obvious gotcha, nudge the user to save it
@@ -433,10 +449,12 @@ to memory.
 - **Always** follow `pr-template.md`'s headings, and always include Preview where the repo has one.
 - **Never** link a preview you did not build from a cited fixture record, where the repo has a
   `fixture` block. **Never** open, sign in to or wait for a preview.
-- **Never** put a decision in the PR body. It is a question thread (step 7c).
+- **Never** put an open decision in the PR body. It is a question thread, or locally a question to
+  the person (step 7c).
 - **Always** run the docs sync before pushing.
-- **Always** open the bot's PR (a cloud run) as a draft, and **never** clear the flag on it — the
-  dispatcher does, once CI and the critic agree. A member's own PR, run locally, opens ready.
+- **Always** open the PR as a draft, and **never** change the flag — the dispatcher clears it, once
+  CI and the critic agree.
+- **Never** push a visible change from a local session that the person has not seen (step 0b).
 - **Never** wait, for CI or for a deploy, and **never** merge. Push and end.
 - **Never** set an assignee, and **never** request a reviewer — the dispatcher requests
   `assignment.reviewer` once the PR is ready.
