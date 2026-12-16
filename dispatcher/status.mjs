@@ -37,7 +37,7 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   if (s.kind === 'pr') return prStatus(s, config, locked, rec)
   if (s.item?.state !== 'open') return out('done', 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
-  if (s.openPrsClosingIt?.length) return out('done', `${s.openPrsClosingIt.map((r) => refText(r, s.repo)).join(', ')} is open for it`)
+  if (s.openPrsClosingIt?.length) return out('done', `${refList(s.openPrsClosingIt, s.repo)} is open for it`)
   if (rec.pending) return out('pending', `${rec.pending.handler}: ${rec.pending.reason}`, true)
   if (rec.recheck) return out('pending', 'an event arrived while it was locked', true)
   if (isRoadmap(s, config)) return goalStatus(s, config, rec, now)
