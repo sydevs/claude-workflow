@@ -8,5 +8,6 @@
   },
   "homepage": "https://github.com/sydevs/claude-workflow",
   "repository": "https://github.com/sydevs/claude-workflow",
-  "license": "MIT"
+  "license": "MIT",
+  "types": "./types/index.d.ts"
 }

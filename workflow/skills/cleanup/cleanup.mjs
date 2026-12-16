@@ -185,7 +185,7 @@ export function ownerOf(stamp, selfId, liveIds) {
 const SESSION_KEY = 'CLAUDE_CODE_SESSION_ID='
 
 /** The Claude session whose environment a process carries, or null. */
-function sessionOf(pid) {
+export function sessionOf(pid) {
   const environ = `/proc/${pid}/environ`
   let env = []
   try {
@@ -212,7 +212,7 @@ function lsof(...args) {
   return out
 }
 
-function listeners() {
+export function listeners() {
   const ports = new Map()
   for (const [pid, name] of lsof('-nP', '-iTCP', '-sTCP:LISTEN')) {
     if (!ports.has(pid)) ports.set(pid, new Set())
@@ -257,7 +257,7 @@ function discoverRepos(session) {
   return [...repos].filter(Boolean).sort()
 }
 
-function listWorktrees(repo) {
+export function listWorktrees(repo) {
   const out = []
   let cur = null
   for (const line of lines(git(repo, 'worktree', 'list', '--porcelain'))) {
@@ -273,7 +273,7 @@ function listWorktrees(repo) {
 }
 
 /** `owner/name` of origin on GitHub, for `gh --repo`. */
-const remoteSlug = (repo) =>
+export const remoteSlug = (repo) =>
   git(repo, 'remote', 'get-url', 'origin')?.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? null
 
 const defaultBranch = (repo) =>

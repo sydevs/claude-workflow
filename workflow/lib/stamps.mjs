@@ -7,12 +7,12 @@
  *   (`.git/worktrees/<name>/`), gone with `git worktree remove`;
  * - a branch: `branch.<name>.claudeSession`, gone with `git branch -D`.
  *
- * It also holds the three git helpers both of them need, so each has one
+ * It also holds the git helpers both of them need, so each has one
  * definition. (why: docs/why.md#cleanup-touches-only-its-own-session)
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 
 const FILE = 'claude-session'
@@ -34,6 +34,26 @@ export const lines = (s) => (s ? s.split('\n').filter(Boolean) : [])
 export const repoOf = (dir) => {
   const common = git(dir, 'rev-parse', '--path-format=absolute', '--git-common-dir')
   return common ? dirname(common) : null
+}
+
+const childRepos = (dir) => {
+  try {
+    return readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, '.git')))
+      .map((d) => repoOf(join(dir, d.name)))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * The repos work in a directory could touch: its own and that one's siblings,
+ * or the repos directly under a directory that is not one (a multi-root
+ * workspace).
+ */
+export function nearbyRepos(cwd) {
+  const own = repoOf(cwd)
+  return [...new Set((own ? [own, ...childRepos(dirname(own))] : childRepos(cwd)).filter(Boolean))]
 }
 
 /**
