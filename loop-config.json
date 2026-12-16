@@ -32,9 +32,10 @@
     ]
   },
   "labels": {
-    "$comment": "journal = the diary, excluded from every worklist; lock = a session holds the item; proposal = bot-filed, no human verb yet.",
+    "$comment": "journal = the diary, excluded from every worklist; lock = a session holds the item; paused = the loop leaves this PR alone until a person removes it; proposal = bot-filed, no human verb yet.",
     "journal": "ops-journal",
     "lock": "bot:working",
+    "paused": "paused",
     "proposal": "proposal"
   },
   "assignment": {
@@ -43,6 +44,7 @@
     "respondTo": [
       "Ardnived",
       "antontcymbal",
+      "LeonardoSforza",
       "Copilot"
     ]
   },

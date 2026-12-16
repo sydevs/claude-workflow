@@ -15,7 +15,7 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, paused, threadsWaiting } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
 import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
@@ -182,8 +182,6 @@ function ownReview(snapshot, config) {
  */
 export function needsAddressReview(snapshot, config) {
   const since = botLastWordAt(snapshot.comments, config)
-  const author = snapshot.pr?.user?.login
-  const memberPr = Boolean(author) && !isBot(author, config)
   let asked = null
   for (const t of snapshot.threads || []) {
     if (t.isResolved) continue
@@ -191,7 +189,6 @@ export function needsAddressReview(snapshot, config) {
     if (!cs.length) continue
     const root = cs[0]
     const last = cs[cs.length - 1]
-    if (memberPr && !isBot(root.author, config) && lower(root.author) === lower(author)) continue
     if (respondTo(last.author, config) && !isBot(last.author, config)) return 'a thread waits on a reply'
     if (isQuestion(root, config)) continue
     if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) {
@@ -205,7 +202,6 @@ export function needsAddressReview(snapshot, config) {
   }
   for (const r of snapshot.reviews || []) {
     if (!respondTo(r.user?.login, config) || isBot(r.user?.login, config)) continue
-    if (memberPr && lower(r.user?.login) === lower(author)) continue
     if (since && r.submitted_at <= since) continue
     const state = String(r.state || '').toUpperCase()
     if (state === 'CHANGES_REQUESTED' || (r.body && r.body.trim())) return 'a review asks for changes'
@@ -472,9 +468,8 @@ function evaluateOpenPr(s, config) {
   if (!pr || pr.state !== 'open') return []
   if (!fullTreatment(pr.user?.login, config)) return []
   if (s.locked) return [recheck()]
-  // A member's draft is their own work in progress until it is ready or they
-  // mention the bot. (why: docs/why.md#a-members-pr-gets-the-loop)
-  if (pr.draft && !isBot(pr.user?.login, config)) return [note('a member draft — left alone until it is ready')]
+  // (why: docs/why.md#a-pr-is-paused-by-a-label)
+  if (paused(s, config)) return [note(`\`${config.labels.paused}\` — left alone until a person removes the label`)]
   // Nothing runs on a stacked PR: no critic, no repair, no arming. Said once.
   // (why: docs/why.md#a-stacked-pr-is-never-armed)
   if (stackedPr(s)) return [commentOnce(`stacked ${pr.base.ref}`, `This PR is stacked on \`${pr.base.ref}\`. Merge it into that branch, or retarget it to \`${pr.base.defaultBranch}\`: the loop does not work stacked PRs, so nothing runs here until then.`)]
@@ -567,6 +562,9 @@ function evaluateGreenPr(s, config) {
     const plan = pr.contractSyncOnly ? [markReady()]
       : botTranslationOnly(s, config) ? [markReady(), ...translationPlan(s, config)]
       : pr.docsOnly ? [markReady(), ...docsPlan(s)]
+      // The owner's own PR has no one to ask: the bot approves it instead.
+      // (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
+      : proxyApproves(pr.user?.login, config) ? [markReady(), ...proxyPlan(s, config)]
       : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
     if (waitsOn) plan.push(commentOnce(`waits-on ${waitsOn}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
@@ -574,13 +572,14 @@ function evaluateGreenPr(s, config) {
     return plan
   }
 
-  // A member's PR reaches ready without the bot's draft pass, so it gets the
-  // critic here, once, and the reviewer request only after it: the same gates
-  // as a bot draft's markReady. CI is green (evaluatePr got here), address-review
-  // has answered the threads (it ran first), and the critic has run or the PR is
-  // under `review.skipWhen`. (why: docs/why.md#a-members-pr-gets-the-loop)
-  // A bot PR opened ready skipped the draft pass too, and gets the same critic
-  // unless a person has already approved it.
+  // A PR a person opened ready, or marked ready early, skipped the draft pass,
+  // so it gets the critic here, once, and the reviewer request only after it:
+  // the same gates as markReady. CI is green (evaluatePr got here),
+  // address-review has answered the threads (it ran first), and the critic has
+  // run or the PR is under `review.skipWhen`.
+  // (why: docs/why.md#a-members-pr-gets-the-loop)
+  // A bot PR opened ready gets the same critic, unless a person has already
+  // approved it.
   // (why: docs/why.md#a-bot-pr-opened-ready-still-gets-the-critic)
   const member = !isBot(pr.user?.login, config)
   const owed = member || s.normalized?.reviewDecision !== 'APPROVED'
@@ -721,9 +720,24 @@ function approveChildren(s, config, facts) {
   return plan
 }
 
-/** A PR is merged or closed, never parked. (why: docs/why.md#a-pr-is-merged-or-closed-never-held) */
-function refusePrPark(s, config, facts, verb) {
-  return [commentOnce(`pr-park ${facts.commentId || ''}`, `Not ${verb === 'hold' ? 'held' : 'blocked'}: a PR is merged or closed, never parked. Close it if it should wait, and reopen it when it can go.`)]
+/**
+ * `hold` on a PR adds the `paused` label; a person removes it. A date is
+ * refused because nothing on a PR would read it, and `block` because a blocker
+ * belongs on the ticket. Auto-merge goes off with it, or GitHub would merge
+ * what was asked to wait. (why: docs/why.md#a-pr-is-paused-by-a-label)
+ */
+function pausePr(s, config, facts, verb) {
+  const p = config.dispatch.commandPrefix
+  const name = config.labels.paused
+  const key = `pr-park ${facts.commentId || ''}`
+  if (verb === 'block') return [commentOnce(key, `Not blocked: a blocker belongs on the ticket. Say \`${p} hold\` to pause this PR.`)]
+  if (parseHold(facts.body, config.dispatch, nowOf(s)).form === 'date') return [commentOnce(key, `Not paused: a PR has no date to wait for. Say \`${p} hold\` to pause it until you remove the \`${name}\` label.`)]
+  const armed = Boolean(s.pr?.autoMergeArmed)
+  return [
+    label([name], []),
+    ...(armed ? [disarmAutoMerge()] : []),
+    commentOnce(key, `Paused: no review, repair or merge from me here${armed ? ', and auto-merge is off' : ''}. Remove the \`${name}\` label when I should carry on, and mention me to start at once.`),
+  ]
 }
 
 /**
@@ -889,6 +903,9 @@ export function decide(target, s, config) {
   if (gaveUp && plan.some(refires) && !plan.some((a) => a.type === 'record' && a.patch?.handback === null)) {
     plan = plan.filter((a) => !refires(a)).concat(note(`${gaveUp} ran out of attempts — it waits for you`))
   }
+  // `evaluateOpenPr` derives nothing on a paused PR; this holds the rest, a
+  // retry and a continuation among them. (why: docs/why.md#a-pr-is-paused-by-a-label)
+  if (paused(s, config)) plan = plan.filter((a) => a.type !== 'fire' && a.type !== 'retry')
   // A fresh implement or address-review starts its own count of continuations.
   if (s.record?.continues && plan.some((a) => a.type === 'fire' && CONTINUES.has(a.handler) && !a.flags?.continuation)) plan = plan.concat(record({ continues: 0 }))
   if (untouched(s, config)) return plan
@@ -1039,7 +1056,9 @@ function route(target, s, config) {
         // review or a thread reply on a PR it works needs none.
         // (why: docs/why.md#a-bot-pr-answers-a-mention-or-a-review)
         if (!v.mentioned) return [note(`${fullTreatment(s.pr?.user?.login, config) ? 'worked' : 'outside'} PR comment, no mention — ignored`)]
-        if (v.verb === 'hold' || v.verb === 'block') return refusePrPark(s, config, facts, v.verb)
+        if (v.verb === 'hold' || v.verb === 'block') return pausePr(s, config, facts, v.verb)
+        // Asked while paused: say why nothing happens, or the ask is lost.
+        if (paused(s, config)) return [commentOnce(`paused ${facts.commentId || ''}`, `This PR is paused, so I did nothing. Remove the \`${config.labels.paused}\` label, then mention me again.`)]
         // `approve` vouches for the author's own PR only; anyone else approves
         // in GitHub's review. (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
         if (v.verb === 'approve') {
@@ -1048,9 +1067,7 @@ function route(target, s, config) {
           }
           if (s.pr?.draft) return [note('approve on a draft — read once it is ready')]
         }
-        // A member's draft is left alone, so a mention there is a request on its own.
-        const memberDraft = s.pr?.draft && !isBot(s.pr?.user?.login, config)
-        if (fullTreatment(s.pr?.user?.login, config) && !memberDraft) return clearHandback(s).concat(evaluatePr(s, config))
+        if (fullTreatment(s.pr?.user?.login, config)) return clearHandback(s).concat(evaluatePr(s, config))
         if (s.locked) return [recheck()]
         return clearHandback(s).concat(v.verb === 'review' ? [fire('review-pr', { onDemand: true })] : [fire('address-review', { delegated: true })])
       }
@@ -1276,6 +1293,8 @@ function route(target, s, config) {
     case 'sweep-pr':
       return quietSweep(evaluatePr(s, config), s, config)
     case 'sweep-orphan': {
+      // Each already says what it waits for: the label, and the stacked notice.
+      if (paused(s, config) || stackedPr(s)) return [note('paused or stacked — not an orphan')]
       // `sweep-pr` already ran the derivation this pass. If it found work, say
       // nothing — a draft moving forward is not an orphan.
       const p = evaluatePr(s, config)
@@ -1302,7 +1321,7 @@ function route(target, s, config) {
         // Mergeability GitHub still calls unknown is not clean: resolve it.
         if (overdue(s, config) && s.normalized?.reviewDecision === 'APPROVED' && s.mergeable === 'UNKNOWN') return plan.concat(note('mergeability still unknown past the due'), conflictPlan(s, config))
         const e = evaluatePr(s, config)
-        if (overdue(s, config) && !e.some((a) => MOVES.has(a.type))) return plan.concat(e, dueStep(s, config, `the PR has not moved (${s.normalized?.mergeStateStatus || s.mergeable || 'unknown'})`))
+        if (overdue(s, config) && !paused(s, config) && !e.some((a) => MOVES.has(a.type))) return plan.concat(e, dueStep(s, config, `the PR has not moved (${s.normalized?.mergeStateStatus || s.mergeable || 'unknown'})`))
         return plan.concat(e)
       }
       if (s.item.state === 'open' && rec.approved && !isRoadmap(s, config) && !blockedNow(s) && !inFlight(s) && !rec.handback) {

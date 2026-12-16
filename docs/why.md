@@ -801,10 +801,19 @@ assignee instead, a hand-back on every unit of work and a hand-forward from the 
 assignment answered *whose is this* and *is it finished* at once, ambiguous in exactly the cases
 that mattered. Two invariants make the new model work:
 
-- **A PR opens as a draft and is marked ready exactly once.** It never reverts, so `draft:false`
-  means "has been ready at least once", and the adversarial review fires once only. This is the
-  bot's PR. A member's own PR is opened or marked ready by the member when the branch is complete,
-  because the dispatcher leaves a member's draft alone and runs the loop only on a ready one.
+- **A draft is the loop's turn. Ready is a person's turn.** Every PR opens as a draft, whoever opens
+  it, and only the loop marks it ready, once: CI green, the critic run, its threads answered. The
+  reviewer is asked then.
+
+  It used to depend on the author. A bot's draft was worked, a member's draft was left alone until
+  they marked it ready, and a thread on a member's own PR was read as a note to themselves. So the
+  same flag meant "the loop is working" on one PR and "nothing will happen" on the next, and every
+  skill and every person had to know which. A branch pushed as a draft by mistake sat for days. A
+  ready one put the reviewer's name on a PR the critic had not read.
+
+  Two results to know. A person who turns a ready PR back into a draft hands it to the loop, which
+  marks it ready again. To stop the loop instead, [pause the PR](#a-pr-is-paused-by-a-label). And
+  GitHub refuses auto-merge on a draft, so nobody arms one before the loop is done with it.
 - **The loop never writes a PR's assignee, at all.** It finds its own PRs by `author:<bot>`. An
   early migration assigned the bot to every open PR so `assignee:<bot>` would find them, which
   doubled up with the reviewer's own assignment and made the field mean two things at once.
@@ -2960,10 +2969,53 @@ question if it is not free after all. `hold [until] <N days|weeks|months|date>` 
 withdraws approval, and caps at `holdUntil.maxHorizonDays`; a bare `hold` spreads a batch across
 `holdUntil.defaultDays`. `block until <reason>` asks a session to make it a relationship or a hold.
 
-## A PR is merged or closed, never held
+## A PR is paused by a label
 
-A held PR rots against its base and keeps its review threads open. `hold` and `block` on a PR are
-refused with one reply: close it, and reopen it when it can go.
+`hold` and `block` on a PR used to be refused: close it, and reopen it when it can go. Nobody closes
+a PR they are working on. On sydevs/WeMeditateWeb#412 the owner wrote "Paused" in prose, which
+nothing reads: a conflict scan had fired minutes before, a session stood down on the comment, and
+the thread it left open fired the next one four minutes later (#380).
+
+The `paused` label is the switch. With it on, the dispatcher starts no session, marks nothing ready,
+arms nothing and asks nobody. It still turns off a merge nobody read. `@sydevs-bot hold` adds the
+label, and turns auto-merge off so GitHub does not merge what was asked to wait. A person removes it.
+
+- **A date is refused**, because `Hold Until` is an issue field and nothing on a PR would read it.
+- **A draft is not a pause**, because [a draft is the loop's turn](#draft-is-the-prs-baton).
+- **Removing the label fires nothing.** The repos' workflows wake on the lock's label alone, so the
+  next event or sweep picks the PR up, and a mention starts it at once.
+
+## The status row spends no tokens
+
+People kept a dozen sessions open and asked each "what is the state of your PR?", which is a whole
+turn to read one GitHub field. `hooks/status-row.tsx` draws the answer above the prompt: the
+session's PRs with their state, what it left behind, and buttons for cleanup and the command list.
+It runs plain scripts (`lib/session-status.mjs`, `lib/pr-status.mjs`) on a timer and after a turn, so
+the model never sees it. A failed read draws nothing rather than a wrong state.
+
+## A sweep waits two days
+
+Ended sessions left worktrees, databases and dev servers that nobody came back for, because cleanup
+only ran when asked. A new session now sweeps in the background, and everything it may not be sure of
+is out of its reach: only a worktree with a session's stamp, whose process is dead, quiet for two
+days, with every commit pushed and nothing uncommitted. Two days because a person resumes
+yesterday's session more often than one from before that. An unstamped worktree may be a person's
+own, so it is only ever listed.
+
+## A prompt outside the repo names a path
+
+The routine prompts live in claude.ai, not here, so a rename in this repo does not reach them, and
+the first run after it would look for a skill that is gone. `skills/start-run/SKILL.md` and
+`skills/run-audit/SKILL.md` are pointers for those prompts alone. Delete each once the prompts name
+the new path.
+
+## A skill's name says who starts it
+
+Thirty skills sat in one list, and a newcomer could not tell the six they should type from the ones
+the dispatcher runs. The prefix now says it: `loop-` is started by the dispatcher, `nightly-` by the
+cron, `shared-` is read by other skills, and no prefix means a person types it. The prefixed ones are
+hidden from the command list as well. `help.test.mjs` holds the first sentence of each typed skill's
+description to 140 characters, because that sentence is all the list shows.
 
 ## The reconciler replaces the drift window
 
@@ -3094,15 +3146,15 @@ and the experiments the switch waits on.
 ## A member's PR gets the loop
 
 A member's PR (`assignment.respondTo`) got nothing unless mentioned, so their own PRs sat outside
-every lane. Now a ready member PR gets the critic once, auto-merge, and a reviewer request like the
-bot's. The reviewer is asked after the automated pass, as on a bot draft, where markReady and the
+every lane. Now a member's PR is worked from its first push as the bot's is: repairs, the critic once,
+then ready, auto-merge and a reviewer request. The reviewer is asked after the automated pass, as on a bot draft, where markReady and the
 request wait for a green CI, the critic and its answered threads (or `review.skipWhen`): a human
 who is pinged while the critic is still running reads a PR that is about to change. Every ruleset
 needs an approval, so a ready PR cannot merge before that human acts. The reviewer is `assignment.reviewer`, or the other member when the reviewer wrote it
 (and the owner's own PR is approved by the bot instead: [The owner's PR is approved by the bot](#the-owners-pr-is-approved-by-the-bot)): GitHub
-refuses a request to the author (sydevs/SahajAtlasWeb#318). A member's draft is left alone until it
-is ready or they mention the bot, and only a thread the bot or another person rooted, or another
-person's review, asks it for work: the author's own threads are notes to themselves. An inline-only
+refuses a request to the author (sydevs/SahajAtlasWeb#318). An unresolved thread is the loop's turn
+unless the bot spoke last, whoever opened the thread, so an author can leave the loop work on their
+own PR. An inline-only
 review reaches the bot as its threads, since the review body it would be read from is empty. A
 member branch outside `claude/*` is reached through [the relay](#the-relay).
 Anyone else's PR answers a mention and nothing more.

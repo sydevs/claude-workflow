@@ -24,16 +24,16 @@ function fake({ issuesByLabel = {}, prs = [], recent = [], graphIssues = null, g
 }
 const bot = { login: config.identity.expectedLogin }
 
-test('every open, unlocked bot PR is re-derived, draft included', async () => {
+test('every open, unlocked PR the loop works is re-derived, draft included', async () => {
   const prs = [
     { number: 5, draft: false, user: bot, labels: [], updated_at: '2026-09-08T11:00:00Z' },
     { number: 6, draft: true, user: bot, labels: [], updated_at: '2026-09-08T11:00:00Z' },
-    { number: 7, draft: false, user: { login: 'Ardnived' }, labels: [], updated_at: '2026-09-08T11:00:00Z' },
+    { number: 7, draft: true, user: { login: 'Ardnived' }, labels: [], updated_at: '2026-09-08T11:00:00Z' },
     { number: 8, draft: false, user: bot, labels: [{ name: 'bot:working' }], updated_at: '2026-09-08T11:00:00Z' },
   ]
   const t = await listSweepTargets({ github: fake({ issuesByLabel: { 'bot:working': [{ number: 8, pull_request: {} }] }, prs }), config, repo, now })
   const scans = t.filter((x) => x.reason === 'sweep-pr').map((x) => x.number).sort((a, b) => a - b)
-  assert.deepEqual(scans, [5, 6, 7], 'the ready one, the draft and the member\'s PR; not the locked one')
+  assert.deepEqual(scans, [5, 6, 7], 'the ready one, the draft and the member\'s draft; not the locked one')
   assert.ok(!t.some((x) => x.reason === 'sweep-orphan'), 'a fresh draft is not an orphan')
 })
 
@@ -101,10 +101,11 @@ test('an event run adds only disagreements, capped, and never its own item', () 
   assert.deepEqual(t.map((x) => x.number), [3], 'Pending waits for the cron; #2 is the event\'s own; the cap is one')
 })
 
-test('a PR outside the loop is only ever Awaiting; a bot draft is the machinery\'s', () => {
+test('a PR outside the loop is only ever Awaiting; a draft is the machinery\'s', () => {
   assert.deepEqual(allowedStatuses({ kind: 'pr', labels: [], draft: false, author: 'dependabot[bot]' }, config), ['awaiting'])
-  assert.deepEqual(allowedStatuses({ kind: 'pr', labels: [], draft: true, author: 'Ardnived' }, config), ['awaiting'])
+  assert.deepEqual(allowedStatuses({ kind: 'pr', labels: [], draft: true, author: 'Ardnived' }, config), allowedStatuses({ kind: 'pr', labels: [], draft: true, author: 'sydevs-bot' }, config), 'whoever opened the draft')
   assert.ok(allowedStatuses({ kind: 'pr', labels: [], draft: true, author: 'sydevs-bot' }, config).includes('pending'))
+  assert.deepEqual(allowedStatuses({ kind: 'pr', labels: ['paused'], draft: true, author: 'sydevs-bot' }, config), ['awaiting'])
   assert.deepEqual(allowedStatuses({ kind: 'pr', labels: ['bot:working'], draft: false, author: 'sydevs-bot' }, config), ['working'])
 })
 

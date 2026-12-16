@@ -11,7 +11,7 @@
  * gathered too, for its due. (why: docs/why.md#the-reconciler-replaces-the-drift-window)
  */
 
-import { fullTreatment, isBot, restLogin } from './predicates.mjs'
+import { fullTreatment, restLogin } from './predicates.mjs'
 
 const STATUS_FIELD = 'fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue { name } }'
 
@@ -95,7 +95,7 @@ export function allowedStatuses(v, config, now = new Date()) {
   if (locked) return ['working']
   if (v.kind === 'pr') {
     if (!fullTreatment(v.author, config)) return ['awaiting']
-    if (v.draft) return isBot(v.author, config) ? ['pending', 'awaiting'] : ['awaiting']
+    if (v.labels.includes(config.labels.paused)) return ['awaiting']
     return ['awaiting', 'pending']
   }
   if (v.prOpen) return ['done']

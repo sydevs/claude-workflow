@@ -10,7 +10,7 @@ import { ensureJournalDay, postAnomaly } from './journal.mjs'
 import { buildRecord, fireRoutine, routineFor } from './fire.mjs'
 import { takeLease, releaseLease, leaseRef } from './lease.mjs'
 import { stripBlockedBy, dispatcherMark } from './markers.mjs'
-import { isLogin, isHuman, lower, dispatcherLogins } from './predicates.mjs'
+import { isLogin, isHuman, lower, paused, dispatcherLogins } from './predicates.mjs'
 import { deriveStatus } from './status.mjs'
 import { applyRelay } from './relay.mjs'
 import { TRANSLATION_APPROVAL_MARKER } from './translations.mjs'
@@ -489,6 +489,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         // checked the same way. The lease is already released above, so a
         // refusal leaves the item unlocked rather than stuck.
         if (!fireable(config, cur.handler, log)) break
+        if (paused(snapshot, config)) { log('paused — not fired again'); break }
         await doFire({ gh, t, snapshot, handler: cur.handler, flags: cur.flags || {}, attempt, config, env, dryRun, log, now, fetchImpl, rec })
         break
       }

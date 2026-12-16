@@ -98,13 +98,57 @@ test('an approved PR with a question thread names the thread, once per thread', 
 // ---- a member's PR (why: docs/why.md#a-members-pr-gets-the-loop)
 
 // antontcymbal: a member whose PR the bot does not approve (mergePolicy.proxyApprove).
-test("a member's ready PR gets the critic and a reviewer; their draft is left alone", () => {
+test("a member's ready PR gets the critic and a reviewer", () => {
   const ready = pr({ pull: { user: { login: 'antontcymbal' }, autoMergeArmed: false }, normalized: { reviewDecision: null } })
   assert.deepEqual(types(evaluatePr(ready, config)), ['fire:review-pr'], 'the critic first; nobody is asked to review yet')
   const reviewed = pr({ pull: { user: { login: 'antontcymbal' }, autoMergeArmed: false }, normalized: { reviewDecision: null }, reviews: [{ user: { login: 'sydevs-bot' }, body: '## 🧐 Adversarial review', submitted_at: hoursAgo(1) }] })
   assert.deepEqual(types(evaluatePr(reviewed, config)), ['requestReviewer', 'armAutoMerge'], 'asked once the critic has run')
-  const draft = pr({ pull: { user: { login: 'Ardnived' }, draft: true } })
-  assert.deepEqual(types(evaluatePr(draft, config)), ['note'])
+})
+
+// The one draft rule: a draft is the loop's turn, ready is a person's, and only
+// the loop moves one to the other. (why: docs/why.md#draft-is-the-prs-baton)
+test("a member's draft is worked from its first push, and marked ready by the loop", () => {
+  const critic = { user: { login: 'sydevs-bot' }, body: '## 🧐 Adversarial review', submitted_at: hoursAgo(1) }
+  const draft = (login, over = {}) => pr({ pull: { user: { login }, draft: true, autoMergeArmed: false }, normalized: { reviewDecision: null }, ...over })
+  assert.deepEqual(types(evaluatePr(draft('antontcymbal'), config)), ['fire:review-pr'])
+  assert.deepEqual(types(evaluatePr(draft('antontcymbal', { reviews: [critic] }), config)), ['markReady', 'requestReviewer', 'armAutoMerge'])
+  const red = { green: false, failing: [{ name: 'Lint' }], running: [], reason: 'Lint failed' }
+  assert.ok(types(evaluatePr(draft('antontcymbal', { ci: red }), config)).includes('fire:fix-ci'))
+  // The owner's: approved by the bot, never armed by it, and no one is asked.
+  const owner = draft('Ardnived', { reviews: [critic], headAuthor: 'Ardnived', headCommittedAt: hoursAgo(2) })
+  assert.deepEqual(types(evaluatePr(owner, config)), ['markReady', 'proxyApprove'])
+})
+
+// ---- paused (why: docs/why.md#a-pr-is-paused-by-a-label)
+
+const asPaused = (over = {}) => pr({ ...over, item: { number: 5, state: 'open', labels: ['paused'] } })
+const NEVER = new Set(['fire', 'retry', 'markReady', 'armAutoMerge', 'proxyApprove', 'requestReviewer'])
+
+test('a paused PR starts nothing, whatever it is owed and whatever asks', () => {
+  const thread = { isResolved: false, comments: [{ author: 'Ardnived', body: 'rename it', createdAt: hoursAgo(0) }] }
+  const red = { green: false, failing: [{ name: 'Lint' }], running: [], reason: 'Lint failed' }
+  const owed = [{ threads: [thread] }, { mergeable: 'CONFLICTING' }, { ci: red }, { pull: { draft: true } }, { pull: { autoMergeArmed: false } },
+    { record: { pending: { handler: 'fix-ci', reason: '429', retryAfter: hoursAgo(1) } } },
+    { mergeable: 'UNKNOWN', record: { fixCi: 0, status: 'pending', pendingSince: hoursAgo(9), dueAttempts: 3 } }]
+  for (const over of owed) {
+    assert.ok(decide({ ...reconcile, kind: 'pr', number: 5 }, pr(over), config).some((a) => NEVER.has(a.type)), `unpaused, ${JSON.stringify(Object.keys(over))} starts something`)
+    for (const reason of ['reconcile', 'sweep-pr', 'sweep-orphan', 'ci', 'thread', 'conflict-scan', 'pull_request.synchronize', 'unlock']) {
+      const p = decide({ repo, kind: 'pr', number: 5, reason, facts: {} }, asPaused(over), config)
+      assert.ok(!p.some((a) => NEVER.has(a.type) || a.type === 'anomaly' || (a.type === 'record' && a.patch.handback)), `${reason}: ${types(p)}`)
+    }
+  }
+})
+
+test('a pause still turns off a merge nobody read', () => {
+  const s = asPaused({ pull: { user: { login: 'Ardnived' }, autoMergeArmed: true, autoMergeBy: 'sydevs-bot' } })
+  assert.ok(types(evaluatePr(s, config)).includes('disarmAutoMerge'))
+})
+
+test('a mention on a paused PR is told why nothing happens', () => {
+  const target = { repo, kind: 'pr', number: 5, reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot fix the lint', association: 'MEMBER', commentId: 7 } }
+  const p = decide(target, asPaused(), config)
+  assert.deepEqual(types(p), ['comment'])
+  assert.match(p[0].body, /paused/)
 })
 
 test("a member's reviewer is asked after the critic and its threads, not before", () => {
@@ -138,18 +182,20 @@ test("ready_for_review on a member's PR does not ask for a reviewer before the c
   assert.ok(types(decide(target, bot, config)).includes('requestReviewer'))
 })
 
-test("a mention on a member's draft is a request of its own", () => {
+test("a mention on a member's draft is answered like any other", () => {
   const draft = pr({ pull: { user: { login: 'Ardnived' }, draft: true }, comments: [{ author: 'Ardnived', body: '@sydevs-bot fix the lint', createdAt: hoursAgo(0) }] })
   const p = decide({ repo, kind: 'pr', number: 5, reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot fix the lint', association: 'MEMBER' } }, draft, config)
-  assert.deepEqual(types(p), ['fire:address-review'])
+  assert.deepEqual(types(p), ['note', 'fire:address-review'])
 })
 
-test("on a member's PR only a thread the bot rooted, or someone else's review, asks the bot", () => {
-  const own = { isResolved: false, comments: [{ author: 'Ardnived', body: 'note to self', createdAt: hoursAgo(1) }] }
-  const s = pr({ pull: { user: { login: 'Ardnived' } }, threads: [own], normalized: { reviewDecision: null }, reviews: [{ user: { login: 'sydevs-bot' }, body: '## 🧐 Adversarial review', submitted_at: hoursAgo(2) }] })
-  assert.ok(!evaluatePr(s, config).some((a) => a.type === 'fire' && a.handler === 'address-review'))
-  const theirs = { ...s, reviews: [...s.reviews, { user: { login: 'antontcymbal' }, state: 'CHANGES_REQUESTED', body: 'rename it', submitted_at: hoursAgo(0) }] }
-  assert.ok(evaluatePr(theirs, config).some((a) => a.type === 'fire' && a.handler === 'address-review'))
+// An unresolved thread is the loop's turn unless the bot spoke last, whoever
+// opened the thread and whoever opened the PR.
+test("the author's own thread on their PR asks the bot, until the bot has the last word", () => {
+  const ask = { author: 'Ardnived', body: 'rename this', createdAt: hoursAgo(1) }
+  const s = (comments) => pr({ pull: { user: { login: 'Ardnived' } }, threads: [{ isResolved: false, comments }], normalized: { reviewDecision: null }, reviews: [{ user: { login: 'sydevs-bot' }, body: '## 🧐 Adversarial review', submitted_at: hoursAgo(2) }] })
+  const asks = (x) => evaluatePr(x, config).some((a) => a.type === 'fire' && a.handler === 'address-review')
+  assert.ok(asks(s([ask])))
+  assert.ok(!asks(s([ask, { author: 'sydevs-bot', body: 'Renamed.', createdAt: hoursAgo(0) }])))
 })
 
 test("on a member's PR an inline-only review by another person asks the bot", () => {

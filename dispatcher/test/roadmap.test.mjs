@@ -196,13 +196,20 @@ test('a bare hold spreads a batch: two tickets held together come back apart', (
   assert.ok(new Set(dates).size > 1, dates.join(' '))
 })
 
-test('hold and block on a PR are refused: a PR is merged or closed', () => {
+test('hold on a PR pauses it by label; a dated hold and a block are refused', () => {
   const pr = { kind: 'pr', repo: repo(), item: { number: 9, labels: [] }, locked: false, record: {}, comments: [], threads: [], reviews: [], pr: { number: 9, state: 'open', draft: false, user: { login: 'sydevs-bot' }, head: { sha: 'a' } }, ci: { green: true, failing: [], running: [] }, normalized: {} }
-  for (const body of ['@sydevs-bot hold 2 weeks', '@sydevs-bot block on sydevs/SahajCloud#1']) {
-    const p = decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body, association: 'MEMBER', commentId: 4 } }, pr, config)
+  const say = (body, s = pr) => decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body, association: 'MEMBER', commentId: 4 } }, s, config)
+  for (const [body, why] of [['@sydevs-bot hold 2 weeks', /no date to wait for/], ['@sydevs-bot block on sydevs/SahajCloud#1', /belongs on the ticket/]]) {
+    const p = say(body)
     assert.deepEqual(types(p), ['comment'])
-    assert.match(p[0].body, /merged or closed, never parked/)
+    assert.match(p[0].body, why)
   }
+  for (const body of ['@sydevs-bot hold', '@sydevs-bot hold, I am still working on this']) {
+    const p = say(body)
+    assert.deepEqual(types(p), ['label', 'comment'])
+    assert.deepEqual(p[0].add, [config.labels.paused])
+  }
+  assert.deepEqual(types(say('@sydevs-bot hold', { ...pr, pr: { ...pr.pr, autoMergeArmed: true } })), ['label', 'disarmAutoMerge', 'comment'], 'or GitHub would merge what was asked to wait')
 })
 
 test('block on a ticket makes a relationship; block with only a reason asks a session', () => {
