@@ -10,7 +10,7 @@
  */
 
 import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { basename, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listeners, listWorktrees, remoteSlug, sessionOf } from '../skills/cleanup/cleanup.mjs'
 import { branchStamps, git, lines, nearbyRepos, worktreeStamp } from './stamps.mjs'
@@ -20,16 +20,22 @@ const unsaved = (path) =>
   lines(git(path, 'status', '--porcelain')).length > 0 ||
   lines(git(path, 'rev-list', '--max-count=1', 'HEAD', '--not', '--remotes')).length > 0
 
-export function surveySession(cwd, session, servers = listeners().filter((l) => sessionOf(l.pid) === session).length) {
+/** The port of each server this session started: the lowest, which is the one it was given. */
+const ownPorts = (session) => listeners().filter((l) => sessionOf(l.pid) === session).map((l) => l.ports[0])
+
+export function surveySession(cwd, session, ports = ownPorts(session)) {
   const repos = nearbyRepos(cwd)
-  const mine = repos
-    .flatMap(listWorktrees)
-    .filter((w) => !w.main && !w.prunable && existsSync(w.path) && worktreeStamp(w.path) === session)
+  const mine = repos.flatMap((repo) =>
+    listWorktrees(repo)
+      .filter((w) => !w.main && !w.prunable && existsSync(w.path) && worktreeStamp(w.path) === session)
+      .map((w) => ({ path: w.path, repo })),
+  )
   const branches = repos.flatMap((repo) => {
     const repository = remoteSlug(repo)
     return [...branchStamps(repo)].filter(([, owner]) => repository && owner === session).map(([branch]) => ({ repository, branch }))
   })
-  return { branches, servers, worktrees: mine.length, unsaved: mine.filter((w) => unsaved(w.path)).length }
+  const unpushed = [...new Set(mine.filter((w) => unsaved(w.path)).map((w) => basename(w.repo)))]
+  return { branches, ports: [...new Set(ports)].sort((a, b) => a - b), worktrees: mine.length, unpushed }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

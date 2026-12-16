@@ -1,18 +1,19 @@
 /**
- * The row above the prompt: this session's pull requests, what it leaves on
- * this laptop, and the Clean up and Help buttons. Nothing here calls a model.
- * (why: docs/why.md#the-status-row-spends-no-tokens)
+ * The row above the prompt: this session's pull requests and whose turn each
+ * is, what is only on this laptop, and a button for the next step. Nothing
+ * here calls a model. (why: docs/why.md#the-status-row-spends-no-tokens)
  */
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { isOver, leftovers, pullsQuery, readPulls } from '../lib/pr-status.mjs'
+import { actions, byTurn, isEmpty, isOver, leftovers, pullsQuery, readPulls } from '../lib/pr-status.mjs'
 import type { Pull, Row } from '../types'
 
-const EMPTY: Row = { pulls: [], left: '' }
-const row = atom({ plugin: 'workflow', key: 'row' } as const, EMPTY, { shape: 'row-1' })
-const help = atom({ plugin: 'workflow', key: 'help' } as const, null)
+const EMPTY: Row = { pulls: [], ports: [], unpushed: [], worktrees: 0 }
+const row = atom({ plugin: 'workflow', key: 'row' } as const, EMPTY, { shape: 'row-2' })
+const commands = atom({ plugin: 'workflow', key: 'commands' } as const, null)
+const pending = atom({ plugin: 'workflow', key: 'pending' } as const, null)
 
 const REFRESH_MS = 90_000
 const SHOWN = 4
@@ -35,16 +36,16 @@ async function fetchPulls($: EngineInterface, branches: { repository: string; br
   // A failed call keeps the last answer: a row that blinks out says the PRs are gone.
   const fresh: Pull[] = stdout ? readPulls(JSON.parse(stdout).data) : []
   const urls = new Set(fresh.map(p => p.url))
-  return [...known.filter(p => !urls.has(p.url)), ...fresh]
+  return byTurn([...known.filter(p => !urls.has(p.url)), ...fresh])
 }
 
 async function refresh($: EngineInterface) {
   if (isBusy) return
   isBusy = true
   try {
-    const survey = JSON.parse(await script($, 'lib/session-status.mjs', [await $.session.cwd()]))
+    const { branches, ...here } = JSON.parse(await script($, 'lib/session-status.mjs', [await $.session.cwd()]))
     const { pulls } = await read($, row)
-    const next: Row = { pulls: await fetchPulls($, survey.branches, pulls), left: leftovers(survey) }
+    const next: Row = { pulls: await fetchPulls($, branches, pulls), ...here }
     await update($, row, () => next)
   } catch (e) {
     $.ui.log(`status row: ${e}`, { to: 'debug' })
@@ -63,17 +64,46 @@ async function sweep($: EngineInterface) {
   }
 }
 
+/** Run one of the plugin's own skills, once: a second press before it starts would queue it twice. */
+async function start($: EngineInterface, skill: string) {
+  if ((await read($, pending)) !== null) return
+  await update($, pending, () => skill)
+  try {
+    await $.command.run({ command: `workflow:${skill}` })
+  } catch (e) {
+    $.ui.toast(`/workflow:${skill} did not start: ${e}`)
+  } finally {
+    await update($, pending, () => null)
+  }
+}
+
 // Not `$.command.run`: a plugin's own hooks never hear a command it runs
 // itself, so the button would get no answer.
 async function toggleHelp($: EngineInterface) {
-  const text = (await read($, help)) === null ? await script($, 'lib/help.mjs') : null
-  await update($, help, () => text)
+  const list = (await read($, commands)) === null ? JSON.parse(await script($, 'lib/help.mjs', ['--json'])) : null
+  await update($, commands, () => list)
 }
+
+/** Put a command in the prompt box, before any words already typed there. */
+async function pick($: EngineInterface, name: string) {
+  const { text } = await $.prompt.read()
+  const { isFilled } = await $.prompt.fill({ text: `/workflow:${name} ${text}` })
+  if (isFilled) await update($, commands, () => null)
+  else $.ui.toast(`Type /workflow:${name}`)
+}
+
+async function open($: EngineInterface, url: string) {
+  const { exitCode } = await $.process.run(['open', url])
+  if (exitCode !== 0) $.ui.toast(`Open ${url}`)
+}
+
+const nameOf = (p: Pull) => `${p.repository.split('/')[1]}#${p.number}`
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     await $.command.register({ name: 'workflow-help', description: 'List the sydevs commands you can type' })
+    await update($, pending, () => null)
     void refresh($)
     void sweep($)
     $.clock.every(REFRESH_MS, () => void refresh($))
@@ -89,29 +119,73 @@ export const register: Register = on => {
   on('command.run', { command: 'workflow-help' }, async $ => ({ text: await script($, 'lib/help.mjs') }))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const { pulls, left } = await read($, row)
-    const commands = await read($, help)
-    const isEmpty = !left && pulls.every(isOver)
-    if (isEmpty || e.props.hasSurvey) return next(e)
+    const now = await read($, row)
+    const list = await read($, commands)
+    const starting = await read($, pending)
+    if (isEmpty(now) || e.props.hasSurvey) return next(e)
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
-    // What still needs someone comes first, so it is never the part cut off.
-    const sorted = [...pulls.filter(p => !isOver(p)), ...pulls.filter(isOver)]
-    const hidden = sorted.length - SHOWN
+    // Many terminals draw a `Link` as its label and its whole address, so a
+    // terminal gets a button. VS Code draws one only for an `https:` address.
+    const link = (url: string, label: string) =>
+      e.surface === 'terminal' ? <Button key={url} plain label={label} onPress={() => open($, url)} /> : <Link href={url} label={label} />
+    const going = now.pulls.filter(p => !isOver(p))
+    const over = now.pulls.filter(isOver)
+    const left = leftovers(now)
 
     return (
       <Box flexDirection="column">
-        {commands !== null && <Text>{commands}</Text>}
-        {sorted.slice(0, SHOWN).map(p => (
-          <Text dimColor={isOver(p)}>
-            <Link href={p.url} label={`${p.repository.split('/')[1]}#${p.number}`} /> {p.state} · {p.title}
-          </Text>
+        {list?.map(c => (
+          <Box gap={1}>
+            <Box width={25} flexShrink={0}>
+              <Button key={`pick-${c.name}`} plain label={`/workflow:${c.name}`} onPress={() => pick($, c.name)} />
+            </Box>
+            <Box flexShrink={1}>
+              <Text dimColor>{c.does}</Text>
+            </Box>
+          </Box>
         ))}
-        {hidden > 0 && <Text dimColor>and {hidden} more</Text>}
-        <Box gap={1}>
-          {left && <Text dimColor>{left}</Text>}
-          {left && <Button key="cleanup" label="Clean up" onPress={() => void $.command.run({ command: 'workflow:cleanup' })} />}
-          <Button key="help" label={commands === null ? 'Help' : 'Hide help'} onPress={() => void toggleHelp($)} />
+        {going.slice(0, SHOWN).map(p => (
+          <Box gap={1}>
+            <Box gap={1} flexShrink={0}>
+              <Text color={p.turn === 'you' ? 'warning' : 'inactive'}>{p.turn === 'you' ? '●' : '○'}</Text>
+              {link(p.url, nameOf(p))}
+              <Text color={p.turn === 'you' ? 'warning' : 'inactive'}>{p.says}</Text>
+              {p.preview ? <Text dimColor>·</Text> : null}
+              {p.preview ? link(p.preview, 'preview') : null}
+              <Text dimColor>·</Text>
+            </Box>
+            <Box flexShrink={1}>
+              <Text dimColor wrap="truncate-end">
+                {p.title}
+              </Text>
+            </Box>
+          </Box>
+        ))}
+        {going.length > SHOWN && <Text dimColor>and {going.length - SHOWN} more open</Text>}
+        {over.length > 0 && (
+          <Box gap={1} flexWrap="wrap">
+            <Text dimColor>✓</Text>
+            {over.map(p => link(p.url, p.says === 'merged' ? nameOf(p) : `${nameOf(p)} (closed)`))}
+          </Box>
+        )}
+        <Box gap={1} flexWrap="wrap">
+          {left ? <Text dimColor>{left}</Text> : null}
+          {now.ports.map(port => (
+            <Button key={`port-${port}`} label={`Open localhost:${port}`} onPress={() => open($, `http://localhost:${port}`)} />
+          ))}
+          {/* A command waits for the turn to end, so it is offered only then. */}
+          {!e.props.isWorking &&
+            actions(now).map(a => (
+              <Button
+                key={a.skill}
+                variant={a.isNext ? 'primary' : 'secondary'}
+                dimColor={starting !== null}
+                label={starting === a.skill ? `${a.label}…` : a.label}
+                onPress={() => start($, a.skill)}
+              />
+            ))}
+          <Button key="help" dimColor label={list === null ? 'Help' : 'Hide help'} onPress={() => toggleHelp($)} />
         </Box>
       </Box>
     )

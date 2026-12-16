@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import type { Row } from '../types'
+import type { Pull, Row } from '../types'
 
 const BAND = {
   plugin: 'workflow',
@@ -18,19 +18,22 @@ const BAND = {
   },
 } as const
 
-const pull = (number: number, state: string) => ({
+const pull = (number: number, says: string, turn: Pull['turn']): Pull => ({
   repository: 'sydevs/SahajCloud',
   number,
   title: `Change ${number}`,
   url: `https://github.com/sydevs/SahajCloud/pull/${number}`,
-  state,
+  preview: `https://pr-${number}.example.com/`,
+  says,
+  turn,
 })
 
+const ROW: Row = { pulls: [], ports: [], unpushed: [], worktrees: 1 }
 const SURFACES = ['terminal', 'vscode', 'desktop'] as const
 
 /** The engine's `$.state`, holding the row a test starts from. */
 function holdRow(on: On, row: Row) {
-  const held: Record<string, unknown> = { row: { value: row, shape: 'row-1' } }
+  const held: Record<string, unknown> = { row: { value: row, shape: 'row-2' } }
   on('state.get', (_, e) => ({ value: { value: held[e.key], version: 1 } }))
   on('state.set', (_, e) => {
     held[e.key] = e.value
@@ -38,8 +41,8 @@ function holdRow(on: On, row: Row) {
   })
 }
 
-test('shows each pull request, what is left, and both buttons', async ($, on) => {
-  holdRow(on, { pulls: [pull(1, 'merged'), pull(2, 'conflicts')], left: '1 server' })
+test('shows each pull request and runs the plugin’s own skill from a button', async ($, on) => {
+  holdRow(on, { ...ROW, pulls: [pull(2, 'ready to merge', 'you'), pull(1, 'merged', 'over')], unpushed: ['SahajCloud'] })
   const ran: string[] = []
   on('command.run', (_, e) => {
     ran.push(e.command)
@@ -47,31 +50,53 @@ test('shows each pull request, what is left, and both buttons', async ($, on) =>
   })
   for (const surface of SURFACES) {
     const ui = await $.ui.mount({ ...BAND, surface })
-    expect((await ui.find({ type: 'Text', text: /conflicts/ }))?.text).toContain('Change 2')
-    expect(await ui.find({ type: 'Text', text: /1 server/ })).toBeDefined()
-    expect(await ui.find({ key: 'help' })).toBeDefined()
-    await ui.press({ key: 'cleanup' })
+    expect(await ui.find({ type: 'Text', text: /^ready to merge$/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Change 2/ })).toBeDefined()
+    expect(await ui.find({ type: 'Text', text: /Not pushed: SahajCloud/ })).toBeDefined()
+    for (const key of ['land-prs', 'finalize-pr', 'cleanup']) await ui.press({ key })
     await ui.unmount()
   }
-  expect(ran).toEqual(SURFACES.map(() => 'workflow:cleanup'))
+  expect(ran).toEqual(SURFACES.flatMap(() => ['workflow:land-prs', 'workflow:finalize-pr', 'workflow:cleanup']))
 })
 
-test('Help opens the command list in the row, and closes it', async ($, on) => {
-  holdRow(on, { pulls: [], left: '1 server' })
+test('a server opens in the browser, and no command is offered mid-turn', async ($, on) => {
+  holdRow(on, { ...ROW, ports: [5174] })
+  const ran: string[] = []
+  on('process.run', (_, e) => {
+    ran.push(e.argv.join(' '))
+    return { value: { exitCode: 0, stdout: '', stderr: '' } }
+  })
+  const ui = await $.ui.mount({ ...BAND, props: { ...BAND.props, isWorking: true }, surface: 'vscode' })
+  expect(await ui.find({ key: 'cleanup' })).toBeUndefined()
+  await ui.press({ key: 'port-5174' })
+  expect(ran).toEqual(['open http://localhost:5174'])
+  await ui.unmount()
+})
+
+test('Help lists the commands, and a press puts one before the words already typed', async ($, on) => {
+  holdRow(on, ROW)
   on('session.id', () => ({ value: 'session-1' }))
-  on('process.run', (_, e) => ({ value: { exitCode: 0, stdout: `ran ${e.argv.at(-1)}`, stderr: '' } }))
-  for (const isOpen of [true, false]) {
-    const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
-    await ui.press({ key: 'help' })
-    await ui.unmount()
-    const after = await $.ui.mount({ ...BAND, surface: 'vscode' })
-    expect(Boolean(await after.find({ type: 'Text', text: /help\.mjs/ }))).toBe(isOpen)
-    await after.unmount()
-  }
+  on('process.run', () => ({ value: { exitCode: 0, stdout: '[{"name":"start-change","does":"Start."}]', stderr: '' } }))
+  on('prompt.read', () => ({ value: { text: 'fix the map', cursor: 0 } }))
+  const filled: string[] = []
+  on('prompt.fill', (_, e) => {
+    filled.push(e.text)
+    return { isFilled: true, text: e.text, cursor: e.text.length }
+  })
+  const before = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await before.press({ key: 'help' })
+  await before.unmount()
+  const opened = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await opened.press({ key: 'pick-start-change' })
+  await opened.unmount()
+  expect(filled).toEqual(['/workflow:start-change fix the map'])
+  const closed = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  expect(await closed.find({ key: 'pick-start-change' })).toBeUndefined()
+  await closed.unmount()
 })
 
 test('draws nothing once every pull request is over and nothing is left', async ($, on) => {
-  holdRow(on, { pulls: [pull(1, 'merged')], left: '' })
+  holdRow(on, { ...ROW, worktrees: 0, pulls: [pull(1, 'merged', 'over')] })
   on('ui.render', ($, e) => {
     const { Text } = $.ui.resolve(e)
     return <Text>engine</Text>
