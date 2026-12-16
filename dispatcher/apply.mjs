@@ -57,7 +57,7 @@ function fireable(config, handler, log) {
  * Release the lease, and say so when it will not go. This is the one failure
  * in the lease that nothing used to report: the next `takeLease` answers 422
  * `already exists`, which reads as contention and posts no anomaly, so the
- * item stops for good in silence. (why: docs/why.md#a-failed-release-says-so)
+ * item stops for good in silence.
  */
 async function release(gh, config, t, { now, dryRun, log }) {
   if (dryRun) return true
@@ -200,7 +200,6 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
       }
       // A roadmap ticket lives in its milestone's repo. A session cannot move
       // an issue, so it asks, and this runs last: the number changes.
-      // (why: docs/why.md#a-session-asks-actions-acts)
       case 'transfer': {
         log(`transfer to ${t.repo.owner}/${a.repo}${a.milestone ? ` (milestone "${a.milestone}")` : ''}`)
         if (dryRun) break
@@ -608,7 +607,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
     log(`refused ${handler} — ${why}`)
     if (!rec.recheck) rec.recheck = true
     // Never silent: the item reads Pending with a retry, so a lease that never
-    // comes free is still checked again. (why: docs/why.md#a-refused-fire-is-pending-not-silent)
+    // comes free is still checked again.
     rec.pending = { handler, flags, attempt, reason: lease.contended ? 'the lease is held' : 'the lease is unavailable', retryAfter: new Date(now.getTime() + 10 * 60_000).toISOString(), bumpFixCi, refused: true }
     if (!lease.contended) {
       const j = await ensureJournalDay(gh, config, now)

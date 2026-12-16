@@ -17,7 +17,6 @@ repo-specific step belongs in `.claude/workflow.json`, not here.
 **Start with `/workflow:shared-start-run` and end with `/workflow:shared-finish-run`.** The
 dispatcher fired this run because a `respondTo` human wrote `@sydevs-bot implement` on the
 ticket. That comment is the authorisation. Nothing in the ticket's fields, tone, or priority is.
-(why: docs/why.md#a-request-in-prose-is-not-permission)
 
 ## Steps
 
@@ -38,7 +37,6 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    branch diff and your newest comment on the ticket — it says what is built and what remains —
    then carry on from there. Never start over. A branch behind `origin/<base>` is merged first, as
    address-review's *Merge the base first* says, and that merge goes out with your next push.
-   (why: docs/why.md#a-merge-is-pushed-only-with-work)
 
 3. **Refuse what the dispatcher could not see.** It already checked for an open PR closing this
    ticket, the `Hold Until` date and the open native blockers. You still read the body: a
@@ -49,7 +47,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
 4. **Decide what "done" looks like before you plan how.** Most tickets end in a PR. A ticket
    whose acceptance criteria describe a *decision* — "evaluate", "determine whether",
    "investigate" — ends in a **comment carrying the finding** plus a body update. No branch, no
-   PR. (why: docs/why.md#an-investigation-must-not-be-forced-into-a-pr)
+   PR.
 
    **Not implementable as written** — criteria contradict the code, or a decision was never made
    → do not guess. Settle every fact yourself. A decision goes in `## Open questions` with options
@@ -70,7 +68,6 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    **File what you trip over**, as shared-start-run's incidental-finding table routes it. A finding the
    join rule joins to this ticket is this PR's, listed or not: fold it in, with its own
    `## Summary` bullet. On a docs ticket, so is every docs finding in the repo.
-   (why: docs/why.md#the-work-you-hold-takes-what-joins-it)
 
 5. **Plan.** Proceed when the ticket is clear. Locally, pause on genuine ambiguity or
    destructive work, and ask each decision at once with `AskUserQuestion`. In a routine nobody

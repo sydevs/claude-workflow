@@ -13,7 +13,6 @@
  *
  * `due` marks a Pending wait the machinery owns, which the reconciler checks
  * after `dispatch.pendingDueMinutes`. A wait on another open item has none.
- * (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
  */
 
 import { fullTreatment, isRoadmap, stackedPr, paused, threadsWaiting, nowOf } from './predicates.mjs'
@@ -44,7 +43,7 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   if (isRoadmap(s, config)) return goalStatus(s, config, rec, now)
   const approved = Boolean(rec.approved)
   // A blocker or a hold comes first, hand-back or not: nothing you do moves
-  // the item until it clears. (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
+  // the item until it clears.
   if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refs(s.blockedByOpen)} close`) : out('blocked', `waits on ${refs(s.blockedByOpen)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
@@ -119,7 +118,7 @@ function prStatus(s, config, locked, rec) {
  * An Actions check approved the head, and GitHub counts it. `reviewDecision`
  * in the snapshot is derived from the reviewer's approvals alone, so it never
  * sees `github-actions[bot]`'s; the check's own `decision` is GitHub's answer,
- * read once the check approved. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ * read once the check approved.
  */
 function checkCounted(pr) {
   const counted = (approved, decision) => Boolean(approved) && decision === 'APPROVED'
@@ -131,7 +130,7 @@ function checkCounted(pr) {
 /**
  * The check that carries this PR, while its plan asks no reviewer: the
  * plan's own answer, so the board never promises an approval the next pass
- * refuses. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ * refuses.
  */
 function carriedBy(s, config) {
   const carries = (plan) => !plan.some((a) => a.type === 'requestReviewer')

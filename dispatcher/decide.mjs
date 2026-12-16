@@ -25,7 +25,6 @@ import { failedDeploys } from '../workflow/lib/railway.mjs'
 /**
  * The open PRs that close this issue, or null when none does. An issue whose
  * PR is open is the PR's turn, not the human's.
- * (why: docs/why.md#a-pr-is-the-answer-to-an-implement-verb)
  *
  * The read is bare, not optional. Only an issue snapshot carries the key
  * (gather.mjs:117), and on one a missing key is a gather.mjs bug worth throwing
@@ -84,7 +83,7 @@ function needsIntake(s, config) {
 /**
  * `implement-roadmap` has run on this goal. Children alone do not mean planned:
  * a review attaches existing tickets as sub-issues long before anyone plans,
- * and approving those would skip the plan. (why: docs/why.md#children-are-approved-together)
+ * and approving those would skip the plan.
  */
 const planned = (s) => (s.record?.dispatches || []).some((d) => d.handler === 'implement-roadmap') || s.record?.current?.handler === 'implement-roadmap'
 const reviewedBefore = (s) => (s.record?.dispatches || []).some((d) => d.handler === 'revise-roadmap') || s.record?.current?.handler === 'revise-roadmap'
@@ -108,7 +107,7 @@ function verifiedAlready(s, kids) {
   return kids.every((c) => c.closedAt && Date.parse(c.closedAt) <= firedAt)
 }
 
-/** The `sydevs-request` the session that just ended left, or null. (why: docs/why.md#a-session-asks-actions-acts) */
+/** The `sydevs-request` the session that just ended left, or null. */
 function freshRequest(s) {
   const since = s.record?.current?.firedAt
   if (!s.request) return null
@@ -317,7 +316,6 @@ function repairPlan(s, config, reason, flags = {}) {
   if ((s.record?.fixCi || 0) < cap) return [bumpFixCi(), fire('fix-ci', flags)]
   // The cap comment promises that a person's push starts the repair again,
   // so a head they pushed since the last fix-ci resets the count.
-  // (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
   if (isHuman(s.headAuthor, config) && pr.head?.sha && pr.head.sha !== lastFixCiSha(s.record)) return [record({ fixCi: 0 }), bumpFixCi(), fire('fix-ci', flags)]
   return [
     handback(s, `CI still red after ${cap} fix attempts`),
@@ -437,7 +435,7 @@ const MOVES = new Set(['fire', 'armAutoMerge', 'disarmAutoMerge', 'proxyApprove'
  * New activity is anything that ends Awaiting, and every way to end it is an
  * event the dispatcher already wakes on. So a plan with no move is the plan
  * the last pass ran, and running it again writes the same `commentOnce` and
- * the same anomaly. (why: docs/why.md#a-quiet-awaiting-item-is-swept-in-silence)
+ * the same anomaly.
  */
 function quietSweep(plan, s, config) {
   if (s.record?.status !== 'awaiting') return plan
@@ -483,7 +481,6 @@ function evaluateOpenPr(s, config) {
   // The session that holds the linked issue still owns this branch. A repo
   // with no CI is green the moment the PR opens, so without this the critic
   // fires while implement is still pushing.
-  // (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
   if (s.linkedLocked?.length) return [note(`${String(s.linkedLocked[0]).includes('#') ? '' : '#'}${s.linkedLocked[0]} is still locked — its session owns this branch`)]
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
@@ -587,7 +584,6 @@ function evaluateGreenPr(s, config) {
   // (why: docs/why.md#a-members-pr-gets-the-loop)
   // A bot PR opened ready gets the same critic, unless a person has already
   // approved it.
-  // (why: docs/why.md#a-bot-pr-opened-ready-still-gets-the-critic)
   const member = !isBot(pr.user?.login, config)
   const owed = member || s.normalized?.reviewDecision !== 'APPROVED'
   if (owed && !ownReview(s, config) && !underThreshold(pr, config)) return [fire('review-pr')]
@@ -607,7 +603,6 @@ function evaluateGreenPr(s, config) {
   if (mayArm && !s.pr?.autoMergeArmed) return plan.concat(armAutoMerge())
   // Approved, and a thread still waits on you: the ruleset will not merge it
   // until that thread is resolved, so say which.
-  // (why: docs/why.md#an-approved-pr-names-what-holds-it)
   if (s.normalized?.reviewDecision === 'APPROVED') {
     for (const t of threadsWaiting(s, config)) {
       const url = t.comments?.[0]?.url
@@ -619,7 +614,7 @@ function evaluateGreenPr(s, config) {
 
 // ---- issue verbs ------------------------------------------------------
 
-/** An unticked open question is a decision still owed, so nothing is built yet. (why: docs/why.md#a-decision-is-settled-before-the-build) */
+/** An unticked open question is a decision still owed, so nothing is built yet. */
 function refuseOpenQuestions(s, config, facts) {
   const p = config.dispatch.commandPrefix
   return [
@@ -794,7 +789,6 @@ function holdVerb(s, config, facts) {
  * relationship and this line made none. The message says that, rather than
  * "not blocked": a sibling line that did resolve can be applying `blocked`
  * in the same plan.
- * (why: docs/why.md#an-unresolved-blocker-line-is-reported)
  *
  * Keyed on the targets, not the whole line: there is no comment id on this
  * path, and the author rewording the reason must not re-post the advice.
@@ -933,7 +927,7 @@ function startApproved(s, config, commentId) {
 /**
  * A Pending wait the machinery owns has sat past `dispatch.pendingDueMinutes`
  * with nothing moving it. Check again, up to `dispatch.maxAttempts` times,
- * then hand it to you with the reason. (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
+ * then hand it to you with the reason.
  */
 function overdue(s, config) {
   const since = s.record?.pendingSince
@@ -1083,7 +1077,7 @@ function route(target, s, config) {
     }
     // One child of a roadmap ticket, approved with the rest by `implement` on
     // the parent. A blocked child is approved now and starts when its blocker
-    // closes. (why: docs/why.md#children-are-approved-together)
+    // closes.
     case 'approve': {
       if (s.item.state !== 'open') return [note('closed — nothing to approve')]
       if (inFlight(s)) return [note(`#${inFlight(s)[0]} is already open for it`)]
@@ -1190,7 +1184,7 @@ function route(target, s, config) {
       }
       // A PR's next turn is derived like any other pass. An approved PR a
       // session just touched stays the machinery's: it is never asked about
-      // again for a merge commit. (why: docs/why.md#a-resolved-conflict-is-not-a-new-question)
+      // again for a merge commit.
       if (s.kind === 'pr') {
         // A head already at the requested commit means an earlier run landed it.
         // (why: docs/why.md#the-relay)
@@ -1204,7 +1198,6 @@ function route(target, s, config) {
       // An implement session answers with a PR, never a comment on the issue,
       // so the verb that started it still reads as pending. Re-dispatching it
       // only hits the in-flight guard. The PR is the answer.
-      // (why: docs/why.md#a-pr-is-the-answer-to-an-implement-verb)
       const answered = v?.verb === 'implement' && Boolean(inFlight(s))
       if (v && !answered) return plan.concat(targets([{ repo: s.repo, kind: 'issue', number: s.item.number, reason: 'issue_comment', facts: { author: v.comment.author, body: v.comment.body, association: 'MEMBER', commentId: v.comment.id } }]))
       if (s.item.state !== 'open') return plan
@@ -1241,7 +1234,7 @@ function route(target, s, config) {
         if (needsIntake(s, config) && finished !== 'revise-roadmap') return plan.concat(fire('revise-roadmap', { mode: 'intake' }))
       }
       if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${s.repo.full}#${s.item.number} session ended without a comment`))
-      // Last: the issue's number changes once it moves. (why: docs/why.md#a-session-asks-actions-acts)
+      // Last: the issue's number changes once it moves.
       if (isRoadmap(s, config) && req?.transfer && !(s.children || []).length && req.transfer.repo !== s.repo.name) plan.push(transfer(req.transfer.repo, req.transfer.milestone))
       return plan
     }

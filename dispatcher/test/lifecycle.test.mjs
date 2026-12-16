@@ -59,7 +59,6 @@ test('a passed hold says so once, and the ticket is yours', () => {
 
 // sydevs/SahajAtlasWeb#328 and sydevs/WeMeditateWeb#198: approved, armed,
 // and sitting for days because nothing owned the wait.
-// (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
 test('an approved PR past its due is read again, then handed back with the reason', () => {
   const due = (attempts) => pr({ record: { fixCi: 0, status: 'pending', pendingSince: hoursAgo(3), dueAttempts: attempts } })
   const first = decide({ ...reconcile, kind: 'pr', number: 5 }, due(0), config)
@@ -76,7 +75,7 @@ test('past the due, mergeability GitHub still calls unknown is resolved, never r
   assert.ok(decide({ ...reconcile, kind: 'pr', number: 5 }, s, config).some((a) => a.type === 'fire' && a.handler === 'resolve-conflicts'))
 })
 
-// ---- the false re-ask (why: docs/why.md#a-resolved-conflict-is-not-a-new-question)
+// ---- the false re-ask
 
 test('the unlock after resolve-conflicts on an approved PR asks nobody anything', () => {
   // sydevs/SahajAtlasWeb#328 was approved three times: each conflict fix
@@ -239,7 +238,7 @@ function boardGh(boardName) {
 
 // A transfer used to be the last action `route` could plan. A drained unlock
 // can now put a plan behind one, and `t.number` stops being this issue the
-// moment it moves. (why: docs/why.md#a-session-asks-actions-acts)
+// moment it moves.
 test('nothing is written to an issue that has moved', async () => {
   const gh = boardGh('Awaiting')
   gh.rest.repos = { get: async () => ({ data: { node_id: 'R2' } }) }

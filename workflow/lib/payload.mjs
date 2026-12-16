@@ -143,7 +143,7 @@ export function validate(input, config, { expectHandler = null, now = Date.now()
   const journalRepo = `${org}/${config?.journalRepo}`
   if (r.journal?.repo !== journalRepo) errors.push(`journal.repo must be ${journalRepo}`)
   // 0 means the dispatcher could not name the day's issue. The handler finds
-  // or creates it. (why: docs/why.md#the-journal-pointer-is-an-optimisation)
+  // or creates it.
   if (!Number.isInteger(r.journal?.issue) || r.journal.issue < 0) errors.push('journal.issue must be 0 or a positive integer')
 
   if (attachedDir && name) {

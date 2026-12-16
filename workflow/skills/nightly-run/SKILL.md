@@ -12,8 +12,7 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 
 The once-a-night pass across the five sydevs repos. It is one task: tonight's audit. The dispatcher
 owns Status drift, expired holds and unheard replies.
-(why: docs/why.md#the-run-audit-is-not-a-ladder,
-docs/why.md#the-reconciler-replaces-the-drift-window)
+(why: docs/why.md#the-reconciler-replaces-the-drift-window)
 
 **Begin with `/workflow:shared-start-run` in cron mode, and end with
 `/workflow:shared-finish-run` in cron mode.**
@@ -35,7 +34,7 @@ It prints tonight's `skill`, and for `nightly-audit-code` its `family` and `angl
 passing `family` and `angle` to `nightly-audit-code`. A `null` skill means skip. **Invoke each of its
 `chores` first, in order:** weekly upkeep that the proposal rule below does not cap.
 (why: docs/why.md#a-weekly-chore-takes-no-audits-night) Never re-derive the day or the angle by hand: the script is the one reader of
-`auditCalendar` and `auditAngles`. (why: docs/why.md#three-audit-rotations) Name each chore, the
+`auditCalendar` and `auditAngles`. Name each chore, the
 audit and its angle, each with its one-line verdict, in the journal entry.
 
 **File and stop — the dispatcher does the rest.** Everything filed here is bot-authored, so

@@ -58,7 +58,6 @@ async function newestComments(gh, { owner, repo, number }, total, perPage = WIND
  * newest, so a leg used to spend two or three calls on one endpoint — half of
  * an issue leg's REST calls, on every leg of every event run. A single page of
  * 100 holds every comment of all but the longest threads.
- * (why: docs/why.md#one-comment-read-serves-the-leg)
  */
 async function recordAndComments(gh, base, total, bot) {
   // Strictly under a page: at exactly FULL_PAGE the two reads are two calls, and
@@ -203,12 +202,11 @@ async function inSetBuild(gh, goal, childRef, lock, bot) {
 /**
  * The newest `sydevs-request` a bot comment carries, with when it was made.
  * Only the newest comments are read, which is where a session that just
- * ended left its own. (why: docs/why.md#a-session-asks-actions-acts)
+ * ended left its own.
  *
  * **A dispatcher comment is never read here**, and that term is load-bearing:
  * a dispatcher comment may quote an issue author's own line, which can carry
  * a `sydevs-request` marker `parseRequest` would honour.
- * (why: docs/why.md#an-unresolved-blocker-line-is-reported)
  */
 function latestRequest(comments, config) {
   const own = comments.filter((c) => isBot(c.author, config) && !isDispatcherComment(c.body)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
@@ -477,7 +475,6 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.ci.infra = failingNames.size ? await infraFailures(gh, { owner, repo }, checkRuns.check_runs.filter((c) => failingNames.has(c.name)), config) : []
   // Who pushed the head matters only once the repair cap is reached: a
   // person's push is what the cap comment promises restarts it.
-  // (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
   // It matters on the owner's PR too, which the bot approves only over a
   // head that is not its own. (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
   // A stood-down repair asks again too: its hand-back names the pusher.
@@ -493,7 +490,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.linkedIssues = await linkedIssues(gh, base)
   // The lock sits on the issue, or on its goal during a set build, and the
   // session it locked owns this branch. Until it unlocks, nothing else may
-  // touch the PR. (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
+  // touch the PR.
   // A linked issue still blocked waits for its blocker to merge first.
   // (why: docs/why.md#a-cross-repo-set-is-built-together)
   s.linkedLocked = []

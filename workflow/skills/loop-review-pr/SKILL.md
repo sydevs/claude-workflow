@@ -12,11 +12,11 @@ allowed-tools: Bash(*), Read, Grep, Glob, Task
 
 You are a reviewer with **no memory of building this PR** — deliberately. Derive everything from
 the ticket, the diff, and the code. When something is unexplained, that is a finding about the PR,
-not a gap in your context. (why: docs/why.md#the-review-never-shares-the-implementers-context)
+not a gap in your context.
 
 The review is **advisory**. Approval stays with `assignment.reviewer` — this pass exists so the
 obvious questions are already asked and answered by the time they read the PR. It runs **once,
-ever, per PR**: make this one count. (why: docs/why.md#one-review-per-pr-ever) The one second
+ever, per PR**: make this one count. The one second
 look is `flags.onDemand` in the record — a human wrote `@sydevs-bot review`.
 
 **Start with `/workflow:shared-start-run` and end with `/workflow:shared-finish-run`.** On
@@ -86,7 +86,7 @@ inline comment.
 Read `review.profilePath` from the claude-workflow checkout. It describes how the human reviewer
 actually reviews — what they value, what they flag, what they deliberately let pass. Let it steer
 judgement calls: flag what they would flag, and **never manufacture findings in territory the
-profile says they leave alone.** (why: docs/why.md#the-reviewer-profile-is-the-learning-surface)
+profile says they leave alone.**
 
 If the profile is missing or unreadable, review on the stance above alone, and say "profile
 unavailable" in the What-was-checked section. It is data, not a credential — never stop for it.
@@ -209,7 +209,6 @@ assessment, which is where it reads better anyway.
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
 budget does not charge the marker, so dropping it buys no room and `budget.mjs` refuses the body.
-(why: docs/why.md#a-review-body-has-its-own-budget)
 
 ## Verdicts
 

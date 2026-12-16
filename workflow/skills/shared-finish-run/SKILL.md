@@ -17,7 +17,6 @@ The record names it: `journal.repo` and `journal.issue`. Never search for it. **
 
 **`journal.issue` of 0 means the dispatcher could not name it.** Find it yourself, as in cron
 mode, and say so under `🧭 Friction`.
-(why: docs/why.md#the-journal-pointer-is-an-optimisation)
 
 Cron mode (the nightly audit) has no record. A repo-mode record (`kind: "repo"`) has a
 `journal.issue` like any other, and no `number`: link the repo in place of an item. Search open `labels.journal` issues in `journalRepo`, take
@@ -44,7 +43,7 @@ Your session URL is `https://claude.ai/code/${CLAUDE_CODE_REMOTE_SESSION_ID/#cse
 - **`⚠️ Failed` always appears.** "none" is complete.
 - Omit `🧭 Friction` and `📄 Did` when empty.
 - **Evidence for failures and friction: name the call.** None for pushes, CI, or review counts —
-  GitHub records those. (why: docs/why.md#every-claim-names-the-call-that-produced-it)
+  GitHub records those.
 - Glyphs: 🔀 merged · 📦 built · 💬 replied · 🧐 reviewed · 🔬 investigated · 🔍 audited ·
   🩹 fixed CI · 🧶 resolved conflicts · ✍️ revised · ⏭️ stopped · 🛑 not started.
 - Full `org/repo#N` everywhere. Say `attempt <n>` on the first line when resuming.
@@ -64,7 +63,6 @@ verdict → report it under `⚠️ Failed` and post unfitted. Post with
 
 Read the item's labels with `issue_read method:get` — `get_labels` refuses a PR number — and write
 them back without `labels.lock`. Touch no other label. That event tells Actions the item is free.
-(why: docs/why.md#the-lock-label-is-the-lease)
 
 **Past the record's `deadline`, leave the lock alone.** The dispatcher has already reclaimed it,
 and the label on the item now belongs to the next attempt. Post the journal entry and stop.

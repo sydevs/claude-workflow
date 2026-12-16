@@ -10,7 +10,7 @@ allowed-tools: Bash(*), Read, Edit, Grep, Glob, Task
 
 Three rotations, one per day this runs: **risk**, **experience**, **hygiene**. Each advances one
 angle per run of its own day, so a week always mixes the three and the codebase is seen from
-every direction over a quarter. (why: docs/why.md#three-audit-rotations)
+every direction over a quarter.
 
 ## The angle
 
@@ -72,7 +72,7 @@ flight, or is a ticketless PR, as shared-start-run's incidental-finding table ro
 
 Hygiene also prefers a ticketless draft PR where the change is **provably** safe. The proof stands
 in for the ticket, and these three are hygiene's deliberate exception to `prAllowlistGlobs`, beside the docs and test routes: each
-still waits for a human approval before it merges. (why: docs/why.md#three-audit-rotations)
+still waits for a human approval before it merges.
 
 - **Code comments** — run [`comment-sweep.md`](comment-sweep.md) on the chosen area. The PR is
   proven comment-only by `comment-fingerprint.mjs`, with its verdict pasted in the body.

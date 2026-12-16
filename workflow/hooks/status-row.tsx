@@ -1,7 +1,7 @@
 /**
  * The row above the prompt: this session's pull requests and whose turn each
  * is, what is only on this laptop, and a button for the next step. Nothing
- * here calls a model. (why: docs/why.md#the-status-row-spends-no-tokens)
+ * here calls a model.
  */
 
 import { atom, read, update } from 'claude-code'

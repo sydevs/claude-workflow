@@ -44,12 +44,12 @@ sentence, not a section.
 **A hunk a reviewer should confirm** — two readings were both defensible — gets a review thread on
 that hunk carrying `review.questionMarker`, in shared-format-ticket's options shape, the built choice
 first. That thread is the only thing that puts an approved PR back on the person's list; a clean
-resolution asks nothing. (why: docs/why.md#a-resolved-conflict-is-not-a-new-question)
+resolution asks nothing.
 
 **A semantic conflict** — `main` removed what this PR extends, or changed a contract it relies on
 — is not yours to guess. Comment the question in shared-format-ticket's options shape, with
 `identity.commentMarker`, push nothing, and stop. The dispatcher fires nothing more on this head:
-the PR becomes the person's turn until a push. (why: docs/why.md#a-conflicted-draft-is-resolved-too)
+the PR becomes the person's turn until a push.
 
 **`flags.push: relay`** (a member's or Copilot's own branch) lands through the relay, like any
 push. **`none`**: describe the resolution in a comment, never as a patch, push nothing, and stop.

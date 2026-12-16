@@ -104,11 +104,11 @@ much.
 on **every** dispatch — 25 to 40 times a day. A paragraph added to any of them is paid for on
 every one, forever.
 Before you add prose to a run-loaded skill, check the rule is not stated elsewhere already. Put
-the story in `docs/why.md`, behind an anchor. (why: docs/why.md#the-rules-cost-more-than-the-output)
+the story in `docs/why.md`, behind an anchor.
 
 Everything the loop writes carries a character budget from `writing.budgets`, checked by
 `workflow/lib/budget.mjs`, `<details>` included. Read the verdict word it prints, never its exit
-code. (why: docs/why.md#a-verdict-word-not-an-exit-code)
+code.
 
 **Run `rule-delta.mjs` on any PR that rewrites a skill**, and say in the body what each removal was:
 

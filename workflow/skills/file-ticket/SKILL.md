@@ -16,7 +16,7 @@ from what the loop files. The format is `/workflow:shared-format-ticket`. Read i
 question, the yes before filing, a milestone, the hand-over. Fall back to prose only when the tool
 is missing. Put the recommended option first, labelled `(Recommended)`, with its consequence in
 the description. A call takes at most four questions, of two to four options each, and the tool
-always adds a free-text answer. (why: docs/why.md#intake-asks-with-options)
+always adds a free-text answer.
 
 ## 0. Who is filing
 
@@ -60,7 +60,7 @@ Then say plainly what you found:
 | A goal this would serve | File it as a child of that goal, or fold it into the goal's body. |
 
 Ask it as one question: your recommendation first, `File it anyway` after it. The person can
-override any of these. Record their reason in the ticket. (why: docs/why.md#push-back-before-filing)
+override any of these. Record their reason in the ticket.
 
 ## 3. Classify
 
@@ -130,7 +130,6 @@ Before anything is filed:
    like, `## Not included`; or the summary, the approach, the criteria. State it as what the
    ticket wants. It is not a `## Decisions` entry, and not a ticked question: before filing, an
    answer is the request itself. After filing, answers go to `## Decisions` as shared-format-ticket says.
-   (why: docs/why.md#an-answer-before-filing-is-the-request)
 5. **The yes.** Ask `File it (Recommended)` with the title, repo, type, Priority and body as its
    `preview`, then `Change something` and `Don't file`. A non-technical person's preview is a
    plain summary of what will happen. On a change, edit the draft and ask again.
@@ -146,7 +145,7 @@ Never authorise work on your own initiative, and **never offer this to a login o
 Recommend `Hand it to the loop` only when the ticket has no open question, and `Leave it for
 review` otherwise. On a hand-over, post `@sydevs-bot implement` with
 `mcp__github__add_issue_comment`. That comment is the authorisation.
-(why: docs/why.md#a-request-in-prose-is-not-permission) A roadmap goal is never handed over here —
+A roadmap goal is never handed over here —
 its `implement` comes after its open questions are settled.
 
 ## Hard rules

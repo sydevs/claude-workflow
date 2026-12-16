@@ -81,7 +81,6 @@ Count across the seven days before you conclude anything.
 the PR body as observed, and nothing else. Propose a change only when the same failure, anomaly,
 or friction appears **on two or more distinct days**, and state the count in the proposal. A rule
 added for one bad night outlives its cause.
-(why: docs/why.md#reflect-edits-the-profile-only-on-recurrence)
 
 | Signal | What it suggests |
 | --- | --- |
@@ -104,7 +103,6 @@ added for one bad night outlives its cause.
 
 Prefer **removing** a rule to adding one. Every dispatch reads its skill in full, and a skill that
 grows a paragraph per incident becomes unreadable.
-(why: docs/why.md#the-rules-cost-more-than-the-output)
 
 **When your PR edits a skill, run the rule delta and account for every removal in the body:**
 
@@ -132,7 +130,6 @@ From the seven titles and `<!-- tally -->` blocks, with no comment reads:
 comments in the window, leaving out a bare option pick and any answer to the bot's question. Then
 count how many sit on a file the critic reviewed without raising the same point. Report the second
 as a share of the first, by theme, beside last week's numbers.
-(why: docs/why.md#the-critics-recall-is-counted-weekly)
 
 **Planning quality** needs reads the tally does not carry. Find the roadmap tickets with children
 active in the window,
@@ -169,7 +166,6 @@ week, even when nothing else is.
 this run's job, gated on recurrence: edit it only when **the same theme appears in the
 reviewer's comments on two or more distinct PRs in the window**, or **they caught something
 substantive the adversarial review had passed clean**. One comment is weather.
-(why: docs/why.md#reflect-edits-the-profile-only-on-recurrence)
 
 When the gate opens, work at the level of **intent, not incident**. Do not append "DON'T do X" —
 ask what value made the reviewer write those comments, and state *that*, so the review
@@ -192,7 +188,6 @@ implement sessions timed out at 150, and each resumed session finished." A propo
 is a guess the reviewer cannot check.
 
 **Put the grading section in `pr-template.md`'s `## Grading last week`.**
-(why: docs/why.md#the-template-owns-the-reflect-prs-sections)
 
 **Lessons that belong to a product repo, not the loop**, follow the evidence to that repo. A
 recurring reviewer comment is often a convention nobody wrote down, and the fix belongs where the

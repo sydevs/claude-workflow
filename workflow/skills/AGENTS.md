@@ -8,7 +8,6 @@
 - **The name says who starts it.** No prefix: a person types it. `loop-`: the dispatcher fires it.
   `nightly-`: the scheduled run. `shared-`: other skills read it. Every prefixed skill carries
   `user-invocable: false`, so the `/` menu and the row's Help hold only what a person can type.
-  (why: docs/why.md#a-skills-name-says-who-starts-it)
 - **`disable-model-invocation: true` unless the skill is a helper**, so nothing fires on a stray
   phrase. Only the `shared-` helpers omit it, and `nightly-release`, which people ask for in their own words. So does
   `finalize-pr`, alone among the skills that push: a session that cannot reach it hand-rolls
@@ -23,6 +22,7 @@
   register*, and applies to skill bodies as much as to what they emit.
 - **The rule lives in the skill. The story lives in [`docs/why.md`](../../docs/why.md).** Move a
   retrospective justification one hop away: add a heading in `docs/why.md` named after the rule,
-  and cite it as `(why: docs/why.md#anchor)`.
+  and cite it as `(why: docs/why.md#anchor)`. Only for a reason the rule does not show: a decision, a
+  surprising platform fact, or a failure nobody would guess.
   **Never let a story be a rule's only statement.** Check that the instruction survives inline as
   an imperative before you move the narrative.

@@ -8,7 +8,7 @@ allowed-tools: Read, Grep, Glob, AskUserQuestion
 # Local session
 
 A person is here and will look at the result. These rules replace what they used to type into every
-session. (why: docs/why.md#the-person-says-it-once)
+session.
 
 ## Where you work
 

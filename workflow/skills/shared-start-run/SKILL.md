@@ -36,9 +36,8 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
 3. **The lock.** `kind: "repo"` has none: skip to step 6, as in repo mode below.
    `mcp__github__issue_read method:get` on `number` — this works for a PR too.
    `labels.lock` absent, or `deadline` passed → stop. One journal line is allowed.
-   (why: docs/why.md#the-lock-label-is-the-lease)
 4. **Ground from the body.** That one read is your grounding. Titles yes, bodies no, for anything
-   else. (why: docs/why.md#titles-yes-bodies-no)
+   else.
 5. **Resume.** `attempt > 1` means a prior session died. Look for what it left — your branch,
    your PR, your replies, your child issues — and continue from there. Never start over.
    (why: docs/why.md#push-and-end)
@@ -124,7 +123,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   production, a shared database, or a vendor account.
 - **Ask the dispatcher, never act for it.** A replan, an escalation or a transfer is a
   `<!-- sydevs-request {...} -->` marker in your comment, and only the skill that names it writes
-  it. (why: docs/why.md#a-session-asks-actions-acts)
+  it.
 - **Never improvise around a missing credential or tool.** Journal it, and stop that part.
 - **Report anomalies. Do not explain them.** A refused tool, a readback that disagrees, a time
   jump — record it and move on. (why: docs/why.md#report-anomalies-do-not-explain-them)

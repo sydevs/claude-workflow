@@ -5,7 +5,6 @@
  * written, and every later fire for the item was refused as contention
  * (sydevs/SahajAtlasWeb#318, sydevs/WeMeditateWeb#146). A 4xx is an answer
  * and is never retried; a 5xx or a dropped connection is weather.
- * (why: docs/why.md#a-github-5xx-is-retried-not-fatal)
  *
  * A rate limit is weather too, and the one 4xx that is: the budget comes back
  * at a time GitHub states in the response. Every dispatcher run from 23:00Z to

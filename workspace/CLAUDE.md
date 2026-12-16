@@ -16,7 +16,7 @@ project is which, and the contracts between them. Read a project's own guide bef
 | --- | --- | --- | --- | --- |
 | [SahajCloud/](SahajCloud/) | Headless CMS — the source of truth for all content | Next.js 16 + PayloadCMS 3 + PostgreSQL, pnpm | Railway (`cloud.sydevelopers.com`) | [CLAUDE.md](SahajCloud/CLAUDE.md) (symlink to `AGENTS.md`) |
 | [WeMeditateWeb/](WeMeditateWeb/) | We Meditate public site, SSR | Vike + React 19 + Hono + Tailwind, pnpm | Cloudflare Workers | [CLAUDE.md](WeMeditateWeb/CLAUDE.md) |
-| [WeMeditateApp/](WeMeditateApp/) | We Meditate mobile app (private repo) | Flutter 3.35 via FVM, Bloc/Cubit, Hive cache | App Store / Play Store releases | [CLAUDE.md](WeMeditateApp/CLAUDE.md) (a separate file from `AGENTS.md`, not a symlink) |
+| [WeMeditateApp/](WeMeditateApp/) | We Meditate mobile app (private repo) | Flutter | App Store / Play Store releases | [CLAUDE.md](WeMeditateApp/CLAUDE.md) |
 | [SahajAtlasWeb/](SahajAtlasWeb/) | Sahaj Atlas — a map of meditation classes, embeddable as `<sahaj-atlas>` | Vite + React 19 + Radix + Mapbox GL, pnpm | Cloudflare Workers static assets (`sahajatlas.com`) | [CLAUDE.md](SahajAtlasWeb/CLAUDE.md) |
 | [SahajAtlasWordpress/](SahajAtlasWordpress/) | WordPress plugin for the atlas widget on self-hosted sites | Plain PHP, **no build step**, pnpm only for the test harness | GitHub Releases zip | [CLAUDE.md](SahajAtlasWordpress/CLAUDE.md) |
 | [claude-workflow/](claude-workflow/) | Shared Claude Code workflow plugin, plus the autonomous loop that runs it across the web repos and the plugin | Markdown skills + node hooks, **no package manager** | Consumed live from `main` — merging is the deploy | [CLAUDE.md](claude-workflow/CLAUDE.md) (symlink to `AGENTS.md`; [README.md](claude-workflow/README.md) says what the plugin is) |
@@ -67,15 +67,10 @@ returns 403 locally but works on the deploy. Atlas reads must degrade, never fai
 local 403 is usually a configuration gap, not a bug (see `WeMeditateWeb/server/sahajcloud/atlas.ts` and
 `WeMeditateWeb/docs/local-environment.md`).
 
-**The mobile app reads SahajCloud as raw Payload REST, and an installed release cannot be
-updated.** WeMeditateApp sends `Authorization: clients API-Key` with an explicit `select` for every
-read (`lib/data/*/datasources/`), and keeps reading whatever shape it shipped with until users
-update. So a field the app reads is removed in two steps: SahajCloud keeps a compatible copy, the
-app ships a release reading the new shape, and only then does a follow-up drop the copy. A select
-key naming a field that no longer exists is ignored, not refused. Live example (SahajCloud #1016):
-a Path Step's subtitles moved onto the files it uses — `introAudio.subtitles` and
-`panels[].media.subtitles` — and `lessons.introSubtitles` stays as a computed copy until the app
-release reading `introAudio.subtitles` is out.
+**An installed mobile app cannot be updated.** WeMeditateApp keeps reading the shape it shipped with
+until people update. So a SahajCloud field the app reads is removed in two steps: SahajCloud keeps a
+compatible copy, the app ships a release that reads the new shape, and only then does a follow-up
+drop the copy. SahajCloud #1016 is an example. The app's own guide says what it reads.
 
 **The embed contract lives in `SahajAtlasWeb/docs/embedding.md`** — the only documentation a host
 site reads, with two in-tree consumers: WeMeditateWeb's `lib/atlas/embed.ts` and the WordPress

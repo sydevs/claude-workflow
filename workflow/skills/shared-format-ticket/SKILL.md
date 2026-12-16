@@ -27,7 +27,6 @@ milestones and transfers.
 
 This is the one definition of a well-formed sydevs ticket. `file-ticket`, `loop-write-ticket`, the
 roadmap skills, the audits and the handlers all read this rather than carry their own copy.
-(why: docs/why.md#one-copy-of-each-skill-the-differences-as-data)
 
 ## Two tiers
 
@@ -94,7 +93,7 @@ fix to a broken signup path is `High`. A month of pleasant refactoring is `Low`.
 
 **You set Priority, always**, on both tiers. Choose `Medium` when the consequence is not clear. A
 Priority the reviewer already set stands: the `issue_write` call below merges, so omitting it
-keeps their value. (why: docs/why.md#effort-was-removed)
+keeps their value.
 
 ```
 mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>
@@ -203,10 +202,9 @@ it out of `## Decisions`, and adds one line under the question, before its optio
 ```
 
 Keep the previous answer's words and its attribution exactly, so the person answering sees what
-they chose before. (why: docs/why.md#a-reopened-question-says-what-it-reopens)
+they chose before.
 
 **`implement` waits while any open question is unticked**, on either tier.
-(why: docs/why.md#a-decision-is-settled-before-the-build)
 
 **Decisions live on the Roadmap ticket.** An implementation ticket with a roadmap parent carries
 none. A decision found while writing or building one goes up to the parent's `## Open questions`,
@@ -240,8 +238,7 @@ starts at once and any other comes back to you. No session rechecks it first.
 with or without a colon, through leading bold or a list bullet, and takes either a full in-org
 issue URL or `owner/repo#N`. A bare `#N` names no repository and is ignored, as is a PR URL; the
 dispatcher comments once on a line that names neither.
-(why: docs/why.md#the-marker-reader-matches-words-not-punctuation,
-docs/why.md#an-unresolved-blocker-line-is-reported) Never strike a line through to clear a blocker.
+Never strike a line through to clear a blocker.
 A blocker clears when its issue closes or a person removes the relationship.
 
 A local session may also set the native relationship directly. Cross-repo needs the full URL:
@@ -408,7 +405,6 @@ separable is never a reason to file two tickets. (why: docs/why.md#related-findi
 
 **It binds work in flight too.** A finding it joins to the ticket or PR a run holds goes there,
 listed or not, whatever its size, through shared-start-run's incidental-finding table.
-(why: docs/why.md#the-work-you-hold-takes-what-joins-it)
 
 ## One ticket per repo
 

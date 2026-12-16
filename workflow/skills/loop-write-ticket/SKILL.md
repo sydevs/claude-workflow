@@ -104,7 +104,7 @@ The comment the record points at (`trigger.id`) is the one to act on.
 | **A correction or new evidence** | Check it against source. Rewrite the affected part of the body. |
 | **An instruction to grow, narrow or reshape** | Do the deep pass: rewrite the body from the code, preserving what the human wrote and correcting what the code disproves. |
 | **An instruction to absorb another ticket** (`absorb #N`) | Do the deep pass with that ticket's work folded in, then close it as a duplicate with one line linking this one. Never absorb a ticket that is locked or has a PR. Say so instead. |
-| **A request for work** | Do **not** implement it. Put the specification in the body, and say that `@sydevs-bot implement` starts it. (why: docs/why.md#a-request-in-prose-is-not-permission) |
+| **A request for work** | Do **not** implement it. Put the specification in the body, and say that `@sydevs-bot implement` starts it. |
 
 Keep every unconverted `Blocked by:` line, and every `Re-check:` and `Sentry:` line. Add a
 `Blocked by:` line when the code shows a dependency the ticket missed. Set a Priority where the

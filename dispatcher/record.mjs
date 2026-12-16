@@ -5,7 +5,7 @@
  * counter, the recheck flag, a pending retry, the approval, a hand-back and
  * the Status last written — and a short history. Status is derived from it;
  * it is never derived from Status. The session never writes it.
- * (why: docs/why.md#the-lock-label-is-the-lease, docs/why.md#approval-lives-in-the-record)
+ * (why: docs/why.md#approval-lives-in-the-record)
  */
 
 import { isLogin } from './predicates.mjs'

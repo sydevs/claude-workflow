@@ -3,7 +3,6 @@
  * sessions (one comment each) and by the dispatcher (anomalies only). The
  * title and the body's tally block are counts the sweeper keeps current;
  * nightly-improve-loop reads them to report usage (why: docs/why.md#there-is-no-wip-cap).
- * (why: docs/why.md#the-journal-day-is-a-local-date)
  */
 
 import { isBot } from './predicates.mjs'
@@ -64,12 +63,10 @@ async function stamp(gh, config, issue, today) {
  * Find or create today's journal issue. Returns `{ number, created, failed }`.
  * **Never throws.** `number: 0` means the day has no issue and the dispatcher
  * could not make one — the handler finds or creates it, as in cron mode.
- * (why: docs/why.md#the-journal-pointer-is-an-optimisation)
  *
  * **The oldest issue for the day always wins.** Two `act` jobs can look at the
  * same instant and both find nothing, so after creating we look again and
  * close our own issue if an older one appeared.
- * (why: docs/why.md#one-journal-a-day-and-the-oldest-one-wins)
  */
 export async function ensureJournalDay(gh, config, now = new Date()) {
   const owner = config.org
@@ -172,7 +169,6 @@ export function anomalyLine(body) {
  *
  * **Said once a day, like the `commentOnce` beside it.** The key is the visible
  * line, so one fact is one comment a day and a changed reason is a new one.
- * (why: docs/why.md#an-anomaly-says-itself-once-a-day)
  */
 export async function postAnomaly(gh, config, journalNumber, { kind, text, id = null }) {
   if (!journalNumber) return false

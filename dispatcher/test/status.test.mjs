@@ -159,7 +159,6 @@ test('a planned goal whose tickets are all still proposals awaits its verdict', 
 
 // claude-workflow#362: an armed bot PR an Actions check approved read Awaiting
 // "review", because the derived reviewDecision counts the reviewer only.
-// (why: docs/why.md#a-check-approved-pr-reads-as-approved)
 test('a PR an Actions check carries is the machinery\'s: owed, then approved', () => {
   const docs = (check, rest = {}) => pr({ pull: { docsOnly: true, docsCheck: { ever: true, staleIds: [], decision: null, approvedAtHead: false, ...check } }, ...rest })
   assert.deepEqual(deriveStatus(docs({}), config, now), { key: 'pending', reason: "the docs check's approval is owed", due: true })

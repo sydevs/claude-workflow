@@ -177,7 +177,6 @@ A goal with no unticked question left can be built. Ask:
 On a yes, post exactly that comment. It is the authorisation. When the answers changed a planned
 goal's children, offer `@sydevs-bot revise` instead, so the review replans them first. Those two
 are the only verbs this skill posts.
-(why: docs/why.md#a-request-in-prose-is-not-permission)
 
 ## Hard rules
 

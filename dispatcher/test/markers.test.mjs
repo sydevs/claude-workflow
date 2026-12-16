@@ -64,7 +64,7 @@ test('loose matching stays closed to everything it should ignore', () => {
   assert.deepEqual(parseBlockedBy('Blocked by #12', 'sydevs'), [], 'a bare number names no repository')
 })
 
-// ---- an unresolved blocker line is reported (why: docs/why.md#an-unresolved-blocker-line-is-reported)
+// ---- an unresolved blocker line is reported
 
 const PULL = 'Blocked by: https://github.com/sydevs/SahajCloud/pull/912 — until it merges'
 
@@ -86,7 +86,6 @@ test('a blocker line that names a target and resolves no in-org issue is reporte
 
 test('reporting is narrower than reading: a line naming no target is prose', () => {
   // The loose matcher's false positives must not become public comments.
-  // (why: docs/why.md#the-marker-reader-matches-words-not-punctuation)
   assert.deepEqual(unresolvedBlockers('Blocked by the lack of staging credentials.', 'sydevs'), [])
   assert.deepEqual(unresolvedBlockers('**Blocked by the Payload upgrade.**', 'sydevs'), [])
 })

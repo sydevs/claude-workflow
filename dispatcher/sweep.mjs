@@ -92,8 +92,7 @@ export async function listSweepTargets({ github, config, repo, now = new Date() 
     // Every open, unlocked PR the loop works is re-derived each pass, draft
     // included. Resolving a review thread fires no workflow, and neither does
     // a write the dispatcher was refused, so this is the only thing that sees
-    // either. (why: docs/why.md#a-resolved-thread-fires-no-workflow,
-    //  docs/why.md#a-draft-that-is-ready-is-not-an-orphan)
+    // either. (why: docs/why.md#a-resolved-thread-fires-no-workflow)
     push('pr', pr.number, 'sweep-pr')
     // The orphan notice is the other half: a draft with nothing left to do and
     // nobody working on it. `sweep-pr` above acts; this one only tells a human.

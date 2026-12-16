@@ -290,7 +290,7 @@ test('the bot-filed issue gets proposal, and its markers become relationships', 
   assert.equal(p[p.length - 1].type, 'syncStatus', 'Status is derived from what the plan left')
 })
 
-// ---- an unresolved blocker line is reported (why: docs/why.md#an-unresolved-blocker-line-is-reported)
+// ---- an unresolved blocker line is reported
 
 const PULL_LINE = 'Blocked by: https://github.com/sydevs/SahajCloud/pull/912 — until it merges'
 const PULL_TARGET = 'https://github.com/sydevs/SahajCloud/pull/912'
@@ -820,7 +820,7 @@ test('no deploy pass while required CI runs', () => {
   assert.deepEqual(types(evaluatePr(prSnap({ ci: { ...running, advisory: [PREVIEW] } }), railwayCfg)), ['note'])
 })
 
-// ---- a push from a person resets the repair count (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
+// ---- a push from a person resets the repair count
 
 test('at the cap, a head a person pushed since the last fix-ci resets the count and repairs again', () => {
   const s = prSnap({ ci: red, headAuthor: 'Ardnived', pr: { ...prSnap().pr, head: { sha: 'f00d' } }, record: { fixCi: 3, dispatches: [{ handler: 'fix-ci', sha: 'abc', outcome: 'done' }] } })

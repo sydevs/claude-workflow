@@ -23,7 +23,7 @@ gh repo clone sydevs/claude-workflow
 
 The script clones the other repos, links the files they share, installs the plugin, and lists what is
 still missing: a tool, a secret, a sign-in. Run it again whenever you like. It never changes a repo
-you already have. Ask the owner for the secrets it names.
+you already have. Ask `Ardnived` for the secrets it names.
 
 Then open `WeMeditate.code-workspace` in VS Code, start Claude Code, and type `/workflow-help`.
 
@@ -44,10 +44,16 @@ You don't need to explain how to work. Each command already makes its own copy o
 only real decisions, shows you links to the running change, and waits for your yes before it pushes
 anything you can see.
 
-**The row above the prompt** shows this session's pull requests and what each one waits on. It also
-counts what the session left on your laptop, with a button to clean it up.
+**The row above the prompt** shows this session's pull requests and whose turn each one is (● yours,
+○ the loop's), links to the previews and to your local server, and work that is only on your laptop. Its
+buttons run the next step for you: **Merge**, **Push for review**, **Clean up**. **Help** lists the
+commands; press one to put it in the prompt box.
 
-## The life of a pull request
+## The loop
+
+The loop is a Claude Code session in the cloud that writes on GitHub as
+[`sydevs-bot`](https://github.com/sydevs-bot). It does one job at a time, then stops. It builds a
+ticket when someone asks it to, and looks after every open pull request.
 
 > **A draft is the loop's turn. Ready is a person's turn.**
 
@@ -55,41 +61,84 @@ counts what the session left on your laptop, with a button to clean it up.
 2. **The loop works on it.** It fixes failing checks and conflicts, reviews the code once, and answers
    the review. You don't need to watch.
 3. **The loop marks it ready** and asks for a review. From here it is a person's turn.
-4. **A person reviews it.** Each comment they leave goes to the loop, which changes the code and
-   replies. An open thread is the loop's turn unless the loop spoke last.
-5. **It merges** once it is approved, every thread is resolved and the checks are green. The owner
-   turns on auto-merge for their own pull requests. Everyone else's has it on already.
+4. **A person reviews it.** Each comment they leave on the code goes to the loop, which changes the code
+   and replies. An open thread is the loop's turn unless the loop spoke last.
+5. **It merges** once it is approved, every thread is resolved and the checks are green. `Ardnived` turns
+   on auto-merge for their own pull requests. Everyone else's has it on already.
 
-**To keep the loop off a pull request**, add the `paused` label, or comment `@sydevs-bot hold`. Remove
-the label when it should carry on. Turning it back into a draft does the opposite.
+**If you turn a ready pull request back into a draft**, the loop takes it as its turn again: it repairs
+what is broken, then marks it ready again. To keep the loop away instead, say `@sydevs-bot hold`.
+
+## Asking the loop for something
+
+Start a comment with `@sydevs-bot` and one of these words.
+
+| Say | On a ticket | On a pull request |
+| --- | --- | --- |
+| `implement` | Approves it. The loop builds it and opens a pull request. | — |
+| `revise <what to change>` | Rewrites the ticket. `revise 1A 2B` answers its numbered questions. | Changes the code and replies. `fix` and `address` mean the same. |
+| `review` | — | Reviews the code again. |
+| `hold` | Puts it away until later: `hold 3 weeks`, `hold until 2027-02-01`, `hold until sydevs/SahajCloud#632`, or `hold until legal signs off`. | Pauses the loop there until you remove the `paused` label. |
+| `approve` | — | Only for `Ardnived`, on their own pull request: accepts what the loop last pushed. |
+
+- **No word at all** means `revise`.
+- **A comment without `@sydevs-bot` does nothing.** A code review, or a reply in a review thread, needs no
+  mention.
+- **You never ask for a failing check or a conflict to be fixed.** The loop does that by itself.
+- **It listens only to the people listed below.** Anyone else's comment starts nothing.
+
+## What the statuses and labels mean
+
+Every ticket and pull request has a **Status** on the [project board](https://github.com/orgs/sydevs/projects/2).
+The loop sets it, so moving a card by hand does nothing.
+
+| Status | Means | What moves it on |
+| --- | --- | --- |
+| **Awaiting** | A person's turn. The loop's newest comment says what for. | Your answer, review, or a word from the table above. |
+| **Blocked** | Waits for another ticket. | That ticket closes. |
+| **Hold** | Waits for a date. | The date passes, or someone says `implement`. |
+| **Pending** | The loop's turn, or GitHub's: a build about to start, checks, the merge queue. | Nothing to do. If it gets stuck, it comes back to you with the reason. |
+| **Working** | A session is on it now. | The session ends. |
+| **Done** | Closed, or a ticket whose pull request is open. | — |
+
+| Label | Means |
+| --- | --- |
+| `bot:working` | A session is on it. Removing the label stops that session. |
+| `paused` | The loop leaves this pull request alone until a person removes the label. |
+| `proposal` | The loop suggested this ticket, and nobody has answered yet. |
+
+## What runs each night
+
+One check of the code every night at 08:00 UTC. What it finds becomes a ticket or a small pull request.
+
+| Night | Checks |
+| --- | --- |
+| Monday | Library updates one week, and the next week whether the repos still agree on what they share |
+| Tuesday | Risk. One each week: bugs, security, error handling, missing tests |
+| Wednesday | Errors that visitors hit in production |
+| Thursday | Experience. One each week: speed, accessibility, translations, consistency, search engines |
+| Friday | Writes the changelog and opens the release pull request |
+| Saturday | Tidiness. One each week: needless complexity, comments, unused code, wrong docs, a library that could replace our code |
+| Sunday | How the loop itself did this week, and what to change about it |
+
+A serious security alert in a library doesn't wait for Monday. It is checked every day.
 
 ## Who does what
 
-| Who | Does |
-| --- | --- |
-| **Anyone on the team** | Starts changes, files tickets, answers questions, reviews with comments. |
-| **The reviewer** | Approves pull requests. The owner does this today. |
-| **The owner** | Approves goals and tickets for the loop, holds the secrets, and merges their own work after the loop's review. |
-| **The loop** (`sydevs-bot`) | Builds approved tickets, repairs and reviews pull requests, and checks the code every night. It never approves its own code changes. |
-
-## Asking the loop on GitHub
-
-Start a comment with `@sydevs-bot`:
-
-| On | Say | It will |
+| Who | Role | Does |
 | --- | --- | --- |
-| a ticket | `implement` | build it and open a pull request |
-| a ticket | `revise <what to change>`, or `revise 1A 2B` to answer its questions | rewrite the ticket |
-| a pull request | what you want, in your own words | change the code and reply |
-| a pull request | `review` | review it again |
+| [`Ardnived`](https://github.com/Ardnived) | Owner | Is asked to review and approve every pull request. Decides what goes on the roadmap. Holds the secrets. |
+| [`LeonardoSforza`](https://github.com/LeonardoSforza) | Developer | Builds changes, files tickets, asks the loop, reviews with comments. |
+| [`antontcymbal`](https://github.com/antontcymbal) | Designer | Designs and changes screens, files tickets, asks the loop, reviews with comments. |
+| [`sydevs-bot`](https://github.com/sydevs-bot) | The loop | Builds tickets that a person approved, looks after pull requests, runs the nightly checks. It approves `Ardnived`'s own pull requests for them, because GitHub won't let anyone approve their own. It never approves code it wrote. |
 
-A comment without the mention does nothing. A code review, or a reply in a review thread, needs none.
+A new person is added to `assignment.respondTo` in [`loop-config.json`](loop-config.json).
 
 ## Read more
 
-- [How the loop works](docs/loop.md): every verb, status, label and automated skill, and how to stop it
+- [How the loop works](docs/loop.md): the path from an idea to a release, each automated skill, and how
+  to stop it
 - [The plugin, for maintainers](docs/plugin.md): per-repo settings, hooks, developing and testing
-- [Why each rule exists](docs/why.md)
 - [Setting up the loop on a new account](docs/routine-setup.md)
 - [Changing this repo](AGENTS.md). Merging here is the deploy
 

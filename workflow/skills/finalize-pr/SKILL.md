@@ -89,7 +89,6 @@ git rev-list --count origin/<base>..HEAD
 
 Skip this step in a cloud run, and when the caller has already shown this exact diff and got a yes.
 It comes before the reviews, so nobody pays for a review of a look they then reject.
-(why: docs/why.md#a-person-sees-it-before-the-reviews)
 
 1. Merge `origin/<base>` in and resolve conflicts, so what is seen is what ships.
 2. **Something visible changed** (a component, a style, a story, a page, an admin view, an email):
@@ -120,7 +119,7 @@ claude-workflow checkout's copy where you have one.
   step 2's review at `review.selfReview.tinyLevel`. The dispatcher skips the critic on the same
   threshold, so step 2 is the only agent that reads this diff. Read the diff of every `review:`
   path yourself for simplifications, and write `Tiny diff, read inline.` under the body's *Notes for reviewer*. Step 3
-  and the comment check run as usual. (why: docs/why.md#a-tiny-diff-gets-one-read)
+  and the comment check run as usual.
 - **`FULL`**: start steps 1 and 2 together. Run step 3's trigger check, then invoke `/simplify`.
   Its agents run in the background, so invoke step 2's review straight after, with the branch as
   its target so it reads commits only, before you wait on its report. Wait for both reports before
@@ -145,7 +144,6 @@ its place*, with `--head HEAD`, `--config` as *Review scope* passes it, and the 
 the PR. Start it beside steps 1 and 2: it only reads. **Never give the streamliner your plan or
 the PR body.** After `/simplify`'s commit, build each sketch that still holds, in its own commit.
 Name each one you drop under the body's *Notes for reviewer*, with the fact it breaks.
-(why: docs/why.md#the-builder-streamlines-before-the-critic-does)
 
 ### 2. Review — one pass, several lenses
 
@@ -224,7 +222,6 @@ jq -r '.leanGate.command' .claude/workflow.json | sh
 Plus any targeted specs for what changed. **Run it once, after every fix from steps 1–3 is
 committed.** Fix and re-run on failure. CI runs the full suite on the PR — that is the real gate.
 Do not reproduce it locally unless debugging a red run (`leanGate.full`).
-(why: docs/why.md#the-gate-runs-once)
 
 ### 5. Docs sync
 
@@ -274,7 +271,6 @@ the template says to omit. **Never rename one or add your own.**
 
 **Build the Change outline per `change-outline.md`, from the full branch diff.** The template
 places it and Preview, and exempts both from every length rule.
-(why: docs/why.md#show-the-shape-not-the-file-list)
 
 **The Preview section is mandatory wherever the repo deploys previews** — it lets the reviewer see
 the change with no checkout.

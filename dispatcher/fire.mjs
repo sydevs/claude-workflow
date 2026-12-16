@@ -48,7 +48,6 @@ export function routineFor(repoName, handler, config, env = process.env) {
  * in `rec.dispatches`, in the journal tally, and in the status comment
  * (sydevs/SahajCloud#867). Milliseconds alone still collide inside one
  * millisecond, so a short random suffix carries the uniqueness.
- * (why: docs/why.md#a-dispatch-id-is-unique-per-fire)
  */
 export function dispatchId({ repoName, number, handler, now, rand = Math.random }) {
   const stamp = now.toISOString().replace(/[-:]/g, '').replace('.', '')

@@ -32,7 +32,6 @@ both behaviours kept. **Push the merge only with other work, or when it resolved
 clean merge with nothing else to push stays local: pushing it alone re-runs CI and asks nobody
 anything new. In the summary comment a clean merge gets one line, and a resolved conflict gets a
 line per hunk whose choice was not obvious.
-(why: docs/why.md#a-merge-is-pushed-only-with-work)
 **On a semantic conflict, `git merge --abort`**, ask in shared-format-ticket's options shape, and address
 the threads on the unmerged branch.
 (why: docs/why.md#every-revision-starts-from-the-current-base)
@@ -48,7 +47,6 @@ Any one of these, and nothing else:
 - **a review body** from a login in `assignment.respondTo`, non-empty, submitted after the own
   login's last comment. Each distinct point in it is one item. General feedback lives here as
   often as in file threads — a review whose body you skip is a review you ignored.
-  (why: docs/why.md#a-review-body-is-feedback)
 - the newest conversation comment comes from a login in `assignment.respondTo`, is newer than
   the own login's last comment, and mentions `dispatch.commandPrefix` with any verb but
   `review` or its alias. An unmentioned comment is the reviewer talking to the PR, not to you.
@@ -58,7 +56,6 @@ A preview-URL, coverage, or CI bot sits off the allowlist. None of them starts a
 (why: docs/why.md#respondto-is-an-allowlist) **Actions filtered the trigger. You still filter
 every thread.** The one exception points inward: the own-rooted threads are the critic's, and
 they are work. Comment type and thread root together are the key.
-(why: docs/why.md#the-author-filters-one-exception)
 
 ## The reviewer's ask is the spec
 
@@ -136,7 +133,7 @@ one summary comment, and build nothing. Never a second PR for the asks.
 
 - **Never start a new review thread**, except a question thread. That channel belongs to
   `review-pr` alone. Reply inside existing threads only.
-  (why: docs/why.md#the-author-filters-one-exception, docs/why.md#a-pr-question-is-a-thread-on-the-line)
+  (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 - **Never `APPROVE` or `REQUEST_CHANGES`.** (why: docs/why.md#reviews-are-comment-only)
 - **Never force-push, rebase, or squash history.**
 - **Never write state** (shared-start-run's list). Actions owns it.

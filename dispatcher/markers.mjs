@@ -35,7 +35,6 @@ const isFence = (line) => line.trim().startsWith('```')
  * The body's lines, trimmed, with every fenced block dropped. A marker inside
  * a fence is documentation: `shared-format-ticket/SKILL.md` shows three of these
  * formats that way, and its own examples would otherwise be read as state.
- * (why: docs/why.md#the-marker-reader-matches-words-not-punctuation)
  */
 function* liveLines(body) {
   let fenced = false
@@ -76,7 +75,6 @@ const markerWords = (marker) => String(marker).replace(/:\s*$/, '').toLowerCase(
  * and a reader that misses that concludes there is no blocker. A false
  * positive skips a ticket and says why. A false negative writes code against
  * a contract that does not exist.
- * (why: docs/why.md#the-marker-reader-matches-words-not-punctuation)
  *
  * Both spellings of a target are accepted: a full in-org issue URL, and
  * `owner/repo#N`. A bare `#N` is not — it would resolve against whichever
@@ -111,9 +109,7 @@ function blockerLines(body, marker) {
  * A target a `Blocked by` line could be naming: an issue or pull-request URL
  * in any org, `owner/repo#N`, or a bare `#N`. Reporting is narrower than
  * reading on purpose. The reader matches the words loosely, because people
- * write `**Blocked by sydevs/X#9.**`, and `docs/why.md#the-marker-reader-matches-words-not-punctuation`
- * priced that looseness as a run skipping a ticket. A comment on a live
- * ticket is dearer, so only a line that reaches for a target and misses is
+ * write `**Blocked by sydevs/X#9.**`. A comment on a live ticket is dearer, so only a line that reaches for a target and misses is
  * reported — `Blocked by the lack of staging credentials.` is prose.
  */
 const TARGET = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+|\b[\w.-]+\/[\w.-]+#\d+|(?<![\w\/])#\d+\b/g
@@ -124,7 +120,6 @@ const TARGET = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull)\/\d+|\b
  * `parseBlockedBy` drops such a line silently, so no caller can tell "no
  * blocker line" from "a blocker line naming nothing", and the body keeps
  * advertising a blocker nothing enforces.
- * (why: docs/why.md#an-unresolved-blocker-line-is-reported)
  *
  * `targets` is what a caller keys a report on: short, and stable while the
  * author rewords the reason after the em dash. It is reported in the order
@@ -233,7 +228,7 @@ export function parseSentry(body) {
  * `{ total: 0, open: 0 }` when it has none. Only `- [ ]` and `- [x]` lines
  * count, up to the next heading; an option bullet under a question is not a
  * checkbox. An unticked item is a decision still owed, and `implement` waits
- * for it. (why: docs/why.md#a-decision-is-settled-before-the-build)
+ * for it.
  */
 export function parseOpenQuestions(body) {
   let inside = false
@@ -260,7 +255,7 @@ const REQUEST = /<!--\s*sydevs-request\s+(\{[\s\S]*?\})\s*-->/
  * What a session asks the dispatcher to do after it ends, from the
  * `<!-- sydevs-request {...} -->` marker in its own comment. A session can
  * write a comment but not a label, a transfer or a dispatch, so this is how
- * it hands those over. Unknown keys are dropped. (why: docs/why.md#a-session-asks-actions-acts)
+ * it hands those over. Unknown keys are dropped.
  *
  * - `replan: true` — a roadmap ticket's goal changed; re-plan its children
  * - `escalated: true` — a decision went up to this ticket's roadmap parent
