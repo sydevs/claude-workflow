@@ -513,7 +513,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     s.linkedIssueDetails = []
     for (const li of s.linkedIssues) {
       const { data: ticket } = await gh.rest.issues.get({ owner: li.repo.owner, repo: li.repo.name, issue_number: li.number })
-      s.linkedIssueDetails.push({ repo: li.repo, number: li.number, sentry: parseSentry(ticket.body) })
+      s.linkedIssueDetails.push({ ...li, sentry: parseSentry(ticket.body) })
     }
     // Drafts too: a conflicted draft runs no CI, so nothing else would see it.
     const open = await gh.paginate(gh.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })
