@@ -54,10 +54,10 @@ this exclusion in every query you add to a skill.
 
 ## The gate
 
-**`claude plugin validate`, the first half of `leanGate.command`, is the entire automated gate
+**`claude plugin validate`, the first part of `leanGate.command`, is the entire automated gate
 for the plugin's prose**; `.github/workflows/ci.yml` runs it, with both test suites, on every PR. It checks only the plugin manifest and skill
-frontmatter, never whether the prose is *right*, because the skills are prose. The lib suite, its
-second half, tests the `workflow/lib/` scripts that own mechanical rules. It must pass from the
+frontmatter, never whether the prose is *right*, because the skills are prose. `claude plugin
+test` covers the status row. The lib suite tests the `workflow/lib/` scripts that own mechanical rules. It must pass from the
 checkout **and** from a `.claude/worktrees/<slug>` worktree, because `loop-implement-ticket` runs the
 gate from one.
 

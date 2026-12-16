@@ -2,3 +2,6 @@
 
 # Worktrees created by /workflow:loop-implement-ticket — never committed.
 .claude/worktrees/
+
+# What a run of the evals writes
+workflow/evals/results/

@@ -40,6 +40,15 @@ node --test workflow/lib/*.test.mjs
 node --test dispatcher/test/*.test.mjs
 ```
 
+**The local skills have evals**, one case each in `workflow/evals/`. They start real sessions on your own
+account, about a dollar for all four, so run them by hand after changing one of those skills. They
+check only the rules people had to repeat: a worktree, a question before a push, no merge without a
+yes. A session there has no `AskUserQuestion`, so it asks in its last message.
+
+```bash
+claude plugin eval ./workflow --scaffold --allow-tools Bash Edit Write --ablation none --no-publish -j 4
+```
+
 `.github/workflows/ci.yml` runs the same tests on every pull request, validates the plugin, and
 fails a change to a skill or hook that leaves `version` in `plugin.json` alone.
 

@@ -47,6 +47,7 @@ session. (why: docs/why.md#the-person-says-it-once)
 - **Links to the running thing, never screenshots.** Start it with
   `bash "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/dev-server.sh" start`, or
   `… start library` for the component library. Open each link yourself before you give it.
+  A new story or route file needs `restart` first: the running server does not see it.
 - **Link straight to the change**: the record, the story, the page with its query. Include the empty,
   failed and edge states, and say in one line what each link shows.
 - **List what has nothing to look at**, and how each was tested.
