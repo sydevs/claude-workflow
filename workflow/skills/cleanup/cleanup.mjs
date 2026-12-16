@@ -7,6 +7,7 @@
  *   cleanup.mjs remove [--orphans] <path>...   remove worktrees, with their branch and database
  *   cleanup.mjs prune                          dead dev-server state, `git worktree prune`
  *   cleanup.mjs drop-branch [--orphans] <repo> <branch>...  delete local branches
+ *   cleanup.mjs sweep <cwd>                    take what ended sessions left, asking nobody
  *
  * Common flags: --session <id> (default $CLAUDE_CODE_SESSION_ID), --transcript <path>.
  *
@@ -43,7 +44,7 @@ import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
-import { branchStamps, lines, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
+import { branchStamps, lines, nearbyRepos, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
 const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', 'dev-server', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
@@ -463,6 +464,18 @@ function scan(argv) {
   return 0
 }
 
+/** SIGTERM every pid, wait once for all, then SIGKILL what is left after 10 s. */
+function terminate(pids) {
+  for (const sig of ['SIGTERM', 'SIGKILL']) {
+    for (const p of pids.filter(alive)) {
+      try {
+        process.kill(p, sig)
+      } catch {}
+    }
+    for (let waited = 0; pids.some(alive) && waited < 10_000; waited += 50) pause(50)
+  }
+}
+
 function stop(argv) {
   const session = loadSession(argv)
   const pids = positionals(argv).map(Number)
@@ -473,16 +486,7 @@ function stop(argv) {
     else if (sessionOf(pid) !== session.id) console.log(`${pid}: REFUSED — not started by this session`)
     else trees.push(sessionTree(pid, session.id))
   }
-  // Signal every tree, then wait once: SIGTERM, and SIGKILL after 10 s.
-  const all = trees.flat()
-  for (const sig of ['SIGTERM', 'SIGKILL']) {
-    for (const p of all.filter(alive)) {
-      try {
-        process.kill(p, sig)
-      } catch {}
-    }
-    for (let waited = 0; all.some(alive) && waited < 10_000; waited += 50) pause(50)
-  }
+  terminate(trees.flat())
   for (const tree of trees) console.log(alive(tree[0]) ? `${tree[0]}: STILL RUNNING` : `${tree[0]}: stopped (${tree.join(' ')})`)
   return pids.length - trees.length
 }
@@ -509,9 +513,13 @@ function deleteBranch(repo, branches, name, { orphans, label = name }) {
 
 function remove(argv) {
   const session = loadSession(argv)
-  const orphans = argv.includes('--orphans')
   const paths = positionals(argv).map((p) => resolve(p))
   if (!paths.length) fail('remove needs at least one worktree path')
+  return removeWorktrees(session, paths, { orphans: argv.includes('--orphans') })
+}
+
+/** Remove each worktree unless something would be lost. Returns how many were kept. */
+function removeWorktrees(session, paths, { orphans }) {
   const others = otherSessions(session.id)
   const own = ownAncestry()
   const cwds = lsof('-d', 'cwd').filter(([pid]) => !own.has(pid))
@@ -588,7 +596,57 @@ function dropBranch(argv) {
   return kept
 }
 
-const COMMANDS = { scan, stop, remove, prune, 'drop-branch': dropBranch }
+// A session closed yesterday is often resumed today, and would find its
+// worktree gone. (why: docs/why.md#a-sweep-waits-two-days)
+const SWEEP_AFTER_MS = 2 * 24 * 60 * 60 * 1000
+
+/** Whether a stamp names a session that has ended and been quiet long enough. */
+export function isSwept(stamp, selfId, liveIds, quietMs) {
+  return Boolean(stamp) && ownerOf(stamp, selfId, liveIds) === 'orphan' && quietMs >= SWEEP_AFTER_MS
+}
+
+/** Milliseconds since a session last wrote its transcript. Infinite once that is deleted. */
+function quietFor(id) {
+  const file = findTranscript(id)
+  return file ? Date.now() - statSync(file).mtimeMs : Infinity
+}
+
+/**
+ * The status row runs this as a session starts. It takes only what a session
+ * stamped, never an unstamped thing: a person may have made that by hand.
+ */
+function sweep(argv) {
+  const id = flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID
+  if (!id) fail('no session id — pass --session or run inside Claude Code')
+  // No transcript: a sweep judges what would be lost, never whose edit it was.
+  const session = { id, startedAt: Infinity, cwds: [], texts: [] }
+  const { ids: live } = otherSessions(id)
+  const ended = (stamp) => isSwept(stamp, id, live, stamp ? quietFor(stamp) : 0)
+  for (const repo of nearbyRepos(resolve(positionals(argv)[0] ?? process.cwd()))) {
+    const stale = listWorktrees(repo)
+      .filter((w) => !w.main && !w.prunable && existsSync(w.path))
+      .map((w) => ({ path: w.path, stamp: worktreeStamp(w.path) }))
+      .filter((w) => ended(w.stamp))
+    const branches = [...branchStamps(repo)].filter(([, stamp]) => ended(stamp)).map(([branch]) => branch)
+    if (!stale.length && !branches.length) continue
+    // GitHub keeps a PR's head after a squash merge deletes the branch.
+    git(repo, 'fetch', '-q', 'origin', '+refs/pull/*/head:refs/cleanup/pull/*')
+    for (const { path, stamp } of stale) {
+      const wt = listWorktrees(repo).find((w) => w.path === path)
+      if (removalBlocker(inspectCheckout(session, wt, live), { orphans: true })) continue
+      // Its own server would hold it open for ever.
+      const trees = listeners().filter((l) => l.cwd && inside(l.cwd, path) && sessionOf(l.pid) === stamp)
+      terminate(trees.flatMap((l) => sessionTree(l.pid, stamp)))
+      removeWorktrees(session, [path], { orphans: true })
+    }
+    const all = localBranches(repo, listWorktrees(repo), id, live)
+    for (const b of all) if (branches.includes(b.branch) && !branchBlocker(b, { orphans: true })) deleteBranch(repo, all, b.branch, { orphans: true })
+    git(repo, 'worktree', 'prune')
+  }
+  return 0
+}
+
+const COMMANDS = { scan, stop, remove, prune, 'drop-branch': dropBranch, sweep }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2)

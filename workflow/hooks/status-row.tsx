@@ -16,12 +16,13 @@ const help = atom({ plugin: 'workflow', key: 'help' } as const, null)
 
 const REFRESH_MS = 90_000
 const SHOWN = 4
+const SWEEP_MS = 600_000
 
 let isBusy = false
 
-async function script($: EngineInterface, name: string, ...args: string[]) {
+async function script($: EngineInterface, name: string, args: string[] = [], timeoutMs = 30_000) {
   const env = { CLAUDE_CODE_SESSION_ID: await $.session.id() }
-  const ran = await $.process.run(['node', `${$.plugin.root}/lib/${name}`, ...args], { env })
+  const ran = await $.process.run(['node', `${$.plugin.root}/${name}`, ...args], { env, timeoutMs })
   if (ran.exitCode !== 0) throw new Error(ran.stderr)
   return ran.stdout
 }
@@ -41,7 +42,7 @@ async function refresh($: EngineInterface) {
   if (isBusy) return
   isBusy = true
   try {
-    const survey = JSON.parse(await script($, 'session-status.mjs', await $.session.cwd()))
+    const survey = JSON.parse(await script($, 'lib/session-status.mjs', [await $.session.cwd()]))
     const { pulls } = await read($, row)
     const next: Row = { pulls: await fetchPulls($, survey.branches, pulls), left: leftovers(survey) }
     await update($, row, () => next)
@@ -52,10 +53,20 @@ async function refresh($: EngineInterface) {
   }
 }
 
+/** Take what ended sessions left behind. It runs beside the session and says nothing. */
+async function sweep($: EngineInterface) {
+  try {
+    const took = await script($, 'skills/cleanup/cleanup.mjs', ['sweep', await $.session.cwd()], SWEEP_MS)
+    if (took) $.ui.log(`sweep: ${took}`, { to: 'debug' })
+  } catch (e) {
+    $.ui.log(`sweep: ${e}`, { to: 'debug' })
+  }
+}
+
 // Not `$.command.run`: a plugin's own hooks never hear a command it runs
 // itself, so the button would get no answer.
 async function toggleHelp($: EngineInterface) {
-  const text = (await read($, help)) === null ? await script($, 'help.mjs') : null
+  const text = (await read($, help)) === null ? await script($, 'lib/help.mjs') : null
   await update($, help, () => text)
 }
 
@@ -64,6 +75,7 @@ export const register: Register = on => {
     const started = await next(e)
     await $.command.register({ name: 'workflow-help', description: 'List the sydevs commands you can type' })
     void refresh($)
+    void sweep($)
     $.clock.every(REFRESH_MS, () => void refresh($))
     return started
   })
@@ -74,7 +86,7 @@ export const register: Register = on => {
     return done
   })
 
-  on('command.run', { command: 'workflow-help' }, async $ => ({ text: await script($, 'help.mjs') }))
+  on('command.run', { command: 'workflow-help' }, async $ => ({ text: await script($, 'lib/help.mjs') }))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const { pulls, left } = await read($, row)
