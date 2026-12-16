@@ -11,7 +11,7 @@
  * order inside the one leg. (why: docs/why.md#one-target-per-item)
  */
 
-import { isBot } from './predicates.mjs'
+import { isBot, refOf } from './predicates.mjs'
 import { expiredLockTargets, listSweepTargets } from './sweep.mjs'
 import { cheapView, driftTargets } from './reconcile.mjs'
 
@@ -58,7 +58,7 @@ export function eventLabel(context) {
 export function coalesceTargets(targets) {
   const byItem = new Map()
   for (const t of targets) {
-    const key = `${t.repo.full}#${t.number}`
+    const key = refOf(t)
     const held = byItem.get(key)
     if (!held) {
       byItem.set(key, { ...t, reasons: [{ reason: t.reason, facts: t.facts || {} }] })

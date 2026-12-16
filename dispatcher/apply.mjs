@@ -10,7 +10,7 @@ import { ensureJournalDay, postAnomaly } from './journal.mjs'
 import { buildRecord, fireRoutine, routineFor } from './fire.mjs'
 import { takeLease, releaseLease, leaseRef } from './lease.mjs'
 import { stripBlockedBy, dispatcherMark } from './markers.mjs'
-import { isLogin, isHuman, lower, dispatcherLogins } from './predicates.mjs'
+import { isLogin, isHuman, lower, dispatcherLogins, refOf } from './predicates.mjs'
 import { deriveStatus } from './status.mjs'
 import { applyRelay } from './relay.mjs'
 import { TRANSLATION_APPROVAL_MARKER } from './translations.mjs'
@@ -65,7 +65,7 @@ async function release(gh, config, t, { now, dryRun, log }) {
   log(`release failed: ${leaseRef(t.number)} is still there`)
   try {
     const j = await ensureJournalDay(gh, config, now)
-    await postAnomaly(gh, config, j.number, { kind: 'lease-release-failed', text: `${t.repo.full}#${t.number}: ${leaseRef(t.number)} would not delete — every later fire reads its 422 as contention` })
+    await postAnomaly(gh, config, j.number, { kind: 'lease-release-failed', text: `${refOf(t)}: ${leaseRef(t.number)} would not delete — every later fire reads its 422 as contention` })
   } catch { /* an anomaly we cannot post must not break an exit path */ }
   return false
 }
@@ -472,7 +472,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         if (cur && !dryRun) {
           try {
             const j = await ensureJournalDay(gh, config, now)
-            await postAnomaly(gh, config, j.number, { kind: 'timed-out', text: `${t.repo.full}#${t.number} ${cur.handler} attempt ${cur.attempt || 1}`, id: cur.id || null })
+            await postAnomaly(gh, config, j.number, { kind: 'timed-out', text: `${refOf(t)} ${cur.handler} attempt ${cur.attempt || 1}`, id: cur.id || null })
           } catch { /* the journal is not the deadline's keeper */ }
         }
         if (!cur || attempt > max) {
@@ -482,7 +482,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
           const p = config.dispatch.commandPrefix
           const wake = t.kind === 'pr' ? `A mention (\`${p}\`) or a push from you starts me again.` : `A \`${p}\` verb or mention from you starts me again.`
           await commentOnce(gh, t, bot, `attempts-exhausted ${cur?.id || now.toISOString()}`, `The session for **${cur?.handler || 'this item'}** did not finish after ${max} attempts. I have stopped retrying. ${wake}`, dryRun, log)
-          if (!dryRun) { const j = await ensureJournalDay(gh, config, now); await postAnomaly(gh, config, j.number, { kind: 'attempts-exhausted', text: `${t.repo.full}#${t.number} ${cur?.handler || ''}`, id: cur?.id || null }) }
+          if (!dryRun) { const j = await ensureJournalDay(gh, config, now); await postAnomaly(gh, config, j.number, { kind: 'attempts-exhausted', text: `${refOf(t)} ${cur?.handler || ''}`, id: cur?.id || null }) }
           break
         }
         // The handler comes from the record, as `retry`'s does, so it is
@@ -514,13 +514,13 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
       `I could not ${steps} here, so this is the step left for you.\n\n${reasons}`, dryRun, log)
     try {
       const j = await ensureJournalDay(gh, config, now)
-      await postAnomaly(gh, config, j.number, { kind: 'handed-over', text: `${t.repo.full}#${t.number}: cannot ${steps} — ${handedOver[0].why}` })
+      await postAnomaly(gh, config, j.number, { kind: 'handed-over', text: `${refOf(t)}: cannot ${steps} — ${handedOver[0].why}` })
     } catch { /* the journal is not the token's keeper */ }
   }
   if (boardFailed && !dryRun) {
     try {
       const j = await ensureJournalDay(gh, config, now)
-      await postAnomaly(gh, config, j.number, { kind: 'board-unreachable', text: `${t.repo.full}#${t.number}: ${boardFailed}` })
+      await postAnomaly(gh, config, j.number, { kind: 'board-unreachable', text: `${refOf(t)}: ${boardFailed}` })
     } catch { /* the journal is not the board's keeper */ }
   }
   if (syncWanted && !moved) {
@@ -564,7 +564,7 @@ async function syncStatus({ gh, config, t, snapshot, rec, nodeId, now, dryRun, l
         log(`board drag reverted: ${r.previous} → ${name}`)
         try {
           const j = await ensureJournalDay(gh, config, now)
-          await postAnomaly(gh, config, j.number, { kind: 'board-drag', text: `${t.repo.full}#${t.number}: moved to ${r.previous} on the board, derived ${name} (${d.reason}) — reverted` })
+          await postAnomaly(gh, config, j.number, { kind: 'board-drag', text: `${refOf(t)}: moved to ${r.previous} on the board, derived ${name} (${d.reason}) — reverted` })
         } catch { /* the journal is not the board's keeper */ }
       }
     })
@@ -583,7 +583,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
   if (!routineId || !token) {
     log(`no routine id or token for ${t.repo.name} — cannot fire ${handler}`)
     rec.pending = { handler, flags, attempt, reason: 'no routine configured', retryAfter: null, bumpFixCi }
-    if (!dryRun) { const j = await ensureJournalDay(gh, config, now); await postAnomaly(gh, config, j.number, { kind: 'unconfigured', text: `${t.repo.full}#${t.number} ${handler}: no routine id or token` }) }
+    if (!dryRun) { const j = await ensureJournalDay(gh, config, now); await postAnomaly(gh, config, j.number, { kind: 'unconfigured', text: `${refOf(t)} ${handler}: no routine id or token` }) }
     return
   }
   const journal = dryRun ? { number: 0 } : await ensureJournalDay(gh, config, now)
@@ -611,7 +611,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
     rec.pending = { handler, flags, attempt, reason: lease.contended ? 'the lease is held' : 'the lease is unavailable', retryAfter: new Date(now.getTime() + 10 * 60_000).toISOString(), bumpFixCi, refused: true }
     if (!lease.contended) {
       const j = await ensureJournalDay(gh, config, now)
-      await postAnomaly(gh, config, j.number, { kind: 'lease-unavailable', text: `${t.repo.full}#${t.number} ${handler}: ${why}` })
+      await postAnomaly(gh, config, j.number, { kind: 'lease-unavailable', text: `${refOf(t)} ${handler}: ${why}` })
     }
     return
   }
@@ -666,5 +666,5 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
   await commentOnce(gh, t, bot, `fire-failed ${record.id}`, res.status === 400
     ? '⏸ The routines are paused, so nothing started. I will retry when they resume.'
     : `⏳ ${reason}. I will retry ${retryAfter ? `after ${retryAfter.slice(11, 16)}Z` : 'shortly'}.`, dryRun, log)
-  await postAnomaly(gh, config, journal.number, { kind: res.status === 400 ? 'paused' : String(res.status), text: `${t.repo.full}#${t.number} ${handler} attempt ${attempt}: ${reason}${res.error ? ' — ' + res.error : ''}`, id: record.id })
+  await postAnomaly(gh, config, journal.number, { kind: res.status === 400 ? 'paused' : String(res.status), text: `${refOf(t)} ${handler} attempt ${attempt}: ${reason}${res.error ? ' — ' + res.error : ''}`, id: record.id })
 }

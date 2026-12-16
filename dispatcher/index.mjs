@@ -16,6 +16,7 @@
 
 import { readFileSync } from 'node:fs'
 import { resolve as resolveEvent, coalesceTargets, eventLabel, targetLabel } from './resolve.mjs'
+import { refOf } from './predicates.mjs'
 import { gather } from './gather.mjs'
 import { decide } from './decide.mjs'
 import { apply } from './apply.mjs'
@@ -61,7 +62,7 @@ export async function act({ github, context, core, config, target, env = process
   try {
     while (queue.length) {
       const t = queue.shift()
-      const key = `${t.repo.full}#${t.number}:${t.reason}`
+      const key = `${refOf(t)}:${t.reason}`
       if (seen.has(key)) continue
       seen.add(key)
       const snapshot = await gather(github, t, config, { now })

@@ -132,7 +132,7 @@ function continueNext(s, config, handler) {
     record({ continues: 0 }),
     handback(s, `not finished after ${n} sessions in a row`),
     commentOnce(`continue-cap ${s.record?.current?.firedAt || ''}`, `Not finished after ${n} sessions in a row. The branch holds what is built, and the comment above says what remains. A mention (\`${p}\`) starts me again.`),
-    anomaly('continue-cap', `${s.repo.full}#${number} not finished after ${n} sessions`),
+    anomaly('continue-cap', `${refOf({ repo: s.repo, number })} not finished after ${n} sessions`),
   ]
 }
 
@@ -290,7 +290,7 @@ function infraPlan(s, config, infra) {
   return [
     handback(s, `CI failed on infrastructure: ${names}`),
     commentOnce(`ci-infra ${sha}`, `CI failed on infrastructure, not on this change: ${names}.${tried} Re-run it once the service is back, or push.`),
-    anomaly('ci-infra', `${s.repo.full}#${s.pr.number} infrastructure: ${names}`),
+    anomaly('ci-infra', `${refOf({ repo: s.repo, number: s.pr.number })} infrastructure: ${names}`),
   ]
 }
 
@@ -326,7 +326,7 @@ function repairPlan(s, config, reason, flags = {}) {
   return [
     handback(s, `CI still red after ${cap} fix attempts`),
     commentOnce(`ci-capped ${pr.head?.sha}`, `CI is still red after ${config.ceilings.ciFixIterations} fix attempts (${reason}). I have stopped retrying. A mention or a push from you starts me again.`),
-    anomaly('ci-capped', `${s.repo.full}#${pr.number} CI capped: ${reason}`),
+    anomaly('ci-capped', `${refOf({ repo: s.repo, number: pr.number })} CI capped: ${reason}`),
   ]
 }
 
@@ -647,7 +647,7 @@ function implementTicket(s, config, facts) {
     return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen, s.repo)}, and starts by itself when the last one closes.`))
   }
   if (s.locked) return out.concat(recheck())
-  if (s.parent?.setBuild) return out.concat(note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`))
+  if (s.parent?.setBuild) return out.concat(note(`its goal's set build is building it — ${refOf(s.parent)}`))
   return out.concat(fire('implement'))
 }
 
@@ -709,7 +709,7 @@ function approveChildren(s, config, facts) {
   if (s.locked) return [recheck()]
   const todo = unstarted(s)
   if (!todo.length) return [note('every open child already has a PR')]
-  const parent = `${s.repo.full}#${s.item.number}`
+  const parent = refOf({ repo: s.repo, number: s.item.number })
   const by = facts.author || null
   const set = buildSet(todo)
   const together = set.length > 1 ? set : []
@@ -922,7 +922,7 @@ function startApproved(s, config, commentId) {
   if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
   if (s.openQuestions?.open) return withdraw(s).concat(refuseOpenQuestions(s, config, { commentId }))
   if (s.locked) return [recheck()]
-  if (s.parent?.setBuild) return [note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`)]
+  if (s.parent?.setBuild) return [note(`its goal's set build is building it — ${refOf(s.parent)}`)]
   return [fire('implement')]
 }
 
@@ -946,7 +946,7 @@ function dueStep(s, config, why) {
     record({ dueAttempts: 0 }),
     handback(s, `${why}, and nothing moved it in ${max} checks`),
     commentOnce(`overdue ${s.record?.pendingSince || ''}`, `This has waited on the machinery past its due ${max} times: ${why}. I have stopped checking. A ${s.kind === 'pr' ? 'mention, review or push' : `\`${p}\` verb or mention`} from you starts me again.`),
-    anomaly('pending-overdue', `${s.repo.full}#${number}: ${why}`),
+    anomaly('pending-overdue', `${refOf({ repo: s.repo, number })}: ${why}`),
   ]
 }
 
@@ -1005,7 +1005,7 @@ function route(target, s, config) {
       const next = s.dependents.map((d) => ({ ...d, reason: 'unblock-check', facts: { closed: { repo: s.repo, number: s.item.number } } }))
       // The last child of a roadmap ticket closing is the cue to check the
       // goal was met. (why: docs/why.md#a-goal-is-verified-not-assumed)
-      if (s.parent?.state === 'open') next.push({ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'child-closed', facts: { child: `${s.repo.full}#${s.item.number}` } })
+      if (s.parent?.state === 'open') next.push({ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'child-closed', facts: { child: refOf({ repo: s.repo, number: s.item.number }) } })
       return [...clearHandback(s), targets(next)]
     }
     // A blocker closed, or a hold date passed. An approved ticket starts now;
@@ -1206,7 +1206,7 @@ function route(target, s, config) {
       if (v && !answered) return plan.concat(targets([{ repo: s.repo, kind: 'issue', number: s.item.number, reason: 'issue_comment', facts: { author: v.comment.author, body: v.comment.body, association: 'MEMBER', commentId: v.comment.id } }]))
       if (s.item.state !== 'open') return plan
       const req = freshRequest(s)
-      if (req?.escalated && s.parent) plan.push(targets([{ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'escalated', facts: { child: `${s.repo.full}#${s.item.number}` } }]))
+      if (req?.escalated && s.parent) plan.push(targets([{ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'escalated', facts: { child: refOf({ repo: s.repo, number: s.item.number }) } }]))
       // Still held or blocked: the approval, if any, waits with it.
       if (blockedNow(s)) return plan
       if (req?.escalated && s.parent) return plan.concat(note('waits on the decision it raised on its roadmap ticket'))
@@ -1237,7 +1237,7 @@ function route(target, s, config) {
         // write-ticket promoted it, or it was typed while a session ran.
         if (needsIntake(s, config) && finished !== 'revise-roadmap') return plan.concat(fire('revise-roadmap', { mode: 'intake' }))
       }
-      if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${s.repo.full}#${s.item.number} session ended without a comment`))
+      if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${refOf({ repo: s.repo, number: s.item.number })} session ended without a comment`))
       // Last: the issue's number changes once it moves. (why: docs/why.md#a-session-asks-actions-acts)
       if (isRoadmap(s, config) && req?.transfer && !(s.children || []).length && req.transfer.repo !== s.repo.name) plan.push(transfer(req.transfer.repo, req.transfer.milestone))
       return plan
@@ -1289,7 +1289,7 @@ function route(target, s, config) {
       // nothing — a draft moving forward is not an orphan.
       const p = evaluatePr(s, config)
       if (p.some((a) => ['fire', 'armAutoMerge', 'markReady', 'targets'].includes(a.type))) return [note('still moving — not an orphan')]
-      return quietSweep(p.concat(...(s.record?.handback ? [] : [handback(s, 'an orphaned draft — no CI activity for hours')]), commentOnce(`orphan ${s.pr?.head?.sha}`, `This draft has had no CI activity for hours and no session holds it. A mention (\`${config.dispatch.commandPrefix}\`) or a push from you starts me again.`), anomaly('orphan', `${s.repo.full}#${s.pr?.number} orphaned draft`)), s, config)
+      return quietSweep(p.concat(...(s.record?.handback ? [] : [handback(s, 'an orphaned draft — no CI activity for hours')]), commentOnce(`orphan ${s.pr?.head?.sha}`, `This draft has had no CI activity for hours and no session holds it. A mention (\`${config.dispatch.commandPrefix}\`) or a push from you starts me again.`), anomaly('orphan', `${refOf({ repo: s.repo, number: s.pr?.number })} orphaned draft`)), s, config)
     }
     // The reconciler's pass: the cheap view found the board out of step with
     // the item, or the item is Pending and may be overdue. Re-derive, drain
