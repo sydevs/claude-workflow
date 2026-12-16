@@ -26,7 +26,7 @@ const node = (number, name, owner = 'sydevs') => ({ number, repository: { name, 
  * against the real surface: `gather` reads an issue only through
  * `rest.issues.get`, and `linkedIssues` swallows a GraphQL error.
  */
-function fake({ issues, linked }) {
+function fake({ issues, linked, blocking = null }) {
   const pr = { number: 507, node_id: 'PR', state: 'open', draft: true, merged: false, user: bot, head: { ref: 'claude/fix-507-x', sha: 'abc' }, base: { ref: 'main' }, mergeable: true, mergeable_state: 'clean', changed_files: 3, additions: 40, deletions: 2, requested_reviewers: [] }
   const get = async ({ owner, repo, issue_number: n }) => {
     const key = `${owner}/${repo}#${n}`
@@ -39,6 +39,12 @@ function fake({ issues, linked }) {
       pulls: { get: async () => ({ data: pr }), listReviews: async () => ({ data: [] }), listReviewComments: async () => ({ data: [] }), list: async () => ({ data: [] }), listFiles: async () => ({ data: [{ filename: 'src/x.ts' }] }) },
       checks: { listForRef: async () => ({ data: { check_runs: [] } }) },
       repos: { getCombinedStatusForRef: async () => ({ data: { statuses: [], state: 'pending' } }) },
+    },
+    // Only `dependencies` and `parentOf` reach `request`; a test that stubs no
+    // dependency keeps the 404 both swallow.
+    request: async (route, args) => {
+      if (blocking && route.endsWith('/dependencies/blocked_by')) return { data: blocking(args) }
+      throw Object.assign(new Error(`${route} - 404`), { status: 404 })
     },
     graphql: async (q) => (String(q).includes('closingIssuesReferences')
       ? { repository: { pullRequest: { closingIssuesReferences: { nodes: linked } } } }
@@ -79,4 +85,21 @@ test('a closing reference outside the loop repositories is dropped', async () =>
   })
   const s = await gather(gh, target, config, when)
   assert.deepEqual(s.linkedIssues, [], 'the dispatcher does not run there, so no target could be gathered')
+})
+
+// The list a consumer's `waits-on` comment and its board Status both render.
+// (why: docs/why.md#a-reference-carries-its-repository)
+test("a linked ticket's open blockers reach the snapshot as references", async () => {
+  const gh = fake({
+    issues: { 'sydevs/SahajAtlasWeb#507': prItem, 'sydevs/SahajCloud#1283': issue(1283) },
+    linked: [node(1283, 'SahajCloud')],
+    // Read on the linked ticket's own repository, and a sibling blocker is
+    // normal there: this is the call `blockedByOpen` uses.
+    blocking: ({ owner, repo, n }) => (`${owner}/${repo}#${n}` === 'sydevs/SahajCloud#1283'
+      ? [{ number: 695, state: 'open', repository: { name: 'SahajCloud', owner: { login: 'sydevs' } } },
+         { number: 696, state: 'closed', repository: { name: 'SahajAtlasWeb', owner: { login: 'sydevs' } } }]
+      : []),
+  })
+  const s = await gather(gh, target, config, when)
+  assert.deepEqual(s.linkedBlockedOpen, [{ owner: 'sydevs', repo: 'SahajCloud', number: 695, state: 'open' }])
 })
