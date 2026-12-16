@@ -90,6 +90,34 @@ test('a stranger editing their own issue cannot create a relationship', () => {
   assert.ok(decide({ reason: 'issues.edited', facts: { sender: 'Ardnived' } }, s, config).some((a) => a.type === 'relationships'))
 })
 
+// The app reads no org members, so a private member's issue reads CONTRIBUTOR.
+// (why: docs/why.md#a-private-member-is-not-a-stranger)
+const privateMember = { author: 'Ardnived', authorAssociation: 'CONTRIBUTOR' }
+const blockedOn = { blockedBy: [{ owner: 'sydevs', repo: 'SahajCloud', number: 2 }], recheck: null }
+
+test("a private member's own blocker line becomes a relationship, on open and on edit", () => {
+  const s = ticket({ item: privateMember, markers: blockedOn })
+  for (const target of [{ reason: 'issues.opened' }, { reason: 'issues.edited', facts: { sender: 'Ardnived' } }]) {
+    assert.ok(decide(target, s, config).some((a) => a.type === 'relationships'), target.reason)
+  }
+})
+
+test("a private member's roadmap ticket gets its intake review", () => {
+  assert.deepEqual(fires(decide({ reason: 'issues.opened' }, snap({ item: privateMember }), config)).map((a) => a.handler), ['revise-roadmap'])
+})
+
+test('an ignored marker is logged with the association it was judged on', () => {
+  const notes = (s) => decide({ reason: 'issues.opened' }, s, config).filter((a) => a.type === 'note').map((a) => a.text)
+  const stranger = { author: 'drive-by', authorAssociation: 'CONTRIBUTOR' }
+  assert.deepEqual(notes(ticket({ item: stranger, markers: blockedOn })), ['opened by drive-by (CONTRIBUTOR), not a member — markers are text'])
+  assert.deepEqual(notes(ticket({ item: stranger })), [], 'nothing was ignored, so nothing is said')
+})
+
+test('Copilot is on respondTo but no person, so its markers stay text', () => {
+  const s = ticket({ item: { author: 'Copilot', authorAssociation: 'NONE' }, markers: blockedOn })
+  assert.ok(!decide({ reason: 'issues.opened' }, s, config).some((a) => a.type === 'relationships'))
+})
+
 // ---- conversation -----------------------------------------------------
 
 test("the roadmap author's reply is your turn, never a session", () => {

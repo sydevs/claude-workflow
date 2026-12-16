@@ -43,9 +43,16 @@ const ACCESS = new Set(['OWNER', 'MEMBER', 'COLLABORATOR'])
 export function hasAccess(association) {
   return ACCESS.has(String(association || '').toUpperCase())
 }
-/** The issue was opened by someone outside the org: its text is data, never state. (why: docs/why.md#a-strangers-marker-is-text) */
+/**
+ * The issue was opened by someone outside the org: its text is data, never
+ * state. (why: docs/why.md#a-strangers-marker-is-text)
+ *
+ * ⚠ The allowlist is read beside the association, which names a private member
+ * `CONTRIBUTOR` to the app. (why: docs/why.md#a-private-member-is-not-a-stranger)
+ */
 function byOutsider(s, config) {
-  return !isBot(s.item?.author, config) && !hasAccess(s.item?.authorAssociation)
+  const author = s.item?.author
+  return !isBot(author, config) && !isHuman(author, config) && !hasAccess(s.item?.authorAssociation)
 }
 const parked = (s) => Boolean(s.park?.until && !s.park.passed)
 const blockedNow = (s) => s.blockedByOpen.length > 0 || parked(s)
@@ -980,6 +987,9 @@ function route(target, s, config) {
       plan.push(ensure())
       if (isBot(s.item.author, config)) plan.push(label([L.proposal], []))
       if (blockers.length) plan.push(relationships(blockers, true))
+      if (outsider && (s.markers.blockedBy.length || (parked(s) && s.park.source === 'marker'))) {
+        plan.push(note(`opened by ${s.item.author} (${s.item.authorAssociation}), not a member — markers are text`))
+      }
       // An outsider's own markers are already text, so there is nothing to refuse.
       if (!outsider) plan.push(...refuseUnresolvedBlockers(s, config))
       // Nothing the loop files is revised on arrival any more: every author
