@@ -153,6 +153,9 @@ export const refOf = (c) => `${fullOf(c)}#${c.number}`
  */
 export const refText = (c, here) => (fullOf(c) === here?.full ? `#${c.number}` : refOf(c))
 
+/** A list of references as prose, read from `here`. */
+export const refList = (list, here) => list.map((c) => refText(c, here)).join(', ')
+
 /**
  * A GraphQL closing-reference node as `{ repo: { owner, name, full }, number }`
  * — the shape a target takes — or null for a repository the dispatcher does not

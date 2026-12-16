@@ -16,12 +16,11 @@
  * (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
  */
 
-import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf, refText } from './predicates.mjs'
+import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf, refText, refList } from './predicates.mjs'
 import { botTranslationOnly, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyVerdict, translationPlan } from './approvals.mjs'
 import { needsAddressReview } from './decide.mjs'
 
 const out = (key, reason, due = false) => ({ key, reason, due })
-const refs = (list) => list.map((b) => `${b.owner && b.repo ? `${b.owner}/${b.repo}` : ''}#${b.number}`).join(', ')
 
 /** A Hold Until date still ahead. */
 export const held = (s) => Boolean(s.park?.until && !s.park.passed)
@@ -45,7 +44,7 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   const approved = Boolean(rec.approved)
   // A blocker or a hold comes first, hand-back or not: nothing you do moves
   // the item until it clears. (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
-  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refs(s.blockedByOpen)} close`) : out('blocked', `waits on ${refs(s.blockedByOpen)}`)
+  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refList(s.blockedByOpen, s.repo)} close`) : out('blocked', `waits on ${refList(s.blockedByOpen, s.repo)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
   if (s.openQuestions?.open) return out('awaiting', `${s.openQuestions.open} open question(s)`)
@@ -62,7 +61,7 @@ function goalStatus(s, config, rec, now) {
   // A plan only runs on an `implement`, so a goal planned before approval
   // lived in the record was approved all the same.
   const approved = Boolean(rec.approved) || (rec.dispatches || []).some((d) => d.handler === 'implement-roadmap')
-  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — plans when ${refs(s.blockedByOpen)} close`) : out('blocked', `waits on ${refs(s.blockedByOpen)}`)
+  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — plans when ${refList(s.blockedByOpen, s.repo)} close`) : out('blocked', `waits on ${refList(s.blockedByOpen, s.repo)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
   if (s.openQuestions?.open) return out('awaiting', `${s.openQuestions.open} open question(s)`)
