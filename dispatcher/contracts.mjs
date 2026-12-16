@@ -98,14 +98,18 @@ export function pickFeaturePr(nodes, bot) {
  * relationships mean null, and the standalone sync PR, as before.
  */
 export async function featurePrFor({ github, config, owner, repo, prNumber, consumer }) {
-  const closing = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){ closingIssuesReferences(first:10){ nodes { number } } } } }`
+  const closing = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){ closingIssuesReferences(first:10){ nodes { number repository { name owner { login } } } } } } }`
   const prs = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ issue(number:$n){ closedByPullRequestsReferences(first:10){ nodes { number state headRefName author { login } } } } } }`
   try {
     const d = await github.graphql(closing, { o: owner, r: repo, n: prNumber })
-    for (const { number } of d.repository.pullRequest.closingIssuesReferences.nodes || []) {
-      const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{n}/dependencies/blocking', { owner, repo, n: number, per_page: 100 })
+    // Each reference is read in its own repository: a ticket the producer's PR
+    // closes may be in another one, and the `catch` below would report that
+    // 404 as "no feature PR". (why: docs/why.md#a-reference-carries-its-repository)
+    for (const { number, repository } of d.repository.pullRequest.closingIssuesReferences.nodes || []) {
+      const at = { owner: repository?.owner?.login || owner, repo: repository?.name || repo }
+      const { data } = await github.request('GET /repos/{owner}/{repo}/issues/{n}/dependencies/blocking', { ...at, n: number, per_page: 100 })
       for (const dep of data || []) {
-        const depRepo = dep.repository?.name || /\/repos\/[^/]+\/([^/]+)$/.exec(String(dep.repository_url || ''))?.[1] || repo
+        const depRepo = dep.repository?.name || /\/repos\/[^/]+\/([^/]+)$/.exec(String(dep.repository_url || ''))?.[1] || at.repo
         if (dep.state !== 'open' || depRepo !== consumer) continue
         const p = await github.graphql(prs, { o: owner, r: consumer, n: dep.number })
         // The sessions' login, not `dispatcherLogins`: a feature PR is opened by

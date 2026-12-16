@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { CHECK_APPROVAL_MARKER, affectedConsumers, changedPaths, contractSyncAttestedAt, contractVerifyGate, isContractSyncOnly, planContractSync, pickFeaturePr, verifyContractSync } from '../contracts.mjs'
+import { CHECK_APPROVAL_MARKER, affectedConsumers, changedPaths, contractSyncAttestedAt, contractVerifyGate, featurePrFor, isContractSyncOnly, planContractSync, pickFeaturePr, verifyContractSync } from '../contracts.mjs'
 import { evaluatePr } from '../decide.mjs'
 
 const from = (producer, path) => ({ producer, path })
@@ -163,6 +163,24 @@ test('only an open bot PR on a claude branch is a feature PR', () => {
   const pr = (over) => ({ number: 1, state: 'OPEN', headRefName: 'claude/feat-1-x', author: { login: 'sydevs-bot' }, ...over })
   assert.deepEqual(pickFeaturePr([pr()], 'sydevs-bot'), { number: 1, branch: 'claude/feat-1-x' })
   for (const bad of [pr({ state: 'MERGED' }), pr({ author: { login: 'Ardnived' } }), pr({ headRefName: 'feature/x' })]) assert.equal(pickFeaturePr([bad], 'sydevs-bot'), null)
+})
+
+test('each ticket the producer closes is read in its own repository', async () => {
+  // A stray closing keyword put the ticket in another repo (claude-workflow#378).
+  // Reading it in the PR's own repository 404s, and the catch reports that as
+  // "no feature PR rides this re-sync".
+  // (why: docs/why.md#a-reference-carries-its-repository)
+  const github = {
+    graphql: async (q) => (String(q).includes('closingIssuesReferences')
+      ? { repository: { pullRequest: { closingIssuesReferences: { nodes: [{ number: 634, repository: { name: 'SahajAtlasWeb', owner: { login: 'sydevs' } } }] } } } }
+      : { repository: { issue: { closedByPullRequestsReferences: { nodes: [{ number: 41, state: 'OPEN', headRefName: 'claude/feat-41-x', author: { login: 'sydevs-bot' } }] } } } }),
+    request: async (route, args) => {
+      if (`${args.owner}/${args.repo}` !== 'sydevs/SahajAtlasWeb') throw Object.assign(new Error(`GET /repos/${args.owner}/${args.repo}/issues/${args.n} - 404`), { status: 404 })
+      return { data: [{ number: 12, state: 'open', repository: { name: 'WeMeditateWeb' } }] }
+    },
+  }
+  const found = await featurePrFor({ github, config, owner: 'sydevs', repo: 'SahajCloud', prNumber: 507, consumer: 'WeMeditateWeb' })
+  assert.deepEqual(found, { number: 41, branch: 'claude/feat-41-x' })
 })
 
 test('the plan skips an unmerged PR and a merge into another branch', async () => {
