@@ -1,15 +1,13 @@
 /**
  * The predicates the dispatcher reads a login, a config or a snapshot with.
  *
- * These answer questions no one decider owns: whether a login is the loop's
- * own, whether a PR gets the loop at all, what the snapshot's clock says,
- * what kind of item this is, how a reference to another one reads. Membership
- * is the whole small, pure family, not
- * only the members a cycle forced out — a line drawn where a cycle happened
- * to fall could not place the next one. `decide.mjs` keeps a predicate whose
- * dependency tail is its own, like `needsAddressReview`, and merge policy is
- * `approvals.mjs`'s. Most of the directory asks these, so they live below all
- * of it. This module imports nothing, so anything may import it.
+ * These answer questions no one decider owns: whose login this is, whether a
+ * PR gets the loop, what the clock says, what kind of item this is, how a
+ * reference to another reads. Membership is the whole small, pure family, not
+ * only the members a cycle forced out — a line drawn where a cycle happened to
+ * fall could not place the next one. `decide.mjs` keeps a predicate whose
+ * dependency tail is its own, like `needsAddressReview`; merge policy is
+ * `approvals.mjs`'s. This module imports nothing, so anything may import it.
  */
 
 export const lower = (s) => String(s || '').toLowerCase()

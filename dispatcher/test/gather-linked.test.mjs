@@ -23,9 +23,8 @@ const node = (number, name, owner = 'sydevs') => ({ number, repository: { name, 
 /**
  * A client that answers per repository: `issues` is keyed `owner/repo#N`, so a
  * number the repository does not hold raises the 404 GitHub raises. Checked
- * against the real surface — `gather` reads an issue only through
- * `rest.issues.get`, and `linkedIssues` swallows a GraphQL error, so a
- * wrong-repository read can surface nowhere else.
+ * against the real surface: `gather` reads an issue only through
+ * `rest.issues.get`, and `linkedIssues` swallows a GraphQL error.
  */
 function fake({ issues, linked }) {
   const pr = { number: 507, node_id: 'PR', state: 'open', draft: true, merged: false, user: bot, head: { ref: 'claude/fix-507-x', sha: 'abc' }, base: { ref: 'main' }, mergeable: true, mergeable_state: 'clean', changed_files: 3, additions: 40, deletions: 2, requested_reviewers: [] }
