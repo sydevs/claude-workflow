@@ -1,10 +1,10 @@
 /**
- * The status row's pull requests: the one query that reads them, and the few
- * words each is shown as. No I/O, and no `node:` import: the row's module runs
- * outside Node.
+ * What the status row says: the one query that reads its pull requests, the
+ * line each branch gets, and the buttons. No I/O, and no `node:` import: the
+ * row's module runs outside Node.
  */
 
-const FIELDS = `number title url body state isDraft reviewDecision mergeable isInMergeQueue
+const FIELDS = `number url body headRefName headRefOid state isDraft reviewDecision mergeable isInMergeQueue
   autoMergeRequest { enabledAt }
   labels(first: 20) { nodes { name } }
   reviewThreads(last: 50) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
@@ -71,8 +71,8 @@ export function readPulls(data) {
   const byUrl = new Map()
   for (const repo of Object.values(data ?? {})) {
     for (const pr of repo?.pullRequest ? [repo.pullRequest] : (repo?.pullRequests?.nodes ?? [])) {
-      const { number, title, url, body } = pr
-      byUrl.set(url, { repository: repo.nameWithOwner, number, title, url, preview: previewIn(body), ...prState(pr, { hasLoop: Boolean(repo.loop) }) })
+      const { number, url, body, headRefName: branch, headRefOid: head } = pr
+      byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), ...prState(pr, { hasLoop: Boolean(repo.loop) }) })
     }
   }
   return byTurn([...byUrl.values()])
@@ -83,28 +83,62 @@ export const byTurn = (pulls) =>
 
 export const isOver = (pr) => pr.turn === 'over'
 
-export const isEmpty = ({ pulls, ports, unpushed, worktrees }) => pulls.every(isOver) && !ports.length && !unpushed.length && !worktrees
+/**
+ * A branch whose commits a PR holds is pushed, though its remote branch is
+ * gone: GitHub deletes that after a squash merge, and keeps the PR's head.
+ */
+export const settle = (places, pulls) =>
+  places.map((b) => (b.isUnpushed && !b.isDirty && pulls.some((p) => p.repository === b.repository && p.head === b.head) ? { ...b, isUnpushed: false } : b))
 
-/** The first `most` of a list, and how many more: "SahajCloud, WeMeditateWeb +3". */
-const some = (names, most) => names.slice(0, most).join(', ') + (names.length > most ? ` +${names.length - most}` : '')
+const repoName = (slug) => slug.split('/').at(-1)
+export const nameOf = (pr) => `${repoName(pr.repository)}#${pr.number}`
 
-/** What is on this laptop only, or ''. Work at risk says where it is. */
-export function leftovers({ unpushed, worktrees }) {
-  if (unpushed.length) return `Not pushed: ${some(unpushed, 2)}`
-  return worktrees ? `${worktrees} worktree${worktrees === 1 ? '' : 's'} left` : ''
+/**
+ * One line per open PR, then one per branch that has none but holds work or
+ * runs a server. A person's turn comes first in each.
+ */
+export function linesOf({ pulls, places }) {
+  const going = pulls.filter((p) => !isOver(p))
+  const isFor = (b) => (p) => p.repository === b.repository && p.branch === b.branch
+  const alone = places
+    .filter((b) => (b.isUnpushed || b.local || b.storybook) && !going.some(isFor(b)))
+    .sort((a, b) => Number(b.isUnpushed) - Number(a.isUnpushed))
+  return [
+    ...going.map((p) => {
+      const { local = 0, storybook = 0, isUnpushed = false } = places.find((b) => isFor(b)(p)) ?? {}
+      return { name: nameOf(p), url: p.url, says: p.says, turn: p.turn, isAhead: isUnpushed, preview: p.preview, local, storybook }
+    }),
+    ...alone.map((b) => ({
+      name: `${repoName(b.repository)} ${b.branch.replace(/^claude\//, '')}`,
+      url: '',
+      says: b.isUnpushed ? 'not pushed' : 'running',
+      turn: b.isUnpushed ? 'you' : 'wait',
+      isAhead: false,
+      preview: '',
+      local: b.local,
+      storybook: b.storybook,
+    })),
+  ]
 }
+
+/** How many things Clean up would take now: servers, and the worktrees and branches whose work is pushed. */
+export const leftovers = ({ places, servers }) => servers + places.filter((b) => b.isOurs && !b.isHeld && !b.isUnpushed).length
+
+export const isEmpty = (row) => !linesOf(row).length && !leftovers(row)
 
 /**
  * The commands worth a button now, the next step first. `isNext` marks it.
  * Clean up is the next step only once the session's work is finished.
  */
-export function actions({ pulls, ports, unpushed, worktrees }) {
+export function actions({ pulls, places, servers }) {
   const ready = pulls.filter((p) => p.says === 'ready to merge').length
-  const isDone = pulls.length > 0 && pulls.every(isOver)
+  const isUnpushed = places.some((b) => b.isUnpushed)
+  const left = leftovers({ places, servers })
+  const isDone = pulls.length > 0 && pulls.every(isOver) && !isUnpushed
   const list = [
-    ready && { skill: 'land-prs', label: ready === 1 ? 'Merge' : `Merge ${ready}`, isNext: true },
-    unpushed.length && { skill: 'finalize-pr', label: 'Push for review', isNext: !ready },
-    (ports.length || unpushed.length || worktrees) && { skill: 'cleanup', label: 'Clean up', isNext: isDone && !unpushed.length },
+    ready && { skill: 'land-prs', label: ready === 1 ? 'Merge' : `Merge (${ready})`, isNext: true },
+    isUnpushed && { skill: 'finalize-pr', label: 'Push for review', isNext: !ready },
+    left && { skill: 'cleanup', label: `Clean up (${left})`, isNext: isDone },
   ]
   return list.filter(Boolean)
 }

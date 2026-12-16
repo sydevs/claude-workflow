@@ -44,10 +44,13 @@ You don't need to explain how to work. Each command already makes its own copy o
 only real decisions, shows you links to the running change, and waits for your yes before it pushes
 anything you can see.
 
-**The row above the prompt** shows this session's pull requests and whose turn each one is (● yours,
-○ the loop's), links to the previews and to your local server, and work that is only on your laptop. Its
-buttons run the next step for you: **Merge**, **Push for review**, **Clean up**. **Help** lists the
-commands; press one to put it in the prompt box.
+**The row above the prompt** has one line for each of this session's pull requests and unpushed
+branches. A line starts with its status (● your turn, ○ the loop's or GitHub's), then links to what is
+running: `preview` (the deployed preview), `local` (your dev server) and `storybook` (your component
+library). The buttons run the next step for you, and each shows only when it has work: **Merge**,
+**Push for review**, **Clean up (3)**. **Help** lists the commands; press one to put it in the prompt
+box. In VS Code the links open in its own browser, because the workspace file says so. Sign in to
+GitHub there once.
 
 ## The loop
 

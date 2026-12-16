@@ -1,22 +1,22 @@
 /**
- * The row above the prompt: this session's pull requests and whose turn each
- * is, what is only on this laptop, and a button for the next step. Nothing
- * here calls a model.
+ * The row above the prompt: a line for each of this session's pull requests
+ * and unpushed branches, whose turn it is, and a button for the next step.
+ * Nothing here calls a model.
  */
 
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { actions, byTurn, isEmpty, isOver, leftovers, pullsQuery, readPulls } from '../lib/pr-status.mjs'
-import type { Pull, Row } from '../types'
+import { actions, byTurn, isEmpty, isOver, linesOf, nameOf, pullsQuery, readPulls, settle } from '../lib/pr-status.mjs'
+import type { Place, Pull, Row } from '../types'
 
-const EMPTY: Row = { pulls: [], ports: [], unpushed: [], worktrees: 0 }
-const row = atom({ plugin: 'workflow', key: 'row' } as const, EMPTY, { shape: 'row-2' })
+const EMPTY: Row = { pulls: [], places: [], servers: 0 }
+const row = atom({ plugin: 'workflow', key: 'row' } as const, EMPTY, { shape: 'row-3' })
 const commands = atom({ plugin: 'workflow', key: 'commands' } as const, null)
 const pending = atom({ plugin: 'workflow', key: 'pending' } as const, null)
 
 const REFRESH_MS = 90_000
-const SHOWN = 4
+const SHOWN = 6
 const SWEEP_MS = 600_000
 
 let isBusy = false
@@ -28,9 +28,10 @@ async function script($: EngineInterface, name: string, args: string[] = [], tim
   return ran.stdout
 }
 
-async function fetchPulls($: EngineInterface, branches: { repository: string; branch: string }[], known: Pull[]) {
+async function fetchPulls($: EngineInterface, places: Place[], known: Pull[]) {
   const open = known.filter(p => !isOver(p))
-  const query = pullsQuery(branches, open)
+  // A repo with no GitHub remote has a bare name, and no pull requests.
+  const query = pullsQuery(places.filter(b => b.isOurs && b.repository.includes('/')), open)
   if (!query) return known
   const { stdout } = await $.process.run(['gh', 'api', 'graphql', '-f', `query=${query}`])
   // A failed call keeps the last answer: a row that blinks out says the PRs are gone.
@@ -43,9 +44,9 @@ async function refresh($: EngineInterface) {
   if (isBusy) return
   isBusy = true
   try {
-    const { branches, ...here } = JSON.parse(await script($, 'lib/session-status.mjs', [await $.session.cwd()]))
-    const { pulls } = await read($, row)
-    const next: Row = { pulls: await fetchPulls($, branches, pulls), ...here }
+    const here: Omit<Row, 'pulls'> = JSON.parse(await script($, 'lib/session-status.mjs', [await $.session.cwd()]))
+    const pulls = await fetchPulls($, here.places, (await read($, row)).pulls)
+    const next: Row = { ...here, pulls, places: settle(here.places, pulls) }
     await update($, row, () => next)
   } catch (e) {
     $.ui.log(`status row: ${e}`, { to: 'debug' })
@@ -97,8 +98,6 @@ async function open($: EngineInterface, url: string) {
   if (exitCode !== 0) $.ui.toast(`Open ${url}`)
 }
 
-const nameOf = (p: Pull) => `${p.repository.split('/')[1]}#${p.number}`
-
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
@@ -126,12 +125,14 @@ export const register: Register = on => {
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     // Many terminals draw a `Link` as its label and its whole address, so a
-    // terminal gets a button. VS Code draws one only for an `https:` address.
+    // terminal gets a button.
     const link = (url: string, label: string) =>
       e.surface === 'terminal' ? <Button key={url} plain label={label} onPress={() => open($, url)} /> : <Link href={url} label={label} />
-    const going = now.pulls.filter(p => !isOver(p))
+    const localhost = (port: number) => `http://localhost:${port}`
+    const lines = linesOf(now)
+    const shown = lines.slice(0, SHOWN)
     const over = now.pulls.filter(isOver)
-    const left = leftovers(now)
+    const width = Math.max(...shown.map(l => l.says.length)) + 2
 
     return (
       <Box flexDirection="column">
@@ -145,35 +146,27 @@ export const register: Register = on => {
             </Box>
           </Box>
         ))}
-        {going.slice(0, SHOWN).map(p => (
-          <Box gap={1}>
-            <Box gap={1} flexShrink={0}>
-              <Text color={p.turn === 'you' ? 'warning' : 'inactive'}>{p.turn === 'you' ? '●' : '○'}</Text>
-              {link(p.url, nameOf(p))}
-              <Text color={p.turn === 'you' ? 'warning' : 'inactive'}>{p.says}</Text>
-              {p.preview ? <Text dimColor>·</Text> : null}
-              {p.preview ? link(p.preview, 'preview') : null}
-              <Text dimColor>·</Text>
+        {shown.map(l => {
+          const color = l.turn === 'wait' ? 'inactive' : l.says === 'ready to merge' ? 'success' : 'warning'
+          return (
+            <Box gap={2}>
+              <Box width={width} flexShrink={0}>
+                <Text bold color={color}>
+                  {l.turn === 'you' ? '●' : '○'} {l.says}
+                </Text>
+              </Box>
+              {l.url ? link(l.url, l.name) : <Text wrap="truncate-end">{l.name}</Text>}
+              {l.isAhead && <Text color="warning">not all pushed</Text>}
+              {l.preview ? link(l.preview, 'preview') : null}
+              {l.local ? link(localhost(l.local), 'local') : null}
+              {l.storybook ? link(localhost(l.storybook), 'storybook') : null}
             </Box>
-            <Box flexShrink={1}>
-              <Text dimColor wrap="truncate-end">
-                {p.title}
-              </Text>
-            </Box>
-          </Box>
-        ))}
-        {going.length > SHOWN && <Text dimColor>and {going.length - SHOWN} more open</Text>}
-        {over.length > 0 && (
-          <Box gap={1} flexWrap="wrap">
-            <Text dimColor>✓</Text>
-            {over.map(p => link(p.url, p.says === 'merged' ? nameOf(p) : `${nameOf(p)} (closed)`))}
-          </Box>
-        )}
+          )
+        })}
+        {lines.length > SHOWN && <Text dimColor>and {lines.length - SHOWN} more</Text>}
         <Box gap={1} flexWrap="wrap">
-          {left ? <Text dimColor>{left}</Text> : null}
-          {now.ports.map(port => (
-            <Button key={`port-${port}`} label={`Open localhost:${port}`} onPress={() => open($, `http://localhost:${port}`)} />
-          ))}
+          {over.length > 0 && <Text dimColor>✓</Text>}
+          {over.map(p => link(p.url, p.says === 'merged' ? nameOf(p) : `${nameOf(p)} (closed)`))}
           {/* A command waits for the turn to end, so it is offered only then. */}
           {!e.props.isWorking &&
             actions(now).map(a => (

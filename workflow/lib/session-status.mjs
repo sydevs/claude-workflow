@@ -9,33 +9,78 @@
  * list only: GitHub is the row's own call (`hooks/status-row.tsx`).
  */
 
-import { existsSync } from 'node:fs'
-import { basename, resolve } from 'node:path'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { homedir } from 'node:os'
+import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { listeners, listWorktrees, remoteSlug, sessionOf } from '../skills/cleanup/cleanup.mjs'
+import { SAFE, commandOf, inside, listeners, listWorktrees, remoteSlug, sessionOf } from '../skills/cleanup/cleanup.mjs'
 import { branchStamps, git, lines, nearbyRepos, worktreeStamp } from './stamps.mjs'
 
-/** Whether a worktree holds work that is on no remote branch. */
-const unsaved = (path) =>
-  lines(git(path, 'status', '--porcelain')).length > 0 ||
-  lines(git(path, 'rev-list', '--max-count=1', 'HEAD', '--not', '--remotes')).length > 0
+/** The ports `dev-server.sh` gave out. A session may run scratch servers beside them. */
+function givenPorts() {
+  const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'sydevs-dev-server')
+  const ports = new Set()
+  for (const f of existsSync(dir) ? readdirSync(dir) : []) {
+    try {
+      if (f.endsWith('.json')) ports.add(JSON.parse(readFileSync(join(dir, f), 'utf8')).port)
+    } catch {
+      // Half written: the next survey reads it.
+    }
+  }
+  return ports
+}
 
-/** The port of each server this session started: the lowest, which is the one it was given. */
-const ownPorts = (session) => listeners().filter((l) => sessionOf(l.pid) === session).map((l) => l.ports[0])
+/** This session's servers, the ones `dev-server.sh` started first. */
+function ownServers(session) {
+  const given = givenPorts()
+  return listeners()
+    .filter((l) => sessionOf(l.pid) === session)
+    .map(({ pid, ports: [port], cwd }) => ({
+      port,
+      cwd: cwd ?? '/',
+      // The directory's own name may hold the word.
+      isLibrary: /ladle|storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
+    }))
+    .sort((a, b) => Number(given.has(b.port)) - Number(given.has(a.port)) || a.port - b.port)
+}
 
-export function surveySession(cwd, session, ports = ownPorts(session)) {
-  const repos = nearbyRepos(cwd)
-  const mine = repos.flatMap((repo) =>
-    listWorktrees(repo)
-      .filter((w) => !w.main && !w.prunable && existsSync(w.path) && worktreeStamp(w.path) === session)
-      .map((w) => ({ path: w.path, repo })),
-  )
-  const branches = repos.flatMap((repo) => {
-    const repository = remoteSlug(repo)
-    return [...branchStamps(repo)].filter(([, owner]) => repository && owner === session).map(([branch]) => ({ repository, branch }))
-  })
-  const unpushed = [...new Set(mine.filter((w) => unsaved(w.path)).map((w) => basename(w.repo)))]
-  return { branches, ports: [...new Set(ports)].sort((a, b) => a - b), worktrees: mine.length, unpushed }
+/**
+ * Each branch this session made, or runs a server for. `isHeld` is a branch
+ * Clean up keeps, because a checkout the session did not make has it.
+ */
+export function surveySession(cwd, session, servers = ownServers(session)) {
+  const places = []
+  for (const repo of nearbyRepos(cwd)) {
+    const repository = remoteSlug(repo) ?? basename(repo)
+    const worktrees = listWorktrees(repo).filter((w) => !w.prunable && existsSync(w.path))
+    const stamped = [...branchStamps(repo)].filter(([, owner]) => owner === session).map(([branch]) => branch)
+    const isAhead = (ref) => lines(git(repo, 'rev-list', '--max-count=1', ref, '--not', ...SAFE)).length > 0
+    // The deepest first: a linked worktree sits inside its main checkout.
+    const roots = worktrees.map((w) => w.path).sort((a, b) => b.length - a.length)
+    for (const w of worktrees) {
+      const here = servers.filter((s) => roots.find((r) => inside(s.cwd, r)) === w.path)
+      const isMine = !w.main && worktreeStamp(w.path) === session
+      const isOurs = isMine || stamped.includes(w.branch)
+      if (!isOurs && !here.length) continue
+      const isDirty = isOurs && lines(git(w.path, 'status', '--porcelain')).length > 0
+      places.push({
+        repository,
+        branch: w.branch ?? basename(w.path),
+        head: w.head,
+        isOurs,
+        isHeld: !isMine,
+        isDirty,
+        isUnpushed: isDirty || (isOurs && isAhead(w.head)),
+        local: here.find((s) => !s.isLibrary)?.port ?? 0,
+        storybook: here.find((s) => s.isLibrary)?.port ?? 0,
+      })
+    }
+    for (const branch of stamped.filter((b) => !worktrees.some((w) => w.branch === b))) {
+      const head = git(repo, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`)
+      if (head) places.push({ repository, branch, head, isOurs: true, isHeld: false, isDirty: false, isUnpushed: isAhead(head), local: 0, storybook: 0 })
+    }
+  }
+  return { places, servers: servers.length }
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

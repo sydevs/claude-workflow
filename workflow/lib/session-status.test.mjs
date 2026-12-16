@@ -5,7 +5,7 @@ import { execFileSync } from 'node:child_process'
 import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { actions, isEmpty, leftovers, prState, pullsQuery, readPulls } from './pr-status.mjs'
+import { actions, isEmpty, leftovers, linesOf, prState, pullsQuery, readPulls, settle } from './pr-status.mjs'
 import { surveySession } from './session-status.mjs'
 import { stampBranch, stampWorktree } from './stamps.mjs'
 
@@ -13,7 +13,8 @@ const open = { state: 'OPEN', mergeable: 'MERGEABLE' }
 const checks = (state) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] } })
 
 const threads = (...last) => ({ reviewThreads: { nodes: last.map((login) => ({ isResolved: !login, comments: { nodes: [{ author: { login } }] } })) } })
-const NONE = { pulls: [], ports: [], unpushed: [], worktrees: 0 }
+const NONE = { pulls: [], places: [], servers: 0 }
+const place = (branch, more) => ({ repository: 'o/r', branch, head: branch, isOurs: true, isHeld: false, isDirty: false, isUnpushed: false, local: 0, storybook: 0, ...more })
 
 test('prState: the loop’s turn, then a person’s', () => {
   const is = (pr, says, turn, options) => assert.deepEqual(prState({ ...open, ...pr }, options), { says, turn })
@@ -39,7 +40,7 @@ test('prState: where the loop does not run, nothing waits for it', () => {
 })
 
 test('readPulls lists a PR once, a person’s turn first, with its preview', () => {
-  const pr = (number, more) => ({ number, title: 't', url: `u${number}`, ...open, ...more })
+  const pr = (number, more) => ({ number, url: `u${number}`, ...open, ...more })
   const body = 'See https://a.example\n\n## Preview\n\n- map <https://p.example/x?y=1>\n\n## Notes\nhttps://b.example'
   const data = {
     b0: { nameWithOwner: 'o/r', loop: { id: 'x' }, pullRequests: { nodes: [pr(7, { isDraft: true })] } },
@@ -56,25 +57,52 @@ test('pullsQuery quotes a branch name, and asks nothing for nothing', () => {
   assert.match(pullsQuery([{ repository: 'o/r', branch: 'a"b' }], []), /headRefName: "a\\"b"/)
 })
 
-test('leftovers: work that is only here is named by its repo', () => {
-  assert.equal(leftovers(NONE), '')
-  assert.equal(leftovers({ ...NONE, worktrees: 2 }), '2 worktrees left')
-  assert.equal(leftovers({ ...NONE, worktrees: 3, unpushed: ['A', 'B', 'C'] }), 'Not pushed: A, B +1')
+test('linesOf: one line per open PR, then per branch that has none', () => {
+  const pr = { repository: 'o/r', number: 7, url: 'u7', branch: 'a', preview: 'p', says: 'needs review', turn: 'you' }
+  const places = [
+    place('a', { isUnpushed: true, local: 5174, storybook: 61100 }),
+    place('claude/c', { local: 3000 }),
+    place('claude/b', { isUnpushed: true }),
+    place('quiet'),
+  ]
+  const lines = linesOf({ pulls: [pr, { ...pr, number: 6, branch: 'quiet', says: 'merged', turn: 'over' }], places })
+  assert.deepEqual(
+    lines.map((l) => [l.name, l.says, l.isAhead, l.preview, l.local, l.storybook]),
+    [
+      ['r#7', 'needs review', true, 'p', 5174, 61100],
+      ['r b', 'not pushed', false, '', 0, 0],
+      ['r c', 'running', false, '', 3000, 0],
+    ],
+  )
 })
 
-test('actions: one next step, and Clean up only once the work is finished', () => {
+test('settle: a squash-merged branch is not unpushed work, unless it changed since', () => {
+  const merged = [{ repository: 'o/r', head: 'a' }]
+  const is = (more) => settle([place('a', { isUnpushed: true, ...more })], merged)[0].isUnpushed
+  assert.equal(is({}), false)
+  assert.equal(is({ isDirty: true }), true)
+  assert.equal(is({ head: 'later' }), true)
+})
+
+test('leftovers counts only what Clean up would take', () => {
+  assert.equal(leftovers(NONE), 0)
+  assert.equal(leftovers({ servers: 1, places: [place('a'), place('b', { isUnpushed: true }), place('c', { isHeld: true }), place('d', { isOurs: false })] }), 2)
+})
+
+test('actions: a button only when it has work, and one next step', () => {
   const next = (row) => actions({ ...NONE, ...row }).map((a) => (a.isNext ? a.label.toUpperCase() : a.label))
   const [ready, merged, waiting] = [{ says: 'ready to merge', turn: 'you' }, { says: 'merged', turn: 'over' }, { says: 'loop to review', turn: 'wait' }]
-  assert.deepEqual(next({ worktrees: 1 }), ['Clean up'])
-  assert.deepEqual(next({ worktrees: 1, unpushed: ['A'] }), ['PUSH FOR REVIEW', 'Clean up'])
-  assert.deepEqual(next({ worktrees: 1, pulls: [waiting] }), ['Clean up'])
-  assert.deepEqual(next({ worktrees: 1, unpushed: ['A'], pulls: [ready, ready] }), ['MERGE 2', 'Push for review', 'Clean up'])
-  assert.deepEqual(next({ worktrees: 1, pulls: [merged] }), ['CLEAN UP'])
-  assert.deepEqual(next({ pulls: [ready] }), ['MERGE'])
+  const [clean, unpushed] = [place('a'), place('b', { isUnpushed: true })]
+  assert.deepEqual(next({}), [])
+  assert.deepEqual(next({ places: [unpushed] }), ['PUSH FOR REVIEW'])
+  assert.deepEqual(next({ places: [unpushed], servers: 1 }), ['PUSH FOR REVIEW', 'Clean up (1)'])
+  assert.deepEqual(next({ places: [clean], pulls: [waiting] }), ['Clean up (1)'])
+  assert.deepEqual(next({ places: [clean, unpushed], pulls: [ready, ready] }), ['MERGE (2)', 'Push for review', 'Clean up (1)'])
+  assert.deepEqual(next({ places: [clean], servers: 2, pulls: [merged] }), ['CLEAN UP (3)'])
   assert.equal(isEmpty({ ...NONE, pulls: [merged] }), true)
 })
 
-test('surveySession counts this session’s worktrees only', (t) => {
+test('surveySession reads this session’s branches, and puts each server on its own', (t) => {
   const tmp = realpathSync(mkdtempSync(join(tmpdir(), 'status-test-')))
   t.after(() => rmSync(tmp, { recursive: true, force: true }))
   const repo = join(tmp, 'repo')
@@ -89,7 +117,17 @@ test('surveySession counts this session’s worktrees only', (t) => {
     stampBranch(repo, name, session)
   }
   writeFileSync(join(tmp, 'mine', 'new.txt'), 'x')
-  const s = surveySession(join(tmp, 'mine'), 'me', [])
-  assert.deepEqual(s.branches.map((b) => b.branch).sort(), ['clean', 'mine'])
-  assert.deepEqual([s.worktrees, s.unpushed], [2, ['repo']])
+  git(repo, 'branch', 'loose')
+  stampBranch(repo, 'loose', 'me')
+  const servers = [
+    { port: 5174, cwd: join(tmp, 'clean', 'src'), isLibrary: false },
+    { port: 61100, cwd: join(tmp, 'clean'), isLibrary: true },
+    { port: 4000, cwd: '/', isLibrary: false },
+  ]
+  const s = surveySession(join(tmp, 'mine'), 'me', servers)
+  assert.equal(s.servers, 3)
+  assert.deepEqual(
+    s.places.map((b) => [b.repository, b.branch, b.isUnpushed, b.local, b.storybook]).sort((a, b) => a[1].localeCompare(b[1])),
+    [['o/r', 'clean', false, 5174, 61100], ['o/r', 'loose', false, 0, 0], ['o/r', 'mine', true, 0, 0]],
+  )
 })

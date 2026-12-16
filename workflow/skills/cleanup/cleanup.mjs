@@ -48,7 +48,7 @@ import { branchStamps, lines, nearbyRepos, repoOf, worktreeStamp } from '../../l
 
 const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
-const SAFE = ['--remotes', '--glob=refs/cleanup/pull/*']
+export const SAFE = ['--remotes', '--glob=refs/cleanup/pull/*']
 const WORKTREES = `${sep}.claude${sep}worktrees${sep}`
 
 // --- plumbing ----------------------------------------------------------------
@@ -66,7 +66,7 @@ function attempt(cmd, args, opts = {}) {
 const run = (cmd, args, opts) => attempt(cmd, args, opts).out
 // Only the trailing newline goes: porcelain lines can start with a space.
 const git = (cwd, ...args) => run('git', args, { cwd })?.replace(/\n$/, '') ?? null
-const inside = (p, dir) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep)
+export const inside = (p, dir) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep)
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const alive = (pid) => {
   if (!pid) return false
@@ -200,7 +200,7 @@ export function sessionOf(pid) {
   return env.find((e) => e.startsWith(SESSION_KEY))?.slice(SESSION_KEY.length) ?? null
 }
 const parentOf = (pid) => Number(run('ps', ['-o', 'ppid=', '-p', String(pid)])?.trim()) || null
-const commandOf = (pid) => run('ps', ['-ww', '-o', 'command=', '-p', String(pid)])?.trim() ?? ''
+export const commandOf = (pid) => run('ps', ['-ww', '-o', 'command=', '-p', String(pid)])?.trim() ?? ''
 
 /** `lsof -F pn` as [pid, name] pairs. */
 function lsof(...args) {

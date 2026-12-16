@@ -7,5 +7,12 @@
     { "path": "SahajAtlasWordpress" },
     { "path": "claude-workflow" }
   ],
-  "settings": {}
+  "settings": {
+    "workbench.externalUriOpeners": {
+      "http://localhost:*": "workbench.integratedBrowser",
+      "https://github.com": "workbench.integratedBrowser",
+      "https://*.cloud-preview.sydevelopers.com": "workbench.integratedBrowser",
+      "https://*.workers.dev": "workbench.integratedBrowser"
+    }
+  }
 }
