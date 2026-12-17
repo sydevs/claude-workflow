@@ -127,7 +127,7 @@ The loop sets it, so moving a card by hand does nothing.
 | Label | Means |
 | --- | --- |
 | `bot:working` | A session is on it. Removing the label stops that session. |
-| `paused` | The loop leaves this pull request alone until a person removes the label. |
+| `paused` | The loop leaves this pull request alone, and takes auto-merge off it, until a person removes the label. |
 | `proposal` | The loop suggested this ticket, and nobody has answered yet. |
 
 ## What runs each night

@@ -534,7 +534,7 @@ A recheck session confirmed a fact that a date or a closed issue already held, a
 
 ## A PR is paused by a label
 
-On WeMeditateWeb#412 the owner wrote "Paused" in prose, which nothing reads, and the next thread fired another session minutes later (#380). The `paused` label is the switch: with it on, the dispatcher starts no session and arms nothing. A date is refused, because `Hold Until` is an issue field.
+On WeMeditateWeb#412 the owner wrote "Paused" in prose, which nothing reads, and the next thread fired another session minutes later (#380). The `paused` label is the switch: with it on, the dispatcher starts no session, arms nothing, and takes off an arming already made — the ruleset merges past a note, so a pause that only stops new work still lets the PR merge. A date is refused, because `Hold Until` is an issue field.
 
 ## A settled choice is written down
 

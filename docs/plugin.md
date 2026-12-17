@@ -62,8 +62,8 @@ On a laptop that runs the skills or their scripts:
 - **git** and **gh**: scripts and hooks call `git`, and skills fall back to `gh api` for a search.
 - **jq**: skill snippets read `loop-config.json` and `.claude/workflow.json` with it.
 - **python3**: `ste-lint.py` and `lib/dev-server.sh`.
-- **lsof**, **ps** and **cksum**: `dev-server.sh` and `skills/cleanup/cleanup.mjs` find servers
-  with them.
+- **lsof**, **ps** and **cksum**: `dev-server.sh` and `lib/processes.mjs`, which the cleanup
+  skill and the status row share, find servers with them.
 - **pnpm**: only where a repo's `workflow.json` names it (the formatting hooks run `pnpm exec`).
 
 No Railway CLI is needed here; `workflow/lib/railway.mjs` only reads Railway URLs. A cloud routine
