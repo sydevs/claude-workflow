@@ -93,6 +93,16 @@ test('a narrow column cuts the name and keeps the number and every link', async 
   await ui.unmount()
 })
 
+test('the links of one kind share a column', async ($, on) => {
+  const [preview, local] = ['https://p.example/', 'http://localhost:5174']
+  holdStatus(on, { ...NONE, lines: [line(1, 'needs approval', { repo: 'A', preview, local }), line(2, 'not pushed', { local }), line(0, 'not pushed')] })
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  const widths = (await ui.findAll({ type: 'Box' })).map(b => b.props.width).filter(w => w !== undefined)
+  // Status, name, preview, local: the second line keeps a place for the preview it has not got.
+  expect(widths).toEqual([16, 21, 7, 5, 16, 21, 7, 5, 16])
+  await ui.unmount()
+})
+
 test('Help lists the commands, and a press puts one before the words already typed', async ($, on) => {
   holdStatus(on, { ...NONE, actions: [CLEAN_UP] })
   on('prompt.read', () => ({ value: { text: 'fix the map', cursor: 0 } }))

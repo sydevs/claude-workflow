@@ -54,7 +54,7 @@ function nameOf({ repo, number, branch }: Line, room: number) {
   return tail ? cut(repo, room - tail.length) + tail : cut(`${repo} ${branch}`, room)
 }
 
-const linksOf = (l: Line) => (['preview', 'local', 'storybook'] as const).filter(kind => l[kind])
+const KINDS = ['preview', 'local', 'storybook'] as const
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -76,10 +76,16 @@ export const register: Register = on => {
     const link = (url: string, label: string) =>
       e.surface === 'terminal' ? <Button key={url} plain label={label} onPress={() => open($, url)} /> : <Link href={url} label={label} />
     const shown = lines.slice(0, SHOWN)
-    // The status and its mark, then the name, then the links: each a column apart.
+    // The status and its mark, then the name, then a column for each kind of
+    // link some line has. A line with no link lets its name run on.
     const statusWidth = Math.max(...shown.map(l => l.says.length)) + 2
-    const room = (l: Line) =>
-      Math.max(SHORTEST_NAME, e.props.bodyColumns - statusWidth - 1 - linksOf(l).reduce((sum, kind) => sum + kind.length + 1, 0))
+    const room = e.props.bodyColumns - statusWidth - 1
+    const kinds = KINDS.filter(kind => shown.some(l => l[kind]))
+    const linked = shown.filter(l => kinds.some(kind => l[kind]))
+    const nameWidth = Math.min(
+      Math.max(SHORTEST_NAME, room - kinds.reduce((sum, kind) => sum + kind.length + 1, 0)),
+      Math.max(...linked.map(l => nameOf(l, Infinity).length)),
+    )
 
     return (
       <Box flexDirection="column">
@@ -94,7 +100,8 @@ export const register: Register = on => {
           </Box>
         ))}
         {shown.map(l => {
-          const name = nameOf(l, room(l))
+          const hasLinks = linked.includes(l)
+          const name = nameOf(l, hasLinks ? nameWidth : Math.max(SHORTEST_NAME, room))
           const color = !l.isYours ? 'inactive' : l.says === 'ready to merge' ? 'success' : 'warning'
           return (
             <Box gap={1}>
@@ -103,8 +110,15 @@ export const register: Register = on => {
                   {l.isYours ? '●' : '○'} {l.says}
                 </Text>
               </Box>
-              {l.url ? link(l.url, name) : <Text wrap="truncate-end">{name}</Text>}
-              {linksOf(l).map(kind => link(l[kind], kind))}
+              <Box width={hasLinks ? nameWidth : undefined} flexShrink={hasLinks ? 0 : 1}>
+                {l.url ? link(l.url, name) : <Text wrap="truncate-end">{name}</Text>}
+              </Box>
+              {hasLinks &&
+                kinds.map(kind => (
+                  <Box width={kind.length} flexShrink={0}>
+                    {l[kind] && link(l[kind], kind)}
+                  </Box>
+                ))}
             </Box>
           )
         })}
