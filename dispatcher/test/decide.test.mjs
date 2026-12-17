@@ -3,6 +3,9 @@ import assert from 'node:assert/strict'
 import { ASKED, decide, evaluatePr, isDispatcherComment } from '../decide.mjs'
 import { parseRequest } from '../markers.mjs'
 import { _internal as gatherInternal } from '../gather.mjs'
+import { readFileSync } from 'node:fs'
+
+const REAL = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
 
 const config = {
   org: 'sydevs',
@@ -12,7 +15,7 @@ const config = {
   ceilings: { ciFixIterations: 3 },
   mergePolicy: { loopMayNotMerge: ['claude-workflow'] },
   review: { bodyHeader: '## 🧐 Adversarial review', skipWhen: { maxFiles: 2, maxLines: 40 } },
-  dispatch: { commandPrefix: '@sydevs-bot', maxAttempts: 3, pendingDueMinutes: 120, verbs: { issue: ['implement', 'revise', 'review', 'block', 'hold'], pr: ['address', 'review', 'revise', 'block', 'hold'], aliases: { issue: { review: 'revise' }, pr: { revise: 'review' } }, unknownIssue: 'revise', unknownPr: 'address' } },
+  dispatch: { commandPrefix: '@sydevs-bot', maxAttempts: 3, pendingDueMinutes: 120, verbs: REAL.dispatch.verbs },
   issueFields: { holdUntil: { name: 'Hold Until', fieldId: 46423871, maxHorizonDays: 180, defaultDays: [30, 90] } },
   projects: { number: 2, status: { awaiting: 'Awaiting', blocked: 'Blocked', hold: 'Hold', pending: 'Pending', working: 'Working', done: 'Done' } },
   roadmap: { type: 'Roadmap', spikeBranchPrefix: 'claude/spike-' },
@@ -297,7 +300,7 @@ test('the bot-filed issue gets proposal, and its markers become relationships', 
   assert.equal(p[p.length - 1].type, 'syncStatus', 'Status is derived from what the plan left')
 })
 
-// ---- an unresolved blocker line is reported (why: docs/why.md#an-unresolved-blocker-line-is-reported)
+// ---- an unresolved blocker line is reported
 
 const PULL_LINE = 'Blocked by: https://github.com/sydevs/SahajCloud/pull/912 — until it merges'
 const PULL_TARGET = 'https://github.com/sydevs/SahajCloud/pull/912'
@@ -414,11 +417,10 @@ test('journal issues are ignored everywhere', () => {
   assert.deepEqual(types(decide({ reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot implement', association: 'OWNER' } }, issueSnap({ item: { number: 1, labels: ['ops-journal'] } }), config)), ['note'])
 })
 
-test('a merged PR resolves Sentry for linked issues and scans other ready bot PRs', () => {
-  const s = prSnap({ pr: { ...prSnap().pr, state: 'closed', draft: false }, linkedIssueDetails: [{ number: 3, sentry: { id: '55' } }], otherOpenBotPrs: [8, 9], linkedIssues: [ref(3)] })
+test('a merged PR resolves Sentry for linked issues', () => {
+  const s = prSnap({ pr: { ...prSnap().pr, state: 'closed', draft: false }, linkedIssueDetails: [{ number: 3, sentry: { id: '55' } }], linkedIssues: [ref(3)] })
   const p = decide({ reason: 'pull_request.closed', facts: { merged: true } }, s, config)
   assert.ok(p.some((a) => a.type === 'sentry' && a.id === '55'))
-  assert.equal(p.find((a) => a.type === 'targets').list.length, 2)
 })
 
 test('a closed issue re-checks its dependents, naming itself', () => {
@@ -593,7 +595,7 @@ test('a draft is armed at mark-ready, the first moment GitHub allows it', () => 
   assert.ok(t.indexOf('markReady') < t.indexOf('armAutoMerge'), 'ready first — GitHub refuses auto-merge on a draft')
 })
 
-test('no implementation ticket is revised on arrival — write-ticket already wrote it', () => {
+test('no implementation ticket is revised on arrival — loop-write-ticket already wrote it', () => {
   const bot = issueSnap({ item: { number: 800, state: 'open', labels: [], author: 'sydevs-bot', authorAssociation: 'MEMBER', type: 'Bug' } })
   assert.ok(!decide({ reason: 'issues.opened' }, bot, config).some((a) => a.type === 'fire'))
   const mine = issueSnap({ item: { number: 801, state: 'open', labels: [], author: 'Ardnived', authorAssociation: 'MEMBER', type: 'Feature' } })
@@ -839,7 +841,7 @@ test('no deploy pass while required CI runs', () => {
   assert.deepEqual(types(evaluatePr(prSnap({ ci: { ...running, advisory: [PREVIEW] } }), railwayCfg)), ['note'])
 })
 
-// ---- a push from a person resets the repair count (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
+// ---- a push from a person resets the repair count
 
 test('at the cap, a head a person pushed since the last fix-ci resets the count and repairs again', () => {
   const s = prSnap({ ci: red, headAuthor: 'Ardnived', pr: { ...prSnap().pr, head: { sha: 'f00d' } }, record: { fixCi: 3, dispatches: [{ handler: 'fix-ci', sha: 'abc', outcome: 'done' }] } })
@@ -1029,10 +1031,6 @@ test('a conflicted draft whose branch a session holds is left to it', () => {
   assert.deepEqual(types(evaluatePr(conflicted({ linkedLocked: [ref(9)] }), config)), ['note'])
 })
 
-test('a conflict-scan after a merge re-derives a draft too', () => {
-  assert.deepEqual(types(decide({ reason: 'conflict-scan', facts: {} }, conflicted(), config)), ['fire:resolve-conflicts'])
-})
-
 test('a resolve-conflicts that ended on this head is not fired again; a new head asks again', () => {
   const ended = { id: 'x', handler: 'resolve-conflicts', attempt: 1, firedAt: '2026-10-09T10:00:00Z', sha: 'abc', outcome: 'done' }
   const p = evaluatePr(conflicted({ record: { dispatches: [ended] } }), config)
@@ -1188,7 +1186,6 @@ test('a PR stacked on another branch is never armed; its review is the gate', ()
   const pc = {
     ...config,
     mergePolicy: { loopMayNotMerge: [], proxyApprove: ['Ardnived'] },
-    dispatch: { ...config.dispatch, verbs: { ...config.dispatch.verbs, pr: [...config.dispatch.verbs.pr, 'approve'] } },
   }
   const critic = { id: 1, user: { login: 'sydevs-bot' }, state: 'COMMENTED', body: '## 🧐 Adversarial review\nfine', submitted_at: '2026-11-17T10:00:00Z', commit_id: 'abc' }
   const owned = (over = {}) => prSnap({
@@ -1437,28 +1434,13 @@ test('a PR stacked on another branch is never armed; its review is the gate', ()
 
 // ---- a conflict waits for the base to settle (why: docs/why.md#a-conflict-waits-for-the-base-to-settle)
 
-const quietConfig = { ...config, dispatch: { ...config.dispatch, conflictQuietMinutes: 60 } }
+const quietConfig = { ...config, dispatch: { ...config.dispatch, conflictQuietMinutes: 10 } }
 const now = new Date('2026-10-09T12:00:00Z')
 
 test('a conflict on a base that just moved waits for it to settle', () => {
-  const s = conflicted({ now, baseMovedAt: '2026-10-09T11:30:00Z' })
-  assert.deepEqual(types(evaluatePr(s, quietConfig)), ['record', 'note'])
-  assert.deepEqual(types(decide({ reason: 'conflict-scan', facts: {} }, s, quietConfig)), ['record', 'note'], 'the scan after a merge waits too')
-  assert.deepEqual(evaluatePr(s, quietConfig)[0].patch, { conflictWait: { sha: 'abc', since: now.toISOString() } }, 'the wait starts its own clock')
-})
-
-test('the wait is bounded where the board nulls pendingSince', () => {
-  const waiting = (wait) => conflicted({ now, baseMovedAt: '2026-10-09T11:59:00Z', record: { fixCi: 0, conflictWait: wait } })
-  const p = evaluatePr(waiting({ sha: 'abc', since: '2026-10-09T09:00:00Z' }), quietConfig)
-  assert.deepEqual(types(p), ['record', 'fire:resolve-conflicts'], 'three hours of a moving base is resolved, with no pendingSince')
-  assert.deepEqual(p[0].patch, { conflictWait: null }, 'the clock is cleared when it fires')
-  assert.deepEqual(types(evaluatePr(waiting({ sha: 'abc', since: 'not a date' }), quietConfig)), ['record', 'fire:resolve-conflicts'], 'a clock that cannot be read resolves at once')
-})
-
-test('the wait clock is written once per head', () => {
-  const waiting = (wait) => conflicted({ now, baseMovedAt: '2026-10-09T11:59:00Z', record: { fixCi: 0, conflictWait: wait } })
-  assert.deepEqual(types(evaluatePr(waiting({ sha: 'abc', since: '2026-10-09T11:50:00Z' }), quietConfig)), ['note'], 'a clock already running is not rewritten')
-  assert.deepEqual(types(evaluatePr(waiting({ sha: 'old', since: '2026-10-09T06:00:00Z' }), quietConfig)), ['record', 'note'], 'another head\'s clock never bounds this head')
+  const s = conflicted({ now, baseMovedAt: '2026-10-09T11:55:00Z' })
+  assert.deepEqual(types(evaluatePr(s, quietConfig)), ['note'])
+  assert.deepEqual(types(decide({ reason: 'sweep-pr', facts: {} }, { ...s, now: new Date('2026-10-09T12:05:00Z') }, quietConfig)), ['fire:resolve-conflicts'], 'the sweep that ends the wait resolves it')
 })
 
 test('a conflict on a base still long enough is resolved', () => {

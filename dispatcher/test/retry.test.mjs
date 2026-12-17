@@ -1,4 +1,4 @@
-// A GitHub 5xx is retried, never fatal. (why: docs/why.md#a-github-5xx-is-retried-not-fatal)
+// A GitHub 5xx is retried, never fatal.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

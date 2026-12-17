@@ -11,7 +11,7 @@
  * gathered too, for its due. (why: docs/why.md#the-reconciler-replaces-the-drift-window)
  */
 
-import { fullTreatment, isBot, restLogin } from './predicates.mjs'
+import { fullTreatment, restLogin } from './predicates.mjs'
 
 const STATUS_FIELD = 'fieldValueByName(name:"Status"){ ... on ProjectV2ItemFieldSingleSelectValue { name } }'
 
@@ -25,7 +25,7 @@ const ISSUES = `query($o:String!,$n:String!,$after:String){ repository(owner:$o,
 
 const PRS = `query($o:String!,$n:String!,$after:String){ repository(owner:$o,name:$n){
   pullRequests(states:OPEN, first:50, after:$after){ pageInfo{ hasNextPage endCursor } nodes{
-    number isDraft author{ login __typename } labels(first:20){ nodes{ name } }
+    number author{ login __typename } labels(first:20){ nodes{ name } }
     projectItems(first:5){ nodes{ project{ number } ${STATUS_FIELD} } } } } } }`
 
 async function pages(github, query, vars, pick) {
@@ -75,7 +75,6 @@ export async function cheapView(github, config, owner, name) {
         kind: 'pr',
         number: p.number,
         labels: (p.labels?.nodes || []).map((l) => l.name),
-        draft: Boolean(p.isDraft),
         author: restLogin(p.author),
         board: boardOf(p, config),
       })),
@@ -95,7 +94,7 @@ export function allowedStatuses(v, config, now = new Date()) {
   if (locked) return ['working']
   if (v.kind === 'pr') {
     if (!fullTreatment(v.author, config)) return ['awaiting']
-    if (v.draft) return isBot(v.author, config) ? ['pending', 'awaiting'] : ['awaiting']
+    if (v.labels.includes(config.labels.paused)) return ['awaiting']
     return ['awaiting', 'pending']
   }
   if (v.prOpen) return ['done']

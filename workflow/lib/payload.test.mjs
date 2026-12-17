@@ -14,11 +14,11 @@ const config = {
   labels: { lock: 'bot:working' },
   dispatch: { maxAttempts: 3, handlers: ['answer', 'implement'] },
   handlers: {
-    answer: { skill: 'write-ticket', model: 'sonnet' },
-    implement: { skill: 'implement-ticket', model: 'opus' },
+    answer: { skill: 'loop-write-ticket', model: 'sonnet' },
+    implement: { skill: 'loop-implement-ticket', model: 'opus' },
     // In `handlers` and not in `dispatch.handlers`: cron fires it, and no
     // record may name it. `audit-nightly`'s shape, under a test name.
-    nightly: { skill: 'run-audit', model: 'opus' },
+    nightly: { skill: 'nightly-run', model: 'opus' },
   },
 }
 
@@ -53,7 +53,7 @@ test('a well-formed record is accepted and normalized', () => {
   assert.equal(r.record.owner, 'sydevs')
   assert.equal(r.record.name, 'SahajCloud')
   assert.equal(r.record.lock, 'bot:working')
-  assert.equal(r.record.skill, 'write-ticket')
+  assert.equal(r.record.skill, 'loop-write-ticket')
   assert.equal(r.record.model, 'sonnet')
   assert.equal(r.record.resume, false)
   assert.equal(r.record.deadlineMs, Date.parse('2026-09-08T12:30:00Z'))

@@ -1,7 +1,7 @@
 // One comment read serves a leg. `loadRecord` paged from the oldest comment
 // while the comment window read the newest, so every leg spent two or three
 // calls on one endpoint — three of an issue leg's six REST calls, on every leg
-// of every event run. (why: docs/why.md#one-comment-read-serves-the-leg)
+// of every event run.
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'

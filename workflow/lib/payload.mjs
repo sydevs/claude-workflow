@@ -46,7 +46,7 @@ export const SCHEMA_VERSION = 1
  * is empty there, so every run guessed it — 52 sessions in the week to
  * 2026-09-20, each costing a refused call and a retry.
  *
- * Checkout-only: its one caller is this file's CLI, which `start-run` step 2
+ * Checkout-only: its one caller is this file's CLI, which `shared-start-run` step 2
  * runs from the `claude-workflow` checkout, never from a worktree.
  */
 export function defaultAttachedDir() {
@@ -143,7 +143,7 @@ export function validate(input, config, { expectHandler = null, now = Date.now()
   const journalRepo = `${org}/${config?.journalRepo}`
   if (r.journal?.repo !== journalRepo) errors.push(`journal.repo must be ${journalRepo}`)
   // 0 means the dispatcher could not name the day's issue. The handler finds
-  // or creates it. (why: docs/why.md#the-journal-pointer-is-an-optimisation)
+  // or creates it.
   if (!Number.isInteger(r.journal?.issue) || r.journal.issue < 0) errors.push('journal.issue must be 0 or a positive integer')
 
   if (attachedDir && name) {

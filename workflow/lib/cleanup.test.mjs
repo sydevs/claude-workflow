@@ -7,7 +7,7 @@
 import { test, before, after } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawn, spawnSync, execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -285,4 +285,44 @@ test('removalBlocker: --orphans excuses an orphan, never a live session’s', ()
   assert.match(removalBlocker({ ...base, owner: 'live' }, { orphans: true }), /another live session/)
   assert.match(removalBlocker({ ...base, unpushed: [{}] }, { orphans: true }), /no remote branch or PR/)
   assert.equal(removalBlocker({ ...base, main: true }, { orphans: true }), 'main checkout')
+})
+
+/** A session that ended `days` ago, as its transcript's last write. */
+function endedSession(id, days) {
+  const dir = join(tmp, 'claude', 'projects', 'p')
+  mkdirSync(dir, { recursive: true })
+  const file = join(dir, `${id}.jsonl`)
+  writeFileSync(file, '{}\n')
+  const at = new Date(Date.now() - days * 86_400_000)
+  utimesSync(file, at, at)
+  return id
+}
+
+test('sweep takes what an ended session left, and nothing that could be missed', (t) => {
+  const old = endedSession('ended-long-ago', 5)
+  const recent = endedSession('ended-today', 0.5)
+  const gone = stampWorktree(addWorktree('sweep-old'), old)
+  const kept = {
+    'resumed tomorrow': stampWorktree(addWorktree('sweep-recent'), recent),
+    'made by hand': addWorktree('sweep-unstamped'),
+    'this session’s': stampWorktree(addWorktree('sweep-mine')),
+    live: stampWorktree(addWorktree('sweep-live'), LIVE),
+    dirty: stampWorktree(addWorktree('sweep-dirty'), old),
+    'of an unknown session': stampWorktree(addWorktree('sweep-unknown'), 'no-transcript-here'),
+    'opened by this session': stampWorktree(addWorktree('sweep-here'), old),
+    unpushed: stampWorktree(addWorktree('sweep-unpushed'), old),
+  }
+  writeFileSync(join(kept.dirty, 'new.txt'), 'x')
+  commit(kept.unpushed, 'u.txt')
+  git(repo, 'branch', 'claude/sweep-loose', 'origin/main')
+  stampBranch('claude/sweep-loose', old)
+  git(repo, 'branch', 'claude/sweep-by-hand', 'origin/main')
+  liveSession(t)
+  const r = cleanupIn(kept['opened by this session'], 'sweep', kept['opened by this session'])
+  assert.equal(r.status, 0, r.stderr)
+  assert.ok(!existsSync(gone))
+  for (const [why, dir] of Object.entries(kept)) assert.ok(existsSync(dir), `${why}: ${r.stdout}`)
+  const branches = git(repo, 'branch', '--format=%(refname:short)')
+  assert.doesNotMatch(branches, /sweep-old|sweep-loose/)
+  assert.match(branches, /sweep-by-hand/)
 })

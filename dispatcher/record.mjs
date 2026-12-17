@@ -5,7 +5,7 @@
  * counter, the recheck flag, a pending retry, the approval, a hand-back and
  * the Status last written — and a short history. Status is derived from it;
  * it is never derived from Status. The session never writes it.
- * (why: docs/why.md#the-lock-label-is-the-lease, docs/why.md#approval-lives-in-the-record)
+ * (why: docs/why.md#approval-lives-in-the-record)
  */
 
 import { isLogin } from './predicates.mjs'
@@ -17,7 +17,7 @@ export function emptyRecord() {
   return { v: 1, fixCi: 0, recheck: false, pending: null, current: null, dispatches: [] }
 }
 
-export function parseRecord(body) {
+function parseRecord(body) {
   const s = String(body || '')
   if (!s.startsWith(MARKER)) return null
   const end = s.indexOf(END)
@@ -48,7 +48,6 @@ export function renderRecord(rec) {
   if (rec.handback) lines.push(`✋ handed back: ${rec.handback.reason}`)
   if (rec.approved) lines.push(`approved${rec.approved.by ? ` by ${rec.approved.by}` : ''}`)
   if (rec.pendingSince) lines.push(`pending since ${fmtTime(rec.pendingSince)}${rec.dueAttempts ? ` · ${rec.dueAttempts} check(s) past the due` : ''}`)
-  if (rec.conflictWait?.since) lines.push(`conflict held since ${fmtTime(rec.conflictWait.since)}, waiting for the base to settle`)
   if (rec.fixCi) lines.push(`CI fix ${rec.fixCi}`)
   if (rec.ciReruns?.count) lines.push(`CI re-run ${rec.ciReruns.count} on ${String(rec.ciReruns.sha || '').slice(0, 7)} — infrastructure, not the change`)
   if (rec.queueFail?.sha) lines.push(`merge queue failed on ${String(rec.queueFail.sha).slice(0, 7)}${rec.queueFail.run ? ` · [run](${rec.queueFail.run})` : ''}`)

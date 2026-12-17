@@ -15,9 +15,9 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, threadsWaiting, refOf, refText, refList } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, paused, threadsWaiting, refOf, refText, refList } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
-import { parseVerb, parseBlock, parseHold } from './verbs.mjs'
+import { parseVerb, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
 import { failedDeploys } from '../workflow/lib/railway.mjs'
 
@@ -25,7 +25,6 @@ import { failedDeploys } from '../workflow/lib/railway.mjs'
 /**
  * The open PRs that close this issue, or null when none does. An issue whose
  * PR is open is the PR's turn, not the human's.
- * (why: docs/why.md#a-pr-is-the-answer-to-an-implement-verb)
  *
  * The read is bare, not optional. Only an issue snapshot carries the key
  * (gather.mjs:117), and on one a missing key is a gather.mjs bug worth throwing
@@ -84,7 +83,7 @@ function needsIntake(s, config) {
 /**
  * `implement-roadmap` has run on this goal. Children alone do not mean planned:
  * a review attaches existing tickets as sub-issues long before anyone plans,
- * and approving those would skip the plan. (why: docs/why.md#children-are-approved-together)
+ * and approving those would skip the plan.
  */
 const planned = (s) => (s.record?.dispatches || []).some((d) => d.handler === 'implement-roadmap') || s.record?.current?.handler === 'implement-roadmap'
 const reviewedBefore = (s) => (s.record?.dispatches || []).some((d) => d.handler === 'revise-roadmap') || s.record?.current?.handler === 'revise-roadmap'
@@ -108,7 +107,7 @@ function verifiedAlready(s, kids) {
   return kids.every((c) => c.closedAt && Date.parse(c.closedAt) <= firedAt)
 }
 
-/** The `sydevs-request` the session that just ended left, or null. (why: docs/why.md#a-session-asks-actions-acts) */
+/** The `sydevs-request` the session that just ended left, or null. */
 function freshRequest(s) {
   const since = s.record?.current?.firedAt
   if (!s.request) return null
@@ -182,15 +181,12 @@ function ownReview(snapshot, config) {
 }
 
 /**
- * On a member's own PR the loop answers the threads it rooted and the ones
- * someone else rooted, and only a review someone else left: a member's notes
- * to themselves are not a request, on either channel.
+ * Why the loop owes this PR an answer, or null. Every `respondTo` person's
+ * thread, review or mention is a request, the PR's own author included.
  * (why: docs/why.md#a-members-pr-gets-the-loop)
  */
 export function needsAddressReview(snapshot, config) {
   const since = botLastWordAt(snapshot.comments, config)
-  const author = snapshot.pr?.user?.login
-  const memberPr = Boolean(author) && !isBot(author, config)
   let asked = null
   for (const t of snapshot.threads || []) {
     if (t.isResolved) continue
@@ -198,7 +194,6 @@ export function needsAddressReview(snapshot, config) {
     if (!cs.length) continue
     const root = cs[0]
     const last = cs[cs.length - 1]
-    if (memberPr && !isBot(root.author, config) && lower(root.author) === lower(author)) continue
     if (respondTo(last.author, config) && !isBot(last.author, config)) return 'a thread waits on a reply'
     if (isQuestion(root, config)) continue
     if (isBot(root.author, config) && !cs.slice(1).some((c) => isBot(c.author, config))) {
@@ -212,7 +207,6 @@ export function needsAddressReview(snapshot, config) {
   }
   for (const r of snapshot.reviews || []) {
     if (!respondTo(r.user?.login, config) || isBot(r.user?.login, config)) continue
-    if (memberPr && lower(r.user?.login) === lower(author)) continue
     if (since && r.submitted_at <= since) continue
     const state = String(r.state || '').toUpperCase()
     if (state === 'CHANGES_REQUESTED' || (r.body && r.body.trim())) return 'a review asks for changes'
@@ -321,7 +315,6 @@ function repairPlan(s, config, reason, flags = {}) {
   if ((s.record?.fixCi || 0) < cap) return [bumpFixCi(), fire('fix-ci', flags)]
   // The cap comment promises that a person's push starts the repair again,
   // so a head they pushed since the last fix-ci resets the count.
-  // (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
   if (isHuman(s.headAuthor, config) && pr.head?.sha && pr.head.sha !== lastFixCiSha(s.record)) return [record({ fixCi: 0 }), bumpFixCi(), fire('fix-ci', flags)]
   return [
     handback(s, `CI still red after ${cap} fix attempts`),
@@ -361,23 +354,6 @@ function deployPassFor(record, sha) {
 }
 
 /**
- * The deferral below has run out. `overdue` covers the Pending path, where
- * the board holds the clock, but it cannot bound this wait alone: `syncStatus`
- * nulls `pendingSince` on every pass that derives Awaiting, which is where a
- * bot PR sits while a thread waits on the reviewer. So the guard keeps its own
- * clock in the record, keyed by head: a push restarts the window, and a clock
- * that cannot be read resolves at once.
- * (why: docs/why.md#a-conflict-waits-for-the-base-to-settle)
- */
-function waitedForBase(s, config, sha) {
-  if (overdue(s, config)) return true
-  const w = s.record?.conflictWait
-  if (!w || w.sha !== sha) return false
-  const since = Date.parse(w.since || '')
-  return !since || nowOf(s).getTime() - since > (config.dispatch.pendingDueMinutes ?? 120) * 60_000
-}
-
-/**
  * A conflicted PR, draft or ready. A conflicted branch schedules no CI, so
  * nothing downstream of this — fix-ci, the critic — can ever move it: the
  * conflict goes first. One exception: a resolve-conflicts session that
@@ -389,19 +365,15 @@ export function conflictPlan(s, config) {
   const ran = (d) => d?.handler === 'resolve-conflicts' && sha && d.sha === sha
   const ended = (s.record?.dispatches || []).find((d) => ran(d) && d.outcome) || (ran(s.record?.current) ? s.record.current : null)
   if (ended) return [...(s.record?.handback ? [] : [handback(s, 'it still conflicts after resolve-conflicts ran on this head')]), note(`resolve-conflicts ${ended.outcome || 'ran'} on ${String(sha).slice(0, 7)} and it still conflicts — a push to a new head is what asks again`)]
-  // A base still moving would conflict the branch again: wait for it to
-  // settle, but never past `dispatch.pendingDueMinutes` from the first
-  // deferral. (why: docs/why.md#a-conflict-waits-for-the-base-to-settle)
+  // A burst of merges is resolved once, after it: each merge starts the `settle`
+  // job of dispatcher.yml over, and that job sweeps the repo when it ends.
+  // (why: docs/why.md#a-conflict-waits-for-the-base-to-settle)
   const quiet = config.dispatch.conflictQuietMinutes ?? 0
   const moved = Date.parse(s.baseMovedAt || '')
-  if (quiet > 0 && moved && nowOf(s).getTime() - moved < quiet * 60_000 && !waitedForBase(s, config, sha)) {
-    const running = s.record?.conflictWait?.sha === sha
-    return [
-      ...(running ? [] : [record({ conflictWait: { sha, since: nowOf(s).toISOString() } })]),
-      note(`the base moved at ${s.baseMovedAt} — resolve-conflicts waits until it has been still ${quiet} minutes`),
-    ]
+  if (moved && nowOf(s).getTime() - moved < quiet * 60_000 && !overdue(s, config)) {
+    return [note(`the base moved at ${s.baseMovedAt} — resolve-conflicts waits until it has been still ${quiet} minutes`)]
   }
-  return [...(s.record?.conflictWait ? [record({ conflictWait: null })] : []), fire('resolve-conflicts')]
+  return [fire('resolve-conflicts')]
 }
 
 /**
@@ -441,7 +413,7 @@ const MOVES = new Set(['fire', 'armAutoMerge', 'disarmAutoMerge', 'proxyApprove'
  * New activity is anything that ends Awaiting, and every way to end it is an
  * event the dispatcher already wakes on. So a plan with no move is the plan
  * the last pass ran, and running it again writes the same `commentOnce` and
- * the same anomaly. (why: docs/why.md#a-quiet-awaiting-item-is-swept-in-silence)
+ * the same anomaly.
  */
 function quietSweep(plan, s, config) {
   if (s.record?.status !== 'awaiting') return plan
@@ -479,16 +451,20 @@ function evaluateOpenPr(s, config) {
   if (!pr || pr.state !== 'open') return []
   if (!fullTreatment(pr.user?.login, config)) return []
   if (s.locked) return [recheck()]
-  // A member's draft is their own work in progress until it is ready or they
-  // mention the bot. (why: docs/why.md#a-members-pr-gets-the-loop)
-  if (pr.draft && !isBot(pr.user?.login, config)) return [note('a member draft — left alone until it is ready')]
+  // A pause takes auto-merge off whoever armed it, as `pausePr` does for the
+  // `hold` verb: the ruleset merges past a note. `evaluatePr` disarmed a
+  // `botArmedOwnerPr` already, so this covers the loop's own arming and the
+  // owner's. (why: docs/why.md#a-pr-is-paused-by-a-label)
+  if (paused(s, config)) {
+    const armed = Boolean(s.pr?.autoMergeArmed) && !botArmedOwnerPr(s, config)
+    return [note(`\`${config.labels.paused}\` — left alone until a person removes the label`), ...(armed ? [disarmAutoMerge()] : [])]
+  }
   // Nothing runs on a stacked PR: no critic, no repair, no arming. Said once.
   // (why: docs/why.md#a-stacked-pr-is-never-armed)
   if (stackedPr(s)) return [commentOnce(`stacked ${pr.base.ref}`, `This PR is stacked on \`${pr.base.ref}\`. Merge it into that branch, or retarget it to \`${pr.base.defaultBranch}\`: the loop does not work stacked PRs, so nothing runs here until then.`)]
   // The session that holds the linked issue still owns this branch. A repo
   // with no CI is green the moment the PR opens, so without this the critic
   // fires while implement is still pushing.
-  // (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
   if (s.linkedLocked?.length) return [note(`${refText(s.linkedLocked[0], s.repo)} is still locked — its session owns this branch`)]
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
@@ -574,6 +550,9 @@ function evaluateGreenPr(s, config) {
     const plan = pr.contractSyncOnly ? [markReady()]
       : botTranslationOnly(s, config) ? [markReady(), ...translationPlan(s, config)]
       : pr.docsOnly ? [markReady(), ...docsPlan(s)]
+      // The owner's own PR has no one to ask: the bot approves it instead.
+      // (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
+      : proxyApproves(pr.user?.login, config) ? [markReady(), ...proxyPlan(s, config)]
       : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
     if (blockers) {
@@ -584,14 +563,14 @@ function evaluateGreenPr(s, config) {
     return plan
   }
 
-  // A member's PR reaches ready without the bot's draft pass, so it gets the
-  // critic here, once, and the reviewer request only after it: the same gates
-  // as a bot draft's markReady. CI is green (evaluatePr got here), address-review
-  // has answered the threads (it ran first), and the critic has run or the PR is
-  // under `review.skipWhen`. (why: docs/why.md#a-members-pr-gets-the-loop)
-  // A bot PR opened ready skipped the draft pass too, and gets the same critic
-  // unless a person has already approved it.
-  // (why: docs/why.md#a-bot-pr-opened-ready-still-gets-the-critic)
+  // A PR a person opened ready, or marked ready early, skipped the draft pass,
+  // so it gets the critic here, once, and the reviewer request only after it:
+  // the same gates as markReady. CI is green (evaluatePr got here),
+  // address-review has answered the threads (it ran first), and the critic has
+  // run or the PR is under `review.skipWhen`.
+  // (why: docs/why.md#a-members-pr-gets-the-loop)
+  // A bot PR opened ready gets the same critic, unless a person has already
+  // approved it.
   const member = !isBot(pr.user?.login, config)
   const owed = member || s.normalized?.reviewDecision !== 'APPROVED'
   if (owed && !ownReview(s, config) && !underThreshold(pr, config)) return [fire('review-pr')]
@@ -611,7 +590,6 @@ function evaluateGreenPr(s, config) {
   if (mayArm && !s.pr?.autoMergeArmed) return plan.concat(armAutoMerge())
   // Approved, and a thread still waits on you: the ruleset will not merge it
   // until that thread is resolved, so say which.
-  // (why: docs/why.md#an-approved-pr-names-what-holds-it)
   if (s.normalized?.reviewDecision === 'APPROVED') {
     for (const t of threadsWaiting(s, config)) {
       const url = t.comments?.[0]?.url
@@ -623,7 +601,7 @@ function evaluateGreenPr(s, config) {
 
 // ---- issue verbs ------------------------------------------------------
 
-/** An unticked open question is a decision still owed, so nothing is built yet. (why: docs/why.md#a-decision-is-settled-before-the-build) */
+/** An unticked open question is a decision still owed, so nothing is built yet. */
 function refuseOpenQuestions(s, config, facts) {
   const p = config.dispatch.commandPrefix
   return [
@@ -727,29 +705,22 @@ function approveChildren(s, config, facts) {
   return plan
 }
 
-/** A PR is merged or closed, never parked. (why: docs/why.md#a-pr-is-merged-or-closed-never-held) */
-function refusePrPark(s, config, facts, verb) {
-  return [commentOnce(`pr-park ${facts.commentId || ''}`, `Not ${verb === 'hold' ? 'held' : 'blocked'}: a PR is merged or closed, never parked. Close it if it should wait, and reopen it when it can go.`)]
-}
-
 /**
- * `block on <ref>` is mechanical, and keeps an approval: the ticket starts
- * when the last blocker closes. `block until <reason>` and `block <reason>`
- * ask a session to turn the reason into a relationship or a hold.
- * (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
+ * `hold` on a PR adds the `paused` label; a person removes it. A date or an
+ * issue to wait for is refused: nothing on a PR would read it. Auto-merge goes off with it, or GitHub would merge
+ * what was asked to wait. (why: docs/why.md#a-pr-is-paused-by-a-label)
  */
-function blockVerb(s, config, facts) {
+function pausePr(s, config, facts) {
   const p = config.dispatch.commandPrefix
-  const b = parseBlock(facts.body, config.dispatch, config.org)
-  const key = facts.commentId || ''
-  if (b.form === 'on') {
-    if (!b.refs.length) return [commentOnce(`block-refused ${key}`, `Not blocked: name the blocker as a full issue URL or \`owner/repo#N\`, for example \`${p} block on ${config.org}/SahajCloud#632\`.`)]
-    const refs = b.refs.map(refOf).join(', ')
-    const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
-    return [relationships(b.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
-  }
-  if (s.locked) return [recheck()]
-  return [fire(isRoadmap(s, config) ? 'revise-roadmap' : 'revise', { mode: 'block' })]
+  const name = config.labels.paused
+  const key = `pr-park ${facts.commentId || ''}`
+  if (['date', 'on'].includes(parseHold(facts.body, config.dispatch, config.org, nowOf(s)).form)) return [commentOnce(key, `Not paused: a PR cannot wait for a date or an issue. Say \`${p} hold\` to pause it until you remove the \`${name}\` label.`)]
+  const armed = Boolean(s.pr?.autoMergeArmed)
+  return [
+    label([name], []),
+    ...(armed ? [disarmAutoMerge()] : []),
+    commentOnce(key, `Paused: no review, repair or merge from me here${armed ? ', and auto-merge is off' : ''}. Remove the \`${name}\` label when I should carry on, and mention me to start at once.`),
+  ]
 }
 
 /**
@@ -766,15 +737,23 @@ function defaultHoldDate(s, config) {
 }
 
 /**
- * `hold [until] <N days|weeks|months|date>` parks the ticket on a date, and
- * withdraws any approval: a held ticket comes back to you, never straight
- * into a build. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
+ * `hold [until] …` parks a ticket. On a date, the approval is withdrawn: it
+ * comes back to you, never straight into a build. On an issue, the approval
+ * is kept, and the ticket starts when the last one closes. Any other words go
+ * to a session, which turns them into one of those.
+ * (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
  */
 function holdVerb(s, config, facts) {
   const p = config.dispatch.commandPrefix
   const key = facts.commentId || ''
-  const h = parseHold(facts.body, config.dispatch, nowOf(s))
-  if (h.form === 'invalid') return [commentOnce(`hold-refused ${key}`, `Not held: \`${h.text}\` is not a date. Say \`${p} hold\`, \`${p} hold 3 weeks\`, \`${p} hold 2 months\` or \`${p} hold until 2026-12-01\`.`)]
+  const h = parseHold(facts.body, config.dispatch, config.org, nowOf(s))
+  if (h.form === 'on') {
+    if (!h.refs.length) return [commentOnce(`block-refused ${key}`, `Not held: name the issue as a full URL or \`owner/repo#N\`, for example \`${p} hold until ${config.org}/SahajCloud#632\`.`)]
+    const refs = h.refs.map(refOf).join(', ')
+    const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
+    return [relationships(h.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
+  }
+  if (h.form === 'reason') return s.locked ? [recheck()] : [fire(isRoadmap(s, config) ? 'revise-roadmap' : 'revise', { mode: 'block' })]
   const date = h.form === 'default' ? defaultHoldDate(s, config) : h.date
   const days = config.issueFields?.holdUntil?.maxHorizonDays ?? 180
   const today = nowOf(s).toISOString().slice(0, 10)
@@ -793,7 +772,6 @@ function holdVerb(s, config, facts) {
  * relationship and this line made none. The message says that, rather than
  * "not blocked": a sibling line that did resolve can be applying `blocked`
  * in the same plan.
- * (why: docs/why.md#an-unresolved-blocker-line-is-reported)
  *
  * Keyed on the targets, not the whole line: there is no comment id on this
  * path, and the author rewording the reason must not re-post the advice.
@@ -820,7 +798,7 @@ function refuseUnresolvedBlockers(s, config) {
  *
  * `target.reason` names the event row: `issues.opened`, `issue_comment`,
  * `pull_request.synchronize`, `review`, `review_comment`, `thread`, `ci`,
- * `queue-failed`, `unlock`, `unblock-check`, `conflict-scan`, `reconcile`,
+ * `queue-failed`, `unlock`, `unblock-check`, `reconcile`,
  * `sweep-*`. `target.facts` carries what the payload said — used only to pick
  * the row; state comes from the snapshot.
  *
@@ -895,6 +873,9 @@ export function decide(target, s, config) {
   if (gaveUp && plan.some(refires) && !plan.some((a) => a.type === 'record' && a.patch?.handback === null)) {
     plan = plan.filter((a) => !refires(a)).concat(note(`${gaveUp} ran out of attempts — it waits for you`))
   }
+  // `evaluateOpenPr` derives nothing on a paused PR; this holds the rest, a
+  // retry and a continuation among them. (why: docs/why.md#a-pr-is-paused-by-a-label)
+  if (paused(s, config)) plan = plan.filter((a) => a.type !== 'fire' && a.type !== 'retry')
   // A fresh implement or address-review starts its own count of continuations.
   if (s.record?.continues && plan.some((a) => a.type === 'fire' && CONTINUES.has(a.handler) && !a.flags?.continuation)) plan = plan.concat(record({ continues: 0 }))
   if (untouched(s, config)) return plan
@@ -929,7 +910,7 @@ function startApproved(s, config, commentId) {
 /**
  * A Pending wait the machinery owns has sat past `dispatch.pendingDueMinutes`
  * with nothing moving it. Check again, up to `dispatch.maxAttempts` times,
- * then hand it to you with the reason. (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
+ * then hand it to you with the reason.
  */
 function overdue(s, config) {
   const since = s.record?.pendingSince
@@ -975,7 +956,7 @@ function route(target, s, config) {
       // An outsider's own markers are already text, so there is nothing to refuse.
       if (!outsider) plan.push(...refuseUnresolvedBlockers(s, config))
       // Nothing the loop files is revised on arrival any more: every author
-      // writes through write-ticket, so a proposal arrives fully specified.
+      // writes through loop-write-ticket, so a proposal arrives fully specified.
       // (why: docs/why.md#one-author-writes-every-implementation-ticket)
       if (!bornBlocked && needsIntake(s, config)) plan.push(s.locked ? recheck() : fire('revise-roadmap', { mode: 'intake' }))
       return plan
@@ -1048,7 +1029,9 @@ function route(target, s, config) {
         // review or a thread reply on a PR it works needs none.
         // (why: docs/why.md#a-bot-pr-answers-a-mention-or-a-review)
         if (!v.mentioned) return [note(`${fullTreatment(s.pr?.user?.login, config) ? 'worked' : 'outside'} PR comment, no mention — ignored`)]
-        if (v.verb === 'hold' || v.verb === 'block') return refusePrPark(s, config, facts, v.verb)
+        if (v.verb === 'hold') return pausePr(s, config, facts)
+        // Asked while paused: say why nothing happens, or the ask is lost.
+        if (paused(s, config)) return [commentOnce(`paused ${facts.commentId || ''}`, `This PR is paused, so I did nothing. Remove the \`${config.labels.paused}\` label, then mention me again.`)]
         // `approve` vouches for the author's own PR only; anyone else approves
         // in GitHub's review. (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
         if (v.verb === 'approve') {
@@ -1057,9 +1040,7 @@ function route(target, s, config) {
           }
           if (s.pr?.draft) return [note('approve on a draft — read once it is ready')]
         }
-        // A member's draft is left alone, so a mention there is a request on its own.
-        const memberDraft = s.pr?.draft && !isBot(s.pr?.user?.login, config)
-        if (fullTreatment(s.pr?.user?.login, config) && !memberDraft) return clearHandback(s).concat(evaluatePr(s, config))
+        if (fullTreatment(s.pr?.user?.login, config)) return clearHandback(s).concat(evaluatePr(s, config))
         if (s.locked) return [recheck()]
         return clearHandback(s).concat(v.verb === 'review' ? [fire('review-pr', { onDemand: true })] : [fire('address-review', { delegated: true })])
       }
@@ -1067,7 +1048,6 @@ function route(target, s, config) {
       const v = parseVerb(facts.body, config.dispatch, 'issue')
       if (!v.mentioned) return [note('no mention — ignored')]
       plan.push(label([], [L.proposal]), react('eyes'), ...clearHandback(s))
-      if (v.verb === 'block') return plan.concat(blockVerb(s, config, facts))
       if (v.verb === 'hold') return plan.concat(holdVerb(s, config, facts))
       if (v.verb === 'implement') return plan.concat(isRoadmap(s, config) ? implementGoal(s, config, facts) : implementTicket(s, config, facts))
       // `revise`, `review`, or a bare mention: the ticket is changing, so any
@@ -1080,7 +1060,7 @@ function route(target, s, config) {
     }
     // One child of a roadmap ticket, approved with the rest by `implement` on
     // the parent. A blocked child is approved now and starts when its blocker
-    // closes. (why: docs/why.md#children-are-approved-together)
+    // closes.
     case 'approve': {
       if (s.item.state !== 'open') return [note('closed — nothing to approve')]
       if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
@@ -1162,7 +1142,6 @@ function route(target, s, config) {
       plan.push(...clearHandback(s))
       if (facts.merged) {
         for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(refOf(li), li.sentry.id))
-        plan.push(targets(s.otherOpenBotPrs.map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'conflict-scan' }))))
       } else if (isBot(s.pr?.user?.login, config)) {
         plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-abandoned', facts: { pr: { repo: s.repo, number: s.pr.number } } }))))
       }
@@ -1173,9 +1152,6 @@ function route(target, s, config) {
     case 'linked-abandoned':
       if (s.item.state !== 'open') return [...withdraw(s), note('the ticket closed with its PR')]
       return [...withdraw(s), commentOnce(`abandoned ${refOf(facts.pr)}`, `${refText(facts.pr, s.repo)} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
-    // Drafts too: evaluatePr already leaves a branch a session holds alone.
-    case 'conflict-scan':
-      return evaluatePr(s, config)
     case 'unlock': {
       if (ownUnlock(s)) return [note('the dispatcher removed its own lock — no session ended')]
       const finished = facts.handler || s.record?.current?.handler || null
@@ -1187,7 +1163,7 @@ function route(target, s, config) {
       }
       // A PR's next turn is derived like any other pass. An approved PR a
       // session just touched stays the machinery's: it is never asked about
-      // again for a merge commit. (why: docs/why.md#a-resolved-conflict-is-not-a-new-question)
+      // again for a merge commit.
       if (s.kind === 'pr') {
         // A head already at the requested commit means an earlier run landed it.
         // (why: docs/why.md#the-relay)
@@ -1201,7 +1177,6 @@ function route(target, s, config) {
       // An implement session answers with a PR, never a comment on the issue,
       // so the verb that started it still reads as pending. Re-dispatching it
       // only hits the in-flight guard. The PR is the answer.
-      // (why: docs/why.md#a-pr-is-the-answer-to-an-implement-verb)
       const answered = v?.verb === 'implement' && Boolean(inFlight(s))
       if (v && !answered) return plan.concat(targets([{ repo: s.repo, kind: 'issue', number: s.item.number, reason: 'issue_comment', facts: { author: v.comment.author, body: v.comment.body, association: 'MEMBER', commentId: v.comment.id } }]))
       if (s.item.state !== 'open') return plan
@@ -1234,11 +1209,11 @@ function route(target, s, config) {
           const prs = kids.flatMap((c) => (c.prRefs || []).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))
           return plan.concat(prs.length ? [targets(prs)] : [], note('the set build answered with its PRs'))
         }
-        // write-ticket promoted it, or it was typed while a session ran.
+        // loop-write-ticket promoted it, or it was typed while a session ran.
         if (needsIntake(s, config) && finished !== 'revise-roadmap') return plan.concat(fire('revise-roadmap', { mode: 'intake' }))
       }
       if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${refOf({ repo: s.repo, number: s.item.number })} session ended without a comment`))
-      // Last: the issue's number changes once it moves. (why: docs/why.md#a-session-asks-actions-acts)
+      // Last: the issue's number changes once it moves.
       if (isRoadmap(s, config) && req?.transfer && !(s.children || []).length && req.transfer.repo !== s.repo.name) plan.push(transfer(req.transfer.repo, req.transfer.milestone))
       return plan
     }
@@ -1285,6 +1260,8 @@ function route(target, s, config) {
     case 'sweep-pr':
       return quietSweep(evaluatePr(s, config), s, config)
     case 'sweep-orphan': {
+      // Each already says what it waits for: the label, and the stacked notice.
+      if (paused(s, config) || stackedPr(s)) return [note('paused or stacked — not an orphan')]
       // `sweep-pr` already ran the derivation this pass. If it found work, say
       // nothing — a draft moving forward is not an orphan.
       const p = evaluatePr(s, config)
@@ -1311,7 +1288,7 @@ function route(target, s, config) {
         // Mergeability GitHub still calls unknown is not clean: resolve it.
         if (overdue(s, config) && s.normalized?.reviewDecision === 'APPROVED' && s.mergeable === 'UNKNOWN') return plan.concat(note('mergeability still unknown past the due'), conflictPlan(s, config))
         const e = evaluatePr(s, config)
-        if (overdue(s, config) && !e.some((a) => MOVES.has(a.type))) return plan.concat(e, dueStep(s, config, `the PR has not moved (${s.normalized?.mergeStateStatus || s.mergeable || 'unknown'})`))
+        if (overdue(s, config) && !paused(s, config) && !e.some((a) => MOVES.has(a.type))) return plan.concat(e, dueStep(s, config, `the PR has not moved (${s.normalized?.mergeStateStatus || s.mergeable || 'unknown'})`))
         return plan.concat(e)
       }
       if (s.item.state === 'open' && rec.approved && !isRoadmap(s, config) && !blockedNow(s) && !inFlight(s) && !rec.handback) {

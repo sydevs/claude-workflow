@@ -7,6 +7,7 @@
  *   cleanup.mjs remove [--orphans] <path>...   remove worktrees, with their branch and database
  *   cleanup.mjs prune                          dead dev-server state, `git worktree prune`
  *   cleanup.mjs drop-branch [--orphans] <repo> <branch>...  delete local branches
+ *   cleanup.mjs sweep <cwd>                    take what ended sessions left, asking nobody
  *
  * Common flags: --session <id> (default $CLAUDE_CODE_SESSION_ID), --transcript <path>.
  *
@@ -37,35 +38,22 @@
  * script never talks to GitHub, and only ever deletes local branches.
  */
 
-import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
-import { branchStamps, lines, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
+import { attempt, commandOf, listeners, lsof, parentOf, run, sessionsOf } from '../../lib/processes.mjs'
+import { SAFE, branchStamps, childRepos, inside, lines, listWorktrees, nearbyRepos, remoteSlug, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
-const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', 'dev-server', 'dev-server.sh')
+const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
-const SAFE = ['--remotes', '--glob=refs/cleanup/pull/*']
 const WORKTREES = `${sep}.claude${sep}worktrees${sep}`
 
 // --- plumbing ----------------------------------------------------------------
 
-/**
- * Run a command. `out` is stdout on success; `err` says why not, ENOENT
- * included. It runs at `/` unless told otherwise: an `lsof` started inside a
- * worktree lists itself as a process holding it.
- */
-function attempt(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], cwd: '/', ...opts })
-  if (r.status === 0) return { out: r.stdout, err: null }
-  return { out: null, err: (r.stderr || r.error?.message || `${cmd} exited ${r.status}`).trim() }
-}
-const run = (cmd, args, opts) => attempt(cmd, args, opts).out
 // Only the trailing newline goes: porcelain lines can start with a space.
 const git = (cwd, ...args) => run('git', args, { cwd })?.replace(/\n$/, '') ?? null
-const inside = (p, dir) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep)
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const alive = (pid) => {
   if (!pid) return false
@@ -132,9 +120,12 @@ function transcriptFiles(transcript) {
   return files
 }
 
+function sessionId(argv) {
+  return flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID ?? fail('no session id — pass --session or run inside Claude Code')
+}
+
 function loadSession(argv) {
-  const id = flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID
-  if (!id) fail('no session id — pass --session or run inside Claude Code')
+  const id = sessionId(argv)
   const transcript = flag(argv, 'transcript') ?? findTranscript(id)
   if (!transcript || !existsSync(transcript)) fail(`no transcript for session ${id}`)
   const texts = transcriptFiles(transcript).map((f) => readFileSync(f, 'latin1'))
@@ -182,46 +173,7 @@ export function ownerOf(stamp, selfId, liveIds) {
 
 // --- processes -----------------------------------------------------------------
 
-const SESSION_KEY = 'CLAUDE_CODE_SESSION_ID='
-
-/** The Claude session whose environment a process carries, or null. */
-function sessionOf(pid) {
-  const environ = `/proc/${pid}/environ`
-  let env = []
-  try {
-    // macOS has no /proc: `ps -E` appends the environment, own processes only.
-    env = existsSync(environ)
-      ? readFileSync(environ, 'utf8').split('\0')
-      : (run('ps', ['-wwE', '-o', 'command=', '-p', String(pid)]) ?? '').split(/\s+/)
-  } catch {
-    env = []
-  }
-  return env.find((e) => e.startsWith(SESSION_KEY))?.slice(SESSION_KEY.length) ?? null
-}
-const parentOf = (pid) => Number(run('ps', ['-o', 'ppid=', '-p', String(pid)])?.trim()) || null
-const commandOf = (pid) => run('ps', ['-ww', '-o', 'command=', '-p', String(pid)])?.trim() ?? ''
-
-/** `lsof -F pn` as [pid, name] pairs. */
-function lsof(...args) {
-  const out = []
-  let pid = null
-  for (const l of lines(run('lsof', [...args, '-Fpn']))) {
-    if (l[0] === 'p') pid = Number(l.slice(1))
-    else if (l[0] === 'n' && pid) out.push([pid, l.slice(1)])
-  }
-  return out
-}
-
-function listeners() {
-  const ports = new Map()
-  for (const [pid, name] of lsof('-nP', '-iTCP', '-sTCP:LISTEN')) {
-    if (!ports.has(pid)) ports.set(pid, new Set())
-    ports.get(pid).add(Number(name.slice(name.lastIndexOf(':') + 1)))
-  }
-  const pids = [...ports.keys()]
-  const cwds = new Map(pids.length ? lsof('-a', '-d', 'cwd', '-p', pids.join(',')) : [])
-  return pids.map((pid) => ({ pid, ports: [...ports.get(pid)].sort((a, b) => a - b), cwd: cwds.get(pid) ?? null }))
-}
+const sessionOf = (pid) => sessionsOf([pid]).get(pid) ?? null
 
 /** This command and the shells above it, which stand in the worktree they act on. */
 function ownAncestry() {
@@ -249,32 +201,10 @@ function discoverRepos(session) {
   for (const cwd of session.cwds) {
     if (!existsSync(cwd)) continue
     const own = repoOf(cwd)
-    if (own) repos.add(own)
-    else
-      for (const d of readdirSync(cwd, { withFileTypes: true }))
-        if (d.isDirectory() && existsSync(join(cwd, d.name, '.git'))) repos.add(repoOf(join(cwd, d.name)))
+    for (const repo of own ? [own] : childRepos(cwd)) repos.add(repo)
   }
-  return [...repos].filter(Boolean).sort()
+  return [...repos].sort()
 }
-
-function listWorktrees(repo) {
-  const out = []
-  let cur = null
-  for (const line of lines(git(repo, 'worktree', 'list', '--porcelain'))) {
-    const [key, ...rest] = line.split(' ')
-    const val = rest.join(' ')
-    if (key === 'worktree') out.push((cur = { path: val, repo, main: out.length === 0, locked: false }))
-    else if (key === 'branch') cur.branch = val.replace(/^refs\/heads\//, '')
-    else if (key === 'HEAD') cur.head = val
-    else if (key === 'locked') cur.locked = val || true
-    else if (key === 'prunable') cur.prunable = true
-  }
-  return out
-}
-
-/** `owner/name` of origin on GitHub, for `gh --repo`. */
-const remoteSlug = (repo) =>
-  git(repo, 'remote', 'get-url', 'origin')?.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? null
 
 const defaultBranch = (repo) =>
   git(repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD')?.replace(/^origin\//, '') ?? 'main'
@@ -463,6 +393,18 @@ function scan(argv) {
   return 0
 }
 
+/** SIGTERM every pid, wait once for all, then SIGKILL what is left after 10 s. */
+function terminate(pids) {
+  for (const sig of ['SIGTERM', 'SIGKILL']) {
+    for (const p of pids.filter(alive)) {
+      try {
+        process.kill(p, sig)
+      } catch {}
+    }
+    for (let waited = 0; pids.some(alive) && waited < 10_000; waited += 50) pause(50)
+  }
+}
+
 function stop(argv) {
   const session = loadSession(argv)
   const pids = positionals(argv).map(Number)
@@ -473,16 +415,7 @@ function stop(argv) {
     else if (sessionOf(pid) !== session.id) console.log(`${pid}: REFUSED — not started by this session`)
     else trees.push(sessionTree(pid, session.id))
   }
-  // Signal every tree, then wait once: SIGTERM, and SIGKILL after 10 s.
-  const all = trees.flat()
-  for (const sig of ['SIGTERM', 'SIGKILL']) {
-    for (const p of all.filter(alive)) {
-      try {
-        process.kill(p, sig)
-      } catch {}
-    }
-    for (let waited = 0; all.some(alive) && waited < 10_000; waited += 50) pause(50)
-  }
+  terminate(trees.flat())
   for (const tree of trees) console.log(alive(tree[0]) ? `${tree[0]}: STILL RUNNING` : `${tree[0]}: stopped (${tree.join(' ')})`)
   return pids.length - trees.length
 }
@@ -509,9 +442,13 @@ function deleteBranch(repo, branches, name, { orphans, label = name }) {
 
 function remove(argv) {
   const session = loadSession(argv)
-  const orphans = argv.includes('--orphans')
   const paths = positionals(argv).map((p) => resolve(p))
   if (!paths.length) fail('remove needs at least one worktree path')
+  return removeWorktrees(session, paths, { orphans: argv.includes('--orphans') })
+}
+
+/** Remove each worktree unless something would be lost. Returns how many were kept. */
+function removeWorktrees(session, paths, { orphans }) {
   const others = otherSessions(session.id)
   const own = ownAncestry()
   const cwds = lsof('-d', 'cwd').filter(([pid]) => !own.has(pid))
@@ -588,7 +525,57 @@ function dropBranch(argv) {
   return kept
 }
 
-const COMMANDS = { scan, stop, remove, prune, 'drop-branch': dropBranch }
+// A session closed yesterday is often resumed today, and would find its
+// worktree gone. (why: docs/why.md#a-sweep-waits-two-days)
+const SWEEP_AFTER_MS = 2 * 24 * 60 * 60 * 1000
+
+/**
+ * Whether a stamp names a session that has ended and been quiet long enough.
+ * One with no transcript here is unknown, not old: it may be running now under
+ * another `CLAUDE_CONFIG_DIR`. `/workflow:cleanup` takes those.
+ */
+function isSwept(stamp, selfId, liveIds) {
+  if (!stamp || ownerOf(stamp, selfId, liveIds) !== 'orphan') return false
+  const transcript = findTranscript(stamp)
+  return Boolean(transcript) && Date.now() - statSync(transcript).mtimeMs >= SWEEP_AFTER_MS
+}
+
+/**
+ * The status row runs this as a session starts. It takes only what a session
+ * stamped, never an unstamped thing: a person may have made that by hand. And
+ * never the worktree this session was opened in, whoever made it.
+ */
+function sweep(argv) {
+  const id = sessionId(argv)
+  const here = realpathSync(positionals(argv)[0] ?? process.cwd())
+  // No transcript: a sweep judges what would be lost, never whose edit it was.
+  const session = { id, startedAt: Infinity, cwds: [], texts: [] }
+  const { ids: live } = otherSessions(id)
+  const ended = (stamp) => isSwept(stamp, id, live)
+  for (const repo of nearbyRepos(here)) {
+    const stale = listWorktrees(repo)
+      .filter((w) => !w.main && !w.prunable && existsSync(w.path) && !inside(here, w.path))
+      .map((w) => ({ ...w, stamp: worktreeStamp(w.path) }))
+      .filter((w) => ended(w.stamp))
+    const branches = [...branchStamps(repo)].filter(([, stamp]) => ended(stamp)).map(([branch]) => branch)
+    if (!stale.length && !branches.length) continue
+    // GitHub keeps a PR's head after a squash merge deletes the branch.
+    git(repo, 'fetch', '-q', 'origin', '+refs/pull/*/head:refs/cleanup/pull/*')
+    const done = stale.filter((w) => !removalBlocker(inspectCheckout(session, w, live), { orphans: true }))
+    // A worktree's own server would hold it open for ever.
+    const held = done.length ? listeners() : []
+    const sessions = sessionsOf(held.map((l) => l.pid))
+    const own = held.filter((l) => done.some((w) => l.cwd && inside(l.cwd, w.path) && sessions.get(l.pid) === w.stamp))
+    terminate(own.flatMap((l) => sessionTree(l.pid, sessions.get(l.pid))))
+    if (done.length) removeWorktrees(session, done.map((w) => w.path), { orphans: true })
+    const all = localBranches(repo, listWorktrees(repo), id, live)
+    for (const b of all) if (branches.includes(b.branch) && !branchBlocker(b, { orphans: true })) deleteBranch(repo, all, b.branch, { orphans: true })
+    git(repo, 'worktree', 'prune')
+  }
+  return 0
+}
+
+const COMMANDS = { scan, stop, remove, prune, 'drop-branch': dropBranch, sweep }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const argv = process.argv.slice(2)

@@ -117,26 +117,19 @@ const collect = (dir) => {
 }
 
 /**
- * Read the same paths from a git ref. Local only, with no network, so a
- * routine can run it.
+ * Read the directory as a git ref had it. Local only, with no network, so a
+ * routine can run it. The ref's own file list, not the working tree's: a skill
+ * renamed or deleted since would otherwise lose every rule it had with no word
+ * said.
  *
- * `git show <rev>:<path>` resolves its path against the worktree root, while
- * `mdFiles` walks from the cwd. Run from a subdirectory the two disagreed,
- * every `git show` failed, and the `catch` below reported the empty before-set
- * as a clean delta at exit 0 — the same silent all-clear an unresolvable ref
- * used to give. Relativising against `root` is what leaves the `catch` one
- * meaning: the file did not exist at the base.
+ * `git ls-tree` and `git show` both resolve a path against the worktree root,
+ * while `dir` is the caller's, so it is made relative to `root` first.
  */
 const collectRef = (ref, dir, root) => {
+  const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8' })
   const all = new Set()
-  for (const f of mdFiles(dir)) {
-    const atRoot = relative(root, resolve(f))
-    let text = ''
-    try {
-      text = execFileSync('git', ['show', `${ref}:${atRoot}`], { cwd: root, encoding: 'utf8' })
-    } catch { continue }
-    for (const d of directives(text)) all.add(d)
-  }
+  const files = git('ls-tree', '-r', '--name-only', '-z', ref, '--', relative(root, resolve(dir)) || '.').split('\0')
+  for (const f of files.filter((f) => f.endsWith('.md'))) for (const d of directives(git('show', `${ref}:${f}`))) all.add(d)
   return all
 }
 

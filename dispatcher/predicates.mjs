@@ -97,6 +97,11 @@ export function isHuman(login, config) {
 export function fullTreatment(login, config) {
   return isBot(login, config) || respondTo(login, config)
 }
+/** A PR a person told the loop to leave alone, by its label. (why: docs/why.md#a-pr-is-paused-by-a-label) */
+export function paused(s, config) {
+  const name = config.labels?.paused
+  return s.kind === 'pr' && Boolean(name) && (s.item?.labels || []).includes(name)
+}
 /** The snapshot's own clock, so a test fixes `now` and every date a plan writes follows it. */
 export const nowOf = (s) => s.now || new Date()
 

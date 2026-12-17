@@ -2,7 +2,6 @@
 
 > Adapted from `visual-pr` in [humanlayer/skills](https://github.com/humanlayer/skills), MIT —
 > see `change-outline.LICENSE`. Ported, not installed.
-> (why: docs/why.md#show-the-shape-not-the-file-list)
 
 The outline is the reviewer's map of the diff. It shows the **shape** of the change, so the
 reviewer knows what to expect before they open a file. Build it from the full

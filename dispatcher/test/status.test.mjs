@@ -94,7 +94,8 @@ test('a PR: review is yours, the queue is the machinery\'s, and a question threa
   assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, threads: [question] })), 'awaiting')
   assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, mergeable: 'CONFLICTING' })), 'pending', 'a conflict is the machinery\'s, approved or not')
   assert.equal(key(pr({ pull: { draft: true } })), 'pending', 'a bot draft is still being built')
-  assert.equal(key(pr({ pull: { draft: true, user: { login: 'Ardnived' } } })), 'awaiting', 'a member\'s draft is theirs')
+  assert.equal(key(pr({ pull: { draft: true, user: { login: 'Ardnived' } } })), 'pending', 'a member\'s draft is the loop\'s too')
+  assert.equal(key(pr({ item: { number: 5, state: 'open', labels: ['paused'] }, pull: { draft: true } })), 'awaiting', 'paused is a person\'s turn')
   assert.equal(key(pr({ pull: { user: { login: 'dependabot[bot]' } }, normalized: { reviewDecision: 'APPROVED' } })), 'awaiting', 'an outside PR is only ever yours')
   assert.equal(key(pr({ repo: { ...repo, name: 'claude-workflow' }, normalized: { reviewDecision: 'APPROVED' } })), 'pending', 'claude-workflow is armed like the rest')
   const noMerge = { ...config, mergePolicy: { ...config.mergePolicy, loopMayNotMerge: ['claude-workflow'] } }
@@ -169,7 +170,6 @@ test('a planned goal whose tickets are all still proposals awaits its verdict', 
 
 // claude-workflow#362: an armed bot PR an Actions check approved read Awaiting
 // "review", because the derived reviewDecision counts the reviewer only.
-// (why: docs/why.md#a-check-approved-pr-reads-as-approved)
 test('a PR an Actions check carries is the machinery\'s: owed, then approved', () => {
   const docs = (check, rest = {}) => pr({ pull: { docsOnly: true, docsCheck: { ever: true, staleIds: [], decision: null, approvedAtHead: false, ...check } }, ...rest })
   assert.deepEqual(deriveStatus(docs({}), config, now), { key: 'pending', reason: "the docs check's approval is owed", due: true })

@@ -3,7 +3,7 @@
 #
 # A PR that changes a copied contract must change it to exactly what its sync
 # command writes. A PR that leaves the copy alone passes, however far the
-# source has moved: drift on `main` is the contract sync's and audit-contracts'
+# source has moved: drift on `main` is the contract sync's and nightly-audit-contracts'
 # to fix, never every open PR's. A broken edit here blocks merges in every
 # consumer at once.
 #

@@ -9,7 +9,7 @@
  */
 
 import { loadRecord } from './record.mjs'
-import { isBot, fullTreatment, dispatcherLogins } from './predicates.mjs'
+import { fullTreatment, dispatcherLogins } from './predicates.mjs'
 import { listLeases } from './lease.mjs'
 import { cheapView, driftTargets } from './reconcile.mjs'
 
@@ -89,13 +89,12 @@ export async function listSweepTargets({ github, config, repo, now = new Date() 
   const orphanHours = config.dispatch.orphanDraftHours ?? 6
   for (const pr of openPrs) {
     if (!fullTreatment(pr.user?.login, config) || lockedNumbers.has(pr.number)) continue
-    // A member's draft is theirs until it is ready. (why: docs/why.md#a-members-pr-gets-the-loop)
-    if (pr.draft && !isBot(pr.user?.login, config)) continue
+    // Armed, it still goes: a merge the bot armed has to come off whoever paused it.
+    if (!pr.auto_merge && (pr.labels || []).some((l) => l.name === config.labels.paused)) continue
     // Every open, unlocked PR the loop works is re-derived each pass, draft
     // included. Resolving a review thread fires no workflow, and neither does
     // a write the dispatcher was refused, so this is the only thing that sees
-    // either. (why: docs/why.md#a-resolved-thread-fires-no-workflow,
-    //  docs/why.md#a-draft-that-is-ready-is-not-an-orphan)
+    // either. (why: docs/why.md#a-resolved-thread-fires-no-workflow)
     push('pr', pr.number, 'sweep-pr')
     // The orphan notice is the other half: a draft with nothing left to do and
     // nobody working on it. `sweep-pr` above acts; this one only tells a human.

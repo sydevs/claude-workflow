@@ -23,7 +23,7 @@
  *
  * It resolves a ref and nothing else. It never fetches — a routine has no
  * network inside these scripts — so it can only be as fresh as the last
- * `git fetch`. `start-run` step 6 is what makes `refs/remotes/origin/*`
+ * `git fetch`. `shared-start-run` step 6 is what makes `refs/remotes/origin/*`
  * current, and this module trusts that step rather than repeating it.
  * (why: docs/why.md#a-routine-clone-is-not-a-developers-checkout)
  */
@@ -53,7 +53,7 @@ const rev = (root, ref) => git(root, ['rev-parse', '--verify', '--quiet', `${ref
 /**
  * Git's pseudorefs, which name a commit directly and have no branch of that
  * name to prefer. `--base HEAD` once resolved to `refs/remotes/origin/HEAD`,
- * which exists in every routine clone because `start-run` step 6 creates it —
+ * which exists in every routine clone because `shared-start-run` step 6 creates it —
  * so the baseline became the default branch's branch point, silently, and the
  * divergence warning could not fire because `refs/heads/HEAD` never exists.
  */

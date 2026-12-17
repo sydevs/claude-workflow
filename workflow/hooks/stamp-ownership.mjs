@@ -20,32 +20,13 @@
  * when nothing would be lost.
  */
 
-import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
-import { dirname, join, resolve } from 'path'
+import { join, resolve } from 'path'
 import { readInput } from './lib/workflow-config.mjs'
-import { git, lines, repoOf, stampBranch, stampWorktree } from '../lib/stamps.mjs'
+import { git, lines, nearbyRepos, stampBranch, stampWorktree } from '../lib/stamps.mjs'
 
 const CREATES = /\b(?:worktree|branch|switch|checkout)\b/
-
-const childRepos = (dir) => {
-  try {
-    return readdirSync(dir, { withFileTypes: true })
-      .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, '.git')))
-      .map((d) => repoOf(join(dir, d.name)))
-  } catch {
-    return []
-  }
-}
-
-/**
- * The repos a call could touch: the cwd's own and its siblings, or the repos
- * directly under a cwd that is not one (a multi-root workspace).
- */
-function nearbyRepos(cwd) {
-  const own = repoOf(cwd)
-  return [...new Set((own ? [own, ...childRepos(dirname(own))] : childRepos(cwd)).filter(Boolean))]
-}
 
 /** Each repo's worktree paths and local branches. */
 function snapshot(repos) {

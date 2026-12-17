@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: End-of-session cleanup for a local session. Stops the dev and Ladle servers this session started, removes its worktrees, local branches and dev databases once their work is safely pushed, prunes what older sessions left behind, and reports what is still outstanding — unpushed or uncommitted work, PRs that need you, follow-up tickets discussed but never filed, and cross-repo steps still owed. Touches nothing another running session made or uses, and never deletes a branch on GitHub. User-invoked only.
+description: 'End a session: stop its servers, remove finished worktrees and branches, and list what is still left to do.'
 disable-model-invocation: true
 allowed-tools: Bash(node *skills/cleanup/cleanup.mjs*), Bash(git fetch:*), Bash(git -C:*), Bash(gh pr list:*), Bash(gh api graphql:*), Bash(jq -c .contractSync*), Bash(gh search issues:*), Bash(gh search prs:*), Read, TaskStop, CronList, CronDelete, AskUserQuestion, ExitWorktree, mcp__playwright__browser_close
 ---
@@ -138,7 +138,8 @@ Report each one that applies, as a step the user still owes:
 
 ## 9. Older sessions' leftovers
 
-Prune what earlier sessions left, without asking:
+Each new session already sweeps what an ended one left two days ago, where its work is pushed. Prune
+the rest now, without asking:
 
 - `node cleanup.mjs prune` — dead server state, and records of worktrees whose directory is gone.
 - `node cleanup.mjs remove --orphans <path>…` with every `orphanWorktrees` path.

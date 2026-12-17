@@ -1,0 +1,32 @@
+// node --test workflow/lib/help.test.mjs
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { ORDER, commands, render } from './help.mjs'
+import { statusOf } from './pr-status.mjs'
+
+test('every command a person can type has a short description', () => {
+  const list = commands()
+  assert.ok(list.length > 0)
+  // The / menu and the status row show one line each.
+  for (const c of list) assert.ok(c.name && c.does.length <= 140, `${c.name}: ${c.does?.length} characters`)
+  assert.match(render(list), /^\/workflow:\S+ — /)
+})
+
+test('a list that names a command names a real one', () => {
+  const names = commands().map((c) => c.name)
+  const place = { repository: 'o/r', branch: 'b', head: 'h', isOurs: true, local: 0, storybook: 0 }
+  const { actions } = statusOf({ pulls: [{ repository: 'o/r', branch: 'a', says: 'ready to merge' }], places: [{ ...place, isDirty: true }], servers: 1 })
+  assert.equal(actions.length, 3)
+  for (const name of [...ORDER, ...actions.map((a) => a.skill)]) assert.ok(names.includes(name), name)
+})
+
+test('a prefix says who starts a skill, and hides it from the menu', () => {
+  const skills = new URL('../skills/', import.meta.url)
+  // Read by the cloud routines' prompts until those name the new paths.
+  const pointers = ['start-run', 'run-audit']
+  for (const { name } of readdirSync(skills, { withFileTypes: true }).filter((d) => d.isDirectory() && !pointers.includes(d.name))) {
+    const isHidden = /^user-invocable: false$/m.test(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'))
+    assert.equal(isHidden, /^(loop|nightly|shared)-/.test(name), name)
+  }
+})

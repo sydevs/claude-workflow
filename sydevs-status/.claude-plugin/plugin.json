@@ -1,0 +1,14 @@
+{
+  "name": "sydevs-status",
+  "description": "The status row above the prompt in sydevs sessions: your pull requests and branches, whose turn each is, and a button for the next step.",
+  "version": "1.0.0",
+  "author": {
+    "name": "Sahaja Yoga Developers",
+    "url": "https://github.com/sydevs"
+  },
+  "homepage": "https://github.com/sydevs/claude-workflow",
+  "repository": "https://github.com/sydevs/claude-workflow",
+  "license": "MIT",
+  "types": "./types/index.d.ts",
+  "dependencies": ["workflow"]
+}

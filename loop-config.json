@@ -32,9 +32,10 @@
     ]
   },
   "labels": {
-    "$comment": "journal = the diary, excluded from every worklist; lock = a session holds the item; proposal = bot-filed, no human verb yet.",
+    "$comment": "journal = the diary, excluded from every worklist; lock = a session holds the item; paused = the loop leaves this PR alone until a person removes it; proposal = bot-filed, no human verb yet.",
     "journal": "ops-journal",
     "lock": "bot:working",
+    "paused": "paused",
     "proposal": "proposal"
   },
   "assignment": {
@@ -43,6 +44,7 @@
     "respondTo": [
       "Ardnived",
       "antontcymbal",
+      "LeonardoSforza",
       "Copilot"
     ]
   },
@@ -50,49 +52,49 @@
     "$comment": "handler → skill. model also names the lane routine (ROUTINE_ID_/ROUTINE_TOKEN_<MODEL>) once both are set, else the repo's routine. scope \"repo\" = no item or lock.",
     "implement": {
       "model": "opus",
-      "skill": "implement-ticket"
+      "skill": "loop-implement-ticket"
     },
     "implement-roadmap": {
       "model": "opus",
-      "skill": "implement-roadmap"
+      "skill": "loop-implement-roadmap"
     },
     "revise": {
       "model": "opus",
-      "skill": "write-ticket"
+      "skill": "loop-write-ticket"
     },
     "revise-roadmap": {
       "model": "opus",
-      "skill": "revise-roadmap"
+      "skill": "loop-revise-roadmap"
     },
     "address-review": {
       "model": "opus",
-      "skill": "address-review"
+      "skill": "loop-address-review"
     },
     "fix-ci": {
       "model": "sonnet",
-      "skill": "fix-ci"
+      "skill": "loop-fix-ci"
     },
     "resolve-conflicts": {
       "model": "sonnet",
-      "skill": "resolve-conflicts"
+      "skill": "loop-resolve-conflicts"
     },
     "translate": {
       "model": "opus",
-      "skill": "translate-sync"
+      "skill": "loop-translate-sync"
     },
     "review-pr": {
       "model": "opus",
-      "skill": "review-pr"
+      "skill": "loop-review-pr"
     },
     "audit-nightly": {
       "model": "opus",
-      "skill": "run-audit",
+      "skill": "nightly-run",
       "cron": "0 8 * * *",
       "routine": "trig_01WzJ2EnTKEk9BJ2Xf6AQ4x6"
     },
     "audit-deps": {
       "model": "opus",
-      "skill": "audit-deps",
+      "skill": "nightly-audit-deps",
       "scope": "repo"
     }
   },
@@ -124,28 +126,26 @@
       "issue": [
         "implement",
         "revise",
-        "review",
-        "block",
         "hold"
       ],
       "pr": [
-        "address",
-        "review",
         "revise",
-        "block",
+        "review",
         "hold",
         "approve"
       ],
       "aliases": {
         "issue": {
-          "review": "revise"
+          "review": "revise",
+          "block": "hold"
         },
         "pr": {
-          "revise": "review"
+          "fix": "revise",
+          "address": "revise",
+          "block": "hold"
         }
       },
-      "unknownIssue": "revise",
-      "unknownPr": "address"
+      "unknown": "revise"
     },
     "timeoutsMinutes": {
       "implement": 360,
@@ -161,7 +161,7 @@
     },
     "maxAttempts": 3,
     "pendingDueMinutes": 120,
-    "conflictQuietMinutes": 60,
+    "conflictQuietMinutes": 10,
     "reconcileMaxPerEvent": 10,
     "sessionBranchPrefix": "claude/",
     "relayBranchPrefix": "claude/relay-",
@@ -207,6 +207,7 @@
       "dispatch / contracts-plan",
       "dispatch / contracts-sync",
       "dispatch / contracts-verify",
+      "dispatch / settle",
       "legacy",
       "state / state"
     ]
@@ -221,24 +222,24 @@
   "auditCalendar": {
     "$comment": "UTC weekday → audit skill, or a list taking turns from rotationEpoch; monthly.<weekday>.<n> overrides the nth such weekday; chores.<weekday> run first, every week.",
     "monday": [
-      "audit-deps",
-      "audit-contracts"
+      "nightly-audit-deps",
+      "nightly-audit-contracts"
     ],
-    "tuesday": "audit-code",
-    "wednesday": "audit-sentry",
-    "thursday": "audit-code",
-    "friday": "cut-release",
-    "saturday": "audit-code",
-    "sunday": "improve-loop",
+    "tuesday": "nightly-audit-code",
+    "wednesday": "nightly-audit-sentry",
+    "thursday": "nightly-audit-code",
+    "friday": "nightly-release",
+    "saturday": "nightly-audit-code",
+    "sunday": "nightly-improve-loop",
     "chores": {
       "monday": [
-        "sync-english"
+        "nightly-sync-english"
       ]
     },
     "rotationEpoch": "2026-10-05"
   },
   "auditAngles": {
-    "$comment": "audit-code's rotations, one angle per run of its own day from rotationEpoch; run-audit/calendar.mjs reads them.",
+    "$comment": "nightly-audit-code's rotations, one angle per run of its own day from rotationEpoch; nightly-run/calendar.mjs reads them.",
     "tuesday": {
       "family": "risk",
       "angles": [
@@ -410,7 +411,7 @@
     }
   },
   "englishSync": {
-    "$comment": "sync-english: where each translations global is read in production, and the repo whose schema defaults its English overrides become; schema only where no contractSync source row names that repo's path.",
+    "$comment": "nightly-sync-english: where each translations global is read in production, and the repo whose schema defaults its English overrides become; schema only where no contractSync source row names that repo's path.",
     "api": "https://cloud.sydevelopers.com/api/globals",
     "keyEnv": "SAHAJCLOUD_API_KEY",
     "globals": {
@@ -459,7 +460,7 @@
     }
   },
   "issueFields": {
-    "$comment": "Native org issue fields: readable and writable, not searchable. A PUT replaces every field (format-ticket/SKILL.md).",
+    "$comment": "Native org issue fields: readable and writable, not searchable. A PUT replaces every field (shared-format-ticket/SKILL.md).",
     "priority": {
       "fieldId": 14337938,
       "options": [
@@ -498,7 +499,7 @@
     "$comment": "skipWhen = no critic and no /simplify at or under both; selfReview = finalize-pr's /code-review levels, normal and tiny.",
     "bodyHeader": "## 🧐 Adversarial review",
     "questionMarker": "<!-- sydevs-question -->",
-    "profilePath": "workflow/skills/review-pr/reviewer-profile.md",
+    "profilePath": "workflow/skills/loop-review-pr/reviewer-profile.md",
     "skipWhen": {
       "maxFiles": 3,
       "maxLines": 100
@@ -513,7 +514,7 @@
       "doc": 8
     },
     "scout": {
-      "$comment": "The most write-ticket's scout returns of each list.",
+      "$comment": "The most loop-write-ticket's scout returns of each list.",
       "challenges": 5,
       "entries": 12
     },

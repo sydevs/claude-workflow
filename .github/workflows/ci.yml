@@ -65,23 +65,24 @@ jobs:
           bash -euo pipefail -c "$gate"
       # CLAUDE.md: an installed plugin is keyed by `version`, so a change to
       # anything the plugin ships that leaves it alone never reaches an
-      # install. `workflow/lib` ships too: skills call its scripts as
-      # `${CLAUDE_PLUGIN_ROOT}/lib/<script>`. Tests are excluded — they run
-      # from the checkout, never from an install.
+      # install. Tests and evals are excluded — they run from the checkout,
+      # never from an install.
       - name: Plugin version is bumped with plugin changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha || github.event.merge_group.head_sha }}
         run: |
           set -euo pipefail
-          changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- workflow/skills workflow/hooks workflow/lib ':!*.test.mjs')
-          [ -n "$changed" ] || { echo "Nothing the plugin ships changed."; exit 0; }
-          version() { git show "$1:workflow/.claude-plugin/plugin.json" | node -e 'console.log(JSON.parse(require("fs").readFileSync(0, "utf8")).version)'; }
-          before=$(version "$BASE_SHA")
-          after=$(version "$HEAD_SHA")
-          if [ "$before" = "$after" ]; then
-            echo "::error file=workflow/.claude-plugin/plugin.json::Plugin files changed but version is still $before. An installed plugin never updates without a version bump (CLAUDE.md)."
-            echo "$changed"
-            exit 1
-          fi
-          echo "version $before -> $after"
+          version() { git show "$1:$2/.claude-plugin/plugin.json" 2>/dev/null | jq -r .version; }
+          for plugin in workflow sydevs-status; do
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- $plugin ':!*.test.*' ":!$plugin/evals")
+            [ -n "$changed" ] || { echo "$plugin: nothing it ships changed."; continue; }
+            before=$(version "$BASE_SHA" $plugin || true) # empty for a new plugin
+            after=$(version "$HEAD_SHA" $plugin)
+            if [ "$before" = "$after" ]; then
+              echo "::error file=$plugin/.claude-plugin/plugin.json::Plugin files changed but version is still $before. An installed plugin never updates without a version bump (CLAUDE.md)."
+              echo "$changed"
+              exit 1
+            fi
+            echo "$plugin: version ${before:-none} -> $after"
+          done

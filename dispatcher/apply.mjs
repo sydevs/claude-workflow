@@ -10,7 +10,7 @@ import { ensureJournalDay, postAnomaly } from './journal.mjs'
 import { buildRecord, fireRoutine, routineFor } from './fire.mjs'
 import { takeLease, releaseLease, leaseRef } from './lease.mjs'
 import { stripBlockedBy, dispatcherMark } from './markers.mjs'
-import { isLogin, isHuman, lower, dispatcherLogins, refOf } from './predicates.mjs'
+import { isLogin, isHuman, lower, paused, dispatcherLogins, refOf } from './predicates.mjs'
 import { deriveStatus } from './status.mjs'
 import { applyRelay } from './relay.mjs'
 import { TRANSLATION_APPROVAL_MARKER } from './translations.mjs'
@@ -57,7 +57,7 @@ function fireable(config, handler, log) {
  * Release the lease, and say so when it will not go. This is the one failure
  * in the lease that nothing used to report: the next `takeLease` answers 422
  * `already exists`, which reads as contention and posts no anomaly, so the
- * item stops for good in silence. (why: docs/why.md#a-failed-release-says-so)
+ * item stops for good in silence.
  */
 async function release(gh, config, t, { now, dryRun, log }) {
   if (dryRun) return true
@@ -200,7 +200,6 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
       }
       // A roadmap ticket lives in its milestone's repo. A session cannot move
       // an issue, so it asks, and this runs last: the number changes.
-      // (why: docs/why.md#a-session-asks-actions-acts)
       case 'transfer': {
         log(`transfer to ${t.repo.owner}/${a.repo}${a.milestone ? ` (milestone "${a.milestone}")` : ''}`)
         if (dryRun) break
@@ -466,7 +465,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         // the whole point of a timeout, and a ref the dead session left is
         // what would refuse every later fire.
         await release(gh, config, t, { now, dryRun, log })
-        // Every timeout, re-fired or the last: improve-loop counts them per
+        // Every timeout, re-fired or the last: nightly-improve-loop counts them per
         // handler to tune `dispatch.timeoutsMinutes`. A journal failure must
         // not cost the re-fire.
         if (cur && !dryRun) {
@@ -489,6 +488,7 @@ export async function apply({ gh, target, snapshot, plan, config, env, dryRun, c
         // checked the same way. The lease is already released above, so a
         // refusal leaves the item unlocked rather than stuck.
         if (!fireable(config, cur.handler, log)) break
+        if (paused(snapshot, config)) { log('paused — not fired again'); break }
         await doFire({ gh, t, snapshot, handler: cur.handler, flags: cur.flags || {}, attempt, config, env, dryRun, log, now, fetchImpl, rec })
         break
       }
@@ -596,7 +596,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
 
   // The lease, before the label. `gather` read `locked` once and `decide` ran
   // on that snapshot, so every API call since has been open window — and no
-  // concurrency group can serialize a `conflict-scan` or a cross-repo target
+  // concurrency group can serialize a cross-repo target
   // anyway. This ref create is the compare-and-swap that settles it: one 201,
   // one 422. (why: docs/why.md#the-lease-is-a-ref-not-a-label)
   const item = { owner: t.repo.owner, repo: t.repo.name, number: t.number }
@@ -607,7 +607,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
     log(`refused ${handler} — ${why}`)
     if (!rec.recheck) rec.recheck = true
     // Never silent: the item reads Pending with a retry, so a lease that never
-    // comes free is still checked again. (why: docs/why.md#a-refused-fire-is-pending-not-silent)
+    // comes free is still checked again.
     rec.pending = { handler, flags, attempt, reason: lease.contended ? 'the lease is held' : 'the lease is unavailable', retryAfter: new Date(now.getTime() + 10 * 60_000).toISOString(), bumpFixCi, refused: true }
     if (!lease.contended) {
       const j = await ensureJournalDay(gh, config, now)

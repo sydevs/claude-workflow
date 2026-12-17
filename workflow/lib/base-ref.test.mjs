@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { resolveBaseRef, repoRoot, BaseRefError } from './base-ref.mjs'
 import { execFileSync, spawnSync } from 'node:child_process'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,7 +24,7 @@ const body = (...rules) => rules.map((r) => `- **${r}**\n`).join('')
  * merge-base main HEAD` returning the stale commit is the exact property that
  * makes merge-base alone insufficient, and a mock would let that property be
  * assumed instead of shown. The one real-world fact it leans on is that
- * `origin` is the remote name, which `start-run` step 6 (`git remote set-head
+ * `origin` is the remote name, which `shared-start-run` step 6 (`git remote set-head
  * origin …`) settles too.
  *
  * `maintenance.auto` is off because git otherwise forks a `git maintenance
@@ -210,7 +210,7 @@ test('a slashed branch known only to origin resolves, where git alone exits 1', 
 })
 
 /**
- * `start-run` step 6 creates `refs/remotes/origin/HEAD` in every routine
+ * `shared-start-run` step 6 creates `refs/remotes/origin/HEAD` in every routine
  * clone, so a pseudoref that fell through the bare-name branch resolved to the
  * default branch instead of itself — silently, because `refs/heads/HEAD` does
  * not exist for the divergence warning to compare against.
@@ -317,6 +317,19 @@ test('rule-delta reports a clean delta on a clean tree whose local main is stale
     assert.match(r.stdout, /No directive disappeared/)
     assert.doesNotMatch(r.stdout, /ADDED/)
     assert.match(r.stderr, /Comparing against origin\/main/)
+  } finally {
+    cleanup(dir)
+  }
+})
+
+test('rule-delta follows a renamed file, and names what a deleted one held', () => {
+  const { dir } = synced()
+  try {
+    const run = () => spawnSync(process.execPath, [join(lib, 'rule-delta.mjs'), '--base', 'main', 'skills'], { cwd: dir, encoding: 'utf8' })
+    renameSync(join(dir, 'skills', 'one'), join(dir, 'skills', 'two'))
+    assert.match(run().stdout, /No directive disappeared/)
+    writeFileSync(join(dir, 'skills', 'two', 'SKILL.md'), 'Nothing left.\n')
+    assert.equal(run().status, 1)
   } finally {
     cleanup(dir)
   }

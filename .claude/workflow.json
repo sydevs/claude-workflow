@@ -2,11 +2,11 @@
   "$comment": "Per-repo values read by the sydevs `workflow` plugin and its skills. Values only — the rules that consume them live in the skills, the stories in docs/why.md. This repo is unusual: it holds the plugin itself, so a change here changes how every other repo is worked on.",
   "packageManager": "none",
   "leanGate": {
-    "command": "claude plugin validate ./workflow --strict && node --test workflow/lib/*.test.mjs",
-    "contents": "Plugin manifest + skill frontmatter validation, then the workflow/lib unit tests — the scripts that own mechanical rules (budgets, the dispatch payload, base refs). The skills are prose, and their real gate is a supervised loop run."
+    "command": "claude plugin validate ./workflow --strict && claude plugin validate ./sydevs-status --strict && claude plugin test ./sydevs-status && node --test workflow/lib/*.test.mjs",
+    "contents": "Plugin manifest + skill frontmatter validation, then the status row's tests, then the workflow/lib unit tests — the scripts that own mechanical rules (budgets, the dispatch payload, base refs). The skills are prose, and their real gate is a supervised loop run."
   },
   "securityReview": {
-    "triggerPattern": "^workflow/hooks/|^workflow/skills/.+\\.md$|^workflow/lib/|^loop-config\\.json$|^dispatcher/|^\\.github/workflows/",
+    "triggerPattern": "^workflow/hooks/|^sydevs-status/hooks/|^workflow/skills/.+\\.md$|^workflow/lib/|^loop-config\\.json$|^dispatcher/|^\\.github/workflows/",
     "rationale": "Hooks run in a maintainer's session with their credentials. Every .md under a skill directory, nested ones included, is an instruction to an agent holding write access to five repos. workflow/lib scripts handle tokens, and the dispatcher and its workflows act in every repo."
   },
   "worktreeSetup": [],

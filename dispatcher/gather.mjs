@@ -5,7 +5,7 @@
  * and mergeable. (why: docs/why.md#ci-truth-lives-in-check-runs)
  */
 
-import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
+import { ciVerdict, ignoresCheck, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
 import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor, loopRef, refOf } from './predicates.mjs'
@@ -58,7 +58,6 @@ async function newestComments(gh, { owner, repo, number }, total, perPage = WIND
  * newest, so a leg used to spend two or three calls on one endpoint — half of
  * an issue leg's REST calls, on every leg of every event run. A single page of
  * 100 holds every comment of all but the longest threads.
- * (why: docs/why.md#one-comment-read-serves-the-leg)
  */
 async function recordAndComments(gh, base, total, bot) {
   // Strictly under a page: at exactly FULL_PAGE the two reads are two calls, and
@@ -203,12 +202,11 @@ async function inSetBuild(gh, goal, childRef, lock, bot) {
 /**
  * The newest `sydevs-request` a bot comment carries, with when it was made.
  * Only the newest comments are read, which is where a session that just
- * ended left its own. (why: docs/why.md#a-session-asks-actions-acts)
+ * ended left its own.
  *
  * **A dispatcher comment is never read here**, and that term is load-bearing:
  * a dispatcher comment may quote an issue author's own line, which can carry
  * a `sydevs-request` marker `parseRequest` would honour.
- * (why: docs/why.md#an-unresolved-blocker-line-is-reported)
  */
 function latestRequest(comments, config) {
   const own = comments.filter((c) => isBot(c.author, config) && !isDispatcherComment(c.body)).sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
@@ -377,12 +375,10 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // A bot PR's files ride along for the docs check, up to a page past its cap.
   const fileCount = isBot(pr.user?.login, config) ? Math.min(100, (config.docsOnly?.maxFiles ?? -1) + 1) : 0
   const { threads, files } = pr.state === 'open' ? await reviewThreads(gh, base, fileCount) : { threads: [], files: null }
-  // A matrix job's check run is named `<job> (<params>)`, so an exact-match
-  // ignore list never sees it. The dispatcher's own legs then read as CI —
-  // and `cancel-in-progress` cancels them routinely, which read as failing.
+  // The dispatcher's own legs would read as CI, and `cancel-in-progress`
+  // cancels them routinely, which reads as failing.
   // (why: docs/why.md#our-own-check-runs-are-not-ci)
-  const ignored = config.ci?.ignoreCheckNames || []
-  const ignore = (name) => ignored.some((i) => name === i || name.startsWith(`${i} (`))
+  const ignore = ignoresCheck(config.ci?.ignoreCheckNames)
   // Read every page. `filter: 'latest'` still returns one run per NAME, and the dispatcher's
   // own matrix legs give a PR a fresh name per event, so a PR that has seen a few passes 100
   // names and the required checks land on page 2. One page then reads as no check runs at all,
@@ -477,7 +473,6 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.ci.infra = failingNames.size ? await infraFailures(gh, { owner, repo }, checkRuns.check_runs.filter((c) => failingNames.has(c.name)), config) : []
   // Who pushed the head matters only once the repair cap is reached: a
   // person's push is what the cap comment promises restarts it.
-  // (why: docs/why.md#a-push-from-a-person-resets-the-repair-count)
   // It matters on the owner's PR too, which the bot approves only over a
   // head that is not its own. (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
   // A stood-down repair asks again too: its hand-back names the pusher.
@@ -493,7 +488,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.linkedIssues = await linkedIssues(gh, base, config)
   // The lock sits on the issue, or on its goal during a set build, and the
   // session it locked owns this branch. Until it unlocks, nothing else may
-  // touch the PR. (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
+  // touch the PR.
   // A linked issue still blocked waits for its blocker to merge first.
   // (why: docs/why.md#a-cross-repo-set-is-built-together)
   s.linkedLocked = []
@@ -515,11 +510,6 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
       const { data: ticket } = await gh.rest.issues.get({ owner: li.repo.owner, repo: li.repo.name, issue_number: li.number })
       s.linkedIssueDetails.push({ ...li, sentry: parseSentry(ticket.body) })
     }
-    // Drafts too: a conflicted draft runs no CI, so nothing else would see it.
-    const open = await gh.paginate(gh.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })
-    s.otherOpenBotPrs = open.filter((p) => p.number !== number && fullTreatment(p.user?.login, config)).map((p) => p.number)
-  } else {
-    s.otherOpenBotPrs = []
   }
   return s
 }

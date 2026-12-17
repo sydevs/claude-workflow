@@ -1,6 +1,6 @@
 ---
 name: file-ticket
-description: Raise a new ticket — a bug, a small change, or a roadmap goal. Pushes back first when the work is already in the pipeline or contradicts a recorded decision, classifies it, asks each open question with a recommendation, then files it in the right tier. A docs- or test-only fix becomes a PR instead. Proposes a milestone when related goals have none. User-invoked only; it files nothing without your yes.
+description: Turn an idea, bug or goal into a well-formed ticket. Checks for duplicates, asks what is undecided, and files it on your yes.
 argument-hint: '[what you want, in your own words]'
 disable-model-invocation: true
 allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Read, Grep, Glob, AskUserQuestion
@@ -10,13 +10,13 @@ allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Read, Grep, Gl
 
 Intake only. This skill decides **whether** a ticket should exist and **which tier** it belongs
 to. The writing is done by the same skills the loop uses, so what you file is indistinguishable
-from what the loop files. The format is `/workflow:format-ticket`. Read it first.
+from what the loop files. The format is `/workflow:shared-format-ticket`. Read it first.
 
 **Ask every question with `AskUserQuestion`**: the clarifying ones, a pushback, each open
 question, the yes before filing, a milestone, the hand-over. Fall back to prose only when the tool
 is missing. Put the recommended option first, labelled `(Recommended)`, with its consequence in
 the description. A call takes at most four questions, of two to four options each, and the tool
-always adds a free-text answer. (why: docs/why.md#intake-asks-with-options)
+always adds a free-text answer.
 
 ## 0. Who is filing
 
@@ -60,16 +60,16 @@ Then say plainly what you found:
 | A goal this would serve | File it as a child of that goal, or fold it into the goal's body. |
 
 Ask it as one question: your recommendation first, `File it anyway` after it. The person can
-override any of these. Record their reason in the ticket. (why: docs/why.md#push-back-before-filing)
+override any of these. Record their reason in the ticket.
 
 ## 3. Classify
 
-Use format-ticket's rule. A request that needs a product decision, or spans more than one repo, is
+Use shared-format-ticket's rule. A request that needs a product decision, or spans more than one repo, is
 a **Roadmap** ticket. One repo's change is direct, however large. A Bug is always direct.
 
 **A docs-only fix needs no ticket** — a doc says one thing, and the code plainly does the right
 other thing. Ask `Fix it in a PR now (Recommended)` or `File a Bug anyway`. An open docs ticket
-or unapproved docs PR in that repo takes it first, as start-run routes it. Otherwise branch
+or unapproved docs PR in that repo takes it first, as shared-start-run routes it. Otherwise branch
 `claude/docs-<scope>-<slug>`, fix only the docs, and ship through `/workflow:finalize-pr`. (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
 
 **A test-only fix needs no ticket either** — the product code is right and a test, fixture or test
@@ -81,7 +81,7 @@ config is wrong or missing. Ask the same way. Branch `claude/test-<scope>-<slug>
 
 1. **Write the body** in the roadmap template, in plain language. Name the decisions you can see,
    each with options and a recommendation. Keep technical findings out of the plain-language
-   sections. If you gathered any, put them in the body's Technical notes block (format-ticket).
+   sections. If you gathered any, put them in the body's Technical notes block (shared-format-ticket).
 2. **Pick the repo.** A goal in a launch lives in that milestone's repo. Otherwise, the product
    repo whose users feel the outcome.
 3. **Run Ask** on the draft, below, then file on the yes:
@@ -110,7 +110,7 @@ Transfer only a goal with no children yet. A milestone lives in one repo, and so
 
 ## 4b. A bug or a small ticket
 
-Run `/workflow:write-ticket` in `create` mode with the repo and the intent. It researches the
+Run `/workflow:loop-write-ticket` in `create` mode with the repo and the intent. It researches the
 code, writes the full implementation ticket, runs **Ask** on it, and files it on the yes.
 
 ## Ask — the open questions, then the yes
@@ -118,7 +118,7 @@ code, writes the full implementation ticket, runs **Ask** on it, and files it on
 Before anything is filed:
 
 1. **List the decisions the draft raises.** Only a decision a person owns, never a fact — the
-   format-ticket rule.
+   shared-format-ticket rule.
 2. **A non-technical person is never asked a technical question** — one whose options take
    knowing the code, a package or a platform to weigh. Leave it in `## Open questions`, and name
    it in the yes.
@@ -129,8 +129,7 @@ Before anything is filed:
 4. **Fold each answer into the body**, in the section it shapes: the goal, what success looks
    like, `## Not included`; or the summary, the approach, the criteria. State it as what the
    ticket wants. It is not a `## Decisions` entry, and not a ticked question: before filing, an
-   answer is the request itself. After filing, answers go to `## Decisions` as format-ticket says.
-   (why: docs/why.md#an-answer-before-filing-is-the-request)
+   answer is the request itself. After filing, answers go to `## Decisions` as shared-format-ticket says.
 5. **The yes.** Ask `File it (Recommended)` with the title, repo, type, Priority and body as its
    `preview`, then `Change something` and `Don't file`. A non-technical person's preview is a
    plain summary of what will happen. On a change, edit the draft and ask again.
@@ -146,7 +145,7 @@ Never authorise work on your own initiative, and **never offer this to a login o
 Recommend `Hand it to the loop` only when the ticket has no open question, and `Leave it for
 review` otherwise. On a hand-over, post `@sydevs-bot implement` with
 `mcp__github__add_issue_comment`. That comment is the authorisation.
-(why: docs/why.md#a-request-in-prose-is-not-permission) A roadmap goal is never handed over here —
+A roadmap goal is never handed over here —
 its `implement` comes after its open questions are settled.
 
 ## Hard rules
@@ -155,5 +154,5 @@ its `implement` comes after its open questions are settled.
 - **Never hide a pushback.** Say what you found, even when the person overrides it.
 - **Never ask in prose** while `AskUserQuestion` is available.
 - **Never record an intake answer under `## Decisions`.** Fold it into the body.
-- **Never write an implementation ticket here.** `write-ticket` does.
+- **Never write an implementation ticket here.** `loop-write-ticket` does.
 - **Never set a label, a Status, or an assignee.** The dispatcher does.

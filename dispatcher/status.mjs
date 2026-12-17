@@ -13,10 +13,9 @@
  *
  * `due` marks a Pending wait the machinery owns, which the reconciler checks
  * after `dispatch.pendingDueMinutes`. A wait on another open item has none.
- * (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
  */
 
-import { isBot, fullTreatment, isRoadmap, stackedPr, threadsWaiting, nowOf, refText, refList } from './predicates.mjs'
+import { fullTreatment, isRoadmap, stackedPr, paused, threadsWaiting, nowOf, refText, refList } from './predicates.mjs'
 import { botTranslationOnly, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyVerdict, translationPlan } from './approvals.mjs'
 import { needsAddressReview } from './decide.mjs'
 
@@ -43,7 +42,7 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   if (isRoadmap(s, config)) return goalStatus(s, config, rec, now)
   const approved = Boolean(rec.approved)
   // A blocker or a hold comes first, hand-back or not: nothing you do moves
-  // the item until it clears. (why: docs/why.md#pending-has-a-due-awaiting-has-a-reason)
+  // the item until it clears.
   if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refList(s.blockedByOpen, s.repo)} close`) : out('blocked', `waits on ${refList(s.blockedByOpen, s.repo)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
@@ -85,12 +84,13 @@ function prStatus(s, config, locked, rec) {
   const pr = s.pr
   if (!pr || pr.state !== 'open') return out('done', pr?.merged ? 'merged' : 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
+  if (paused(s, config)) return out('awaiting', `paused — remove the ${config.labels.paused} label to let the loop carry on`)
   if (s.linkedLocked?.length) return out('pending', `the session on ${refText(s.linkedLocked[0], s.repo)} owns this branch`)
   const author = pr.user?.login
   if (!fullTreatment(author, config)) return out('awaiting', 'outside PR — the bot answers a mention only')
   if (stackedPr(s)) return out('awaiting', `stacked on ${pr.base.ref} — merge it there, or retarget it to ${pr.base.defaultBranch}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
-  if (pr.draft) return isBot(author, config) ? out('pending', 'draft — the build or the critic owes the next move', true) : out('awaiting', 'your draft — mark it ready, or mention the bot')
+  if (pr.draft) return out('pending', 'draft — the build or the critic owes the next move', true)
   if (rec.pending) return out('pending', `${rec.pending.handler}: ${rec.pending.reason}`, true)
   if (needsAddressReview(s, config)) return out('pending', 'a reply is owed', true)
   const waiting = threadsWaiting(s, config)
@@ -117,7 +117,7 @@ function prStatus(s, config, locked, rec) {
  * An Actions check approved the head, and GitHub counts it. `reviewDecision`
  * in the snapshot is derived from the reviewer's approvals alone, so it never
  * sees `github-actions[bot]`'s; the check's own `decision` is GitHub's answer,
- * read once the check approved. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ * read once the check approved.
  */
 function checkCounted(pr) {
   const counted = (approved, decision) => Boolean(approved) && decision === 'APPROVED'
@@ -129,7 +129,7 @@ function checkCounted(pr) {
 /**
  * The check that carries this PR, while its plan asks no reviewer: the
  * plan's own answer, so the board never promises an approval the next pass
- * refuses. (why: docs/why.md#a-check-approved-pr-reads-as-approved)
+ * refuses.
  */
 function carriedBy(s, config) {
   const carries = (plan) => !plan.some((a) => a.type === 'requestReviewer')
