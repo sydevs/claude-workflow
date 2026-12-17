@@ -12,9 +12,6 @@ A goal waits on its open questions, and a person owns every one. This skill is t
 answer them: in the terminal, with options to pick, and no cloud session spent. Replying on GitHub
 still works. This is the alternative, and the preferred one. (why: docs/why.md#a-goal-is-settled-in-the-terminal)
 
-Run with no argument, it first sorts the whole list: which goals are finished or repeated, and which
-belong together in a milestone (step 2).
-
 It writes the answers into the body itself, the way shared-format-ticket defines, and never posts a bot
 verb except `implement`, and only on your yes. Read `/workflow:shared-format-ticket` first.
 

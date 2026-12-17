@@ -62,7 +62,8 @@ session's pull requests and unpushed branches, with what needs you on top (●).
 | ○ `merging` | Approved, and GitHub merges it |
 | ○ `no PR` | A branch with a server running, and nothing to push |
 
-Where the loop does not run, you can also see ● `CI failed`, `has conflicts` and `draft`.
+Where the loop does not run, or gave the pull request back to you, you can also see ● `CI failed`,
+`has conflicts` and `draft`.
 
 A line ends with links to what is running: `preview` (deployed), `local` (your dev server) and
 `storybook` (your component library). In VS Code they open in its own browser; sign in to GitHub there

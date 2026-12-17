@@ -12,8 +12,8 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 
 ## 1. Understand it
 
-- **A ticket link**: read it and its thread. If it carries `labels.lock`, or an open PR closes it, say
-  so and stop: two sessions would build it twice. Its PR body closes it with `Closes #N`.
+- **A ticket link**: read it and its thread. If an open PR already closes it, say so and stop. Its PR
+  body closes it with `Closes #N`.
 - **Anything else**: the words are the request. Search open and recently merged PRs for the same work.
 - Read the code it touches before you say anything about it.
 

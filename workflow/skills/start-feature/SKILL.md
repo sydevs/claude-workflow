@@ -16,7 +16,7 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 
 The request is a proposal, not a specification.
 
-- What exists already: the code, installed libraries, what the platform does on its own.
+- What exists already: the code, what the platform does on its own, installed libraries.
 - What was decided before: merged and closed PRs, tickets, each goal's `## Decisions`, the repo's
   guides, `docs/why.md` in `claude-workflow`.
 - Which repos it reaches, by the contracts in the workspace `CLAUDE.md`.
@@ -50,6 +50,5 @@ Ask, and recommend one by size and number of repos:
 
 ## 5. Build here
 
-One worktree and one PR per repo, the producer first. Show each part they can look at as soon as it
-runs, not all at the end. Then `/workflow:finalize-pr` in each repo. **When the build shows a decision
-was wrong, stop and ask.** Update the plan with what changed.
+Show each part they can look at as soon as it runs, not all at the end. Then `/workflow:finalize-pr`.
+**When the build shows a decision was wrong, stop and ask.** Update the plan with what changed.

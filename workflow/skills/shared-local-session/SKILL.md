@@ -15,6 +15,8 @@ session.
 - **A git worktree, never a main checkout.** Fetch first, then branch from `origin/<default>`:
   `git fetch origin && git worktree add .claude/worktrees/<slug> -b claude/<slug> origin/<default>`,
   run from that repo's own checkout. Reuse the worktree you are in when it is already this work's.
+- **An item carrying `labels.lock` is a loop session's.** Say so and stop: two sessions would build it
+  twice. `loop-config.json` names the label.
 - Copy the env files `.claude/workflow.json`'s `worktreeNotes` names, then run its `worktreeSetup`.
 - **One PR per repo, the producer first.** Never base a PR on another PR's branch.
 
@@ -31,8 +33,8 @@ session.
 
 ## How you build
 
-- **Reuse before you add**: the repo's own components and helpers, an installed library, a platform
-  built-in. Each new file and function must earn its place. Delete what the change makes unused.
+- **Reuse before you add**: the repo's own components and helpers, a platform built-in, an installed
+  library. Each new file and function must earn its place. Delete what the change makes unused.
 - **One path, not an old one beside a new one.** Check what is live before you keep anything for
   compatibility. Nothing depends on it → change it everywhere, and say what you checked.
 - **Follow the pattern the repo uses now**, and say so when you find a better one.
@@ -55,10 +57,8 @@ session.
 ## How it ships
 
 - **A visible change waits for their yes. Anything else is pushed without asking.**
-- **Push only through `/workflow:finalize-pr`**, which holds that rule. Tell it what the person has
-  already seen and accepted.
-- **Write each choice they made in the PR body as settled**, with what it traded off, or the critic
-  reopens it.
+- **Push only through `/workflow:finalize-pr`**. Tell it what the person has already seen and accepted,
+  and each choice they settled, with what it traded off.
 - **Never watch CI, and never offer to.** The loop repairs, reviews and marks the PR ready.
 
 ## How you finish

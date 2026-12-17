@@ -59,10 +59,17 @@ AskUserQuestion, and post no question thread.
 /finalize-pr
 ```
 
-Operates on the current branch. `<base>` is always the repo's default branch: a PR is never based
-on another PR's branch (why: docs/why.md#a-stacked-pr-is-never-armed). The diff under review is
-always the **whole branch** — `origin/<base>...HEAD`, not the last commit. Reuse that range, and
-that base, throughout.
+Operates on the current branch. **Locally, with work on more than one**, take every branch this
+session has not pushed through the whole pipeline, the producer's repo first. This lists them, with
+`isAhead` or `isDirty` true. Leave out one whose PR already merged:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/session-status.mjs" "$PWD"
+```
+
+`<base>` is always the repo's default branch: a PR is never based on another PR's branch
+(why: docs/why.md#a-stacked-pr-is-never-armed). The diff under review is always the **whole
+branch** — `origin/<base>...HEAD`, not the last commit. Reuse that range, and that base, throughout.
 
 ## Pipeline
 
@@ -90,15 +97,13 @@ git rev-list --count origin/<base>..HEAD
 Skip this step in a cloud run, and when the caller has already shown this exact diff and got a yes.
 It comes before the reviews, so nobody pays for a review of a look they then reject.
 
-1. Merge `origin/<base>` in and resolve conflicts, so what is seen is what ships.
-2. **Something visible changed** (a component, a style, a story, a page, an admin view, an email):
-   start it with `lib/dev-server.sh` and write links to each changed screen, empty and failed states
-   included. Say in a line what each link shows, and list what has nothing to look at with how it was
-   tested. Then ask whether to push, with AskUserQuestion.
-3. **Nothing visible changed** → go on without asking.
+- **Something visible changed** (a component, a style, a story, a page, an admin view, an email):
+  show it as `/workflow:shared-local-session`'s *How you show it* says, then ask whether to push,
+  with AskUserQuestion.
+- **Nothing visible changed** → merge `origin/<base>` in, and go on without asking.
 
-**A later fix that touches a component, style or story is shown again before step 6**, by the same
-two steps. Any other fix is not.
+**A later fix that touches a component, style or story is shown again before step 6.** Any other fix
+is not.
 
 ### Review scope
 
@@ -139,7 +144,7 @@ altitude. It does not hunt for bugs.
   toolkit path leave out its `code-simplifier`, which edits. Wait for its report, then read
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
 
-**Streamline too, on a `FULL` diff.** Do steps 1 to 3 of `review-pr`'s *Make every new piece earn
+**Streamline too, on a `FULL` diff.** Do steps 1 to 3 of `loop-review-pr`'s *Make every new piece earn
 its place*, with `--head HEAD`, `--config` as *Review scope* passes it, and the ticket in place of
 the PR. Start it beside steps 1 and 2: it only reads. **Never give the streamliner your plan or
 the PR body.** After `/simplify`'s commit, build each sketch that still holds, in its own commit.
@@ -430,8 +435,7 @@ CI completion is an event. The dispatcher reads it through `workflow/lib/merge-g
 request, approval → the merge. (why: docs/why.md#push-and-end, docs/why.md#ci-truth-lives-in-check-runs)
 
 - **A conflicted PR schedules zero CI runs.** Merge `origin/<base>` in and resolve before you push,
-  so CI fires on the push. (why: docs/why.md#a-conflicted-pr-schedules-zero-ci-runs)
-- **Every conflict is yours to resolve before the push**, however small. Never leave one for the loop.
+  however small the conflict, so CI fires on the push. (why: docs/why.md#a-conflicted-pr-schedules-zero-ci-runs)
 
 Then report: PR URL, dismissed findings with reasons, and the acceptance criteria a human should
 verify by hand. If the session surfaced a durable, non-obvious gotcha, nudge the user to save it

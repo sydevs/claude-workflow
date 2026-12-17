@@ -12,8 +12,7 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 
 ## 1. Get the current branch
 
-- **Stop if the PR carries `labels.lock`** from `loop-config.json` (`bot:working`): a loop session is
-  pushing to it. Say so, and offer to show what is there.
+- **A PR carrying `labels.lock`** is being pushed to right now. Stop, and offer to show what is there.
 - **Fetch before anything else, and again before each push.** The loop pushes to PR branches, so a
   local copy goes stale in minutes. Work in the branch's worktree, or make one from
   `origin/<branch>`. Merge the remote in when it moved. Never force-push.
@@ -40,7 +39,7 @@ Start it and link to what the PR changes. Then say in a few lines: what it does,
 - **Reply to each thread you settled and resolve it.** A reply from a person left open reads as work
   for the loop. (why: docs/why.md#draft-is-the-prs-baton)
 - **Check what merged since the PR opened.** If `main` now does something another way, follow it.
-- **The person wants the loop to stay off it** → `@sydevs-bot hold` adds the `paused` label. Offer it,
+- **The person wants the loop to stay off it** → `@sydevs-bot hold` adds `labels.paused`. Offer it,
   and post it only on their yes.
 
 ## 4. Push
