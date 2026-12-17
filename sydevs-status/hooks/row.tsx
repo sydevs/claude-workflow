@@ -89,13 +89,9 @@ export const register: Register = on => {
     return (
       <Box flexDirection="column">
         {offered.map(c => (
-          <Box gap={1}>
-            <Box width={25} flexShrink={0}>
-              <Button key={`pick-${c.name}`} plain label={`/workflow:${c.name}`} onPress={() => pick($, c.name)} />
-            </Box>
-            <Box flexShrink={1}>
-              <Text dimColor>{c.does}</Text>
-            </Box>
+          <Box flexDirection="column">
+            <Button key={`pick-${c.name}`} plain label={`/workflow:${c.name}`} onPress={() => pick($, c.name)} />
+            <Text dimColor>{c.does}</Text>
           </Box>
         ))}
         {shown.map(l => {

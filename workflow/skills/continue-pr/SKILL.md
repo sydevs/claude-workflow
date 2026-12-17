@@ -1,6 +1,6 @@
 ---
 name: continue-pr
-description: Pick up a pull request that is already open. Runs it on your machine with links to what it changes, then works on what you ask.
+description: Clone a pull request locally for visual review and revision. Runs it on your machine with links to what it changes, then works on what you ask.
 argument-hint: '[PR link, or nothing for this branch]'
 disable-model-invocation: true
 allowed-tools: Bash(git fetch:*), Bash(git worktree add:*), Bash(git worktree list:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr list:*), Bash(bash *lib/dev-server.sh*), Read, Grep, Glob, Task, Skill, AskUserQuestion, EnterWorktree
