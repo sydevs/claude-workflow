@@ -4,7 +4,8 @@
 #   dev-server.sh [start|stop|restart|status|health|info|logs [n]|teardown] [library]
 #
 # `library` acts on the repo's component library (Ladle, later Storybook)
-# instead of the app. `teardown` stops both, and drops the database.
+# instead of the app. `teardown` stops both, and drops the database. With no
+# command it is `start`.
 #
 # Identity is the git worktree, not the project directory. That is the whole
 # point: /workflow:loop-implement-ticket works in a worktree by default. A server keyed on
@@ -57,13 +58,13 @@ PY
 }
 
 CMD_START="$(read_cfg command)"
+[ -n "$CMD_START" ] || { echo "dev-server: $SERVICE.command missing in $CONFIG" >&2; exit 1; }
 BASE_PORT="$(read_cfg basePort 3000)"
 HEALTH_PATH="$(read_cfg healthPath /)"
 ISOLATE_DB="$(read_cfg isolateDatabase)"
 DB_URL_ENV="$(read_cfg databaseUrlEnv DATABASE_URL)"
 DB_TEMPLATE="$(read_cfg databaseNameTemplate)"
 ON_FIRST_START="$(read_cfg onFirstStart)"
-[ -n "$CMD_START" ] || { echo "dev-server: $SERVICE.command missing in $CONFIG" >&2; exit 1; }
 
 # --- worktree identity -------------------------------------------------------
 # basename keeps the slug readable. The path hash keeps two worktrees with
@@ -274,7 +275,7 @@ cmd_status() {
   fi
 }
 
-case "${1:-default}" in
+case "${1:-start}" in
   start)    cmd_start ;;
   stop)     cmd_stop ;;
   restart)  cmd_stop; cmd_start ;;
@@ -283,6 +284,5 @@ case "${1:-default}" in
   info)     cmd_info ;;
   logs)     tail -n "${2:-100}" -f "$LOG_FILE" ;;
   health)   curl -fsS -o /dev/null "http://localhost:$PORT$HEALTH_PATH" && echo ok || { echo "unhealthy"; exit 1; } ;;
-  default)  cmd_start; warn_head_drift || true; tail -n 100 -f "$LOG_FILE" ;;
   *)        echo "usage: $0 [start|stop|restart|teardown|status|info|logs [n]|health] [library]"; exit 1 ;;
 esac

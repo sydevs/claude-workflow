@@ -65,9 +65,8 @@ jobs:
           bash -euo pipefail -c "$gate"
       # CLAUDE.md: an installed plugin is keyed by `version`, so a change to
       # anything the plugin ships that leaves it alone never reaches an
-      # install. `workflow/lib` ships too: skills call its scripts as
-      # `${CLAUDE_PLUGIN_ROOT}/lib/<script>`. Tests are excluded — they run
-      # from the checkout, never from an install.
+      # install. Tests and evals are excluded — they run from the checkout,
+      # never from an install.
       - name: Plugin version is bumped with plugin changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
@@ -76,7 +75,7 @@ jobs:
           set -euo pipefail
           version() { git show "$1:$2/.claude-plugin/plugin.json" 2>/dev/null | jq -r .version; }
           for plugin in workflow sydevs-status; do
-            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- $plugin/skills $plugin/hooks $plugin/lib ':!*.test.mjs')
+            changed=$(git diff --name-only "$BASE_SHA...$HEAD_SHA" -- $plugin ':!*.test.*' ":!$plugin/evals")
             [ -n "$changed" ] || { echo "$plugin: nothing it ships changed."; continue; }
             before=$(version "$BASE_SHA" $plugin || true) # empty for a new plugin
             after=$(version "$HEAD_SHA" $plugin)

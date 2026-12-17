@@ -1,6 +1,7 @@
 #!/bin/bash
 # Sets up a laptop to work on the sydevs projects. Safe to run again: it only
-# adds what is missing, and never changes a checkout or a file you wrote.
+# adds what is missing. It never changes a checkout, and asks you to move a
+# shared file you have changed.
 #
 #   mkdir WeMeditate && cd WeMeditate
 #   gh repo clone sydevs/claude-workflow && ./claude-workflow/workspace/setup.sh
@@ -88,9 +89,10 @@ if has claude && has jq; then
 
   settings="$HOME/.claude/settings.json"
   if jq -e '.extraKnownMarketplaces.sydevs.autoUpdate == true' "$settings" >/dev/null 2>&1; then ok "updates itself"
-  elif [ -f "$settings" ] && jq '.extraKnownMarketplaces.sydevs |= ({source: {source: "github", repo: "sydevs/claude-workflow"}} + . + {autoUpdate: true})' "$settings" >"$settings.new"; then
-    mv "$settings.new" "$settings" && ok "updates itself (turned on in ~/.claude/settings.json)"
-  else rm -f "$settings.new"; todo "Turn on updates in Claude Code: /plugin, Marketplaces, sydevs, Enable auto-update"; fi
+  elif [ -f "$settings" ] && new="$(jq '.extraKnownMarketplaces.sydevs |= ({source: {source: "github", repo: "sydevs/claude-workflow"}} + . + {autoUpdate: true})' "$settings")"; then
+    # Written through, never moved over: this file can be a link.
+    printf '%s\n' "$new" >"$settings" && ok "updates itself (turned on in ~/.claude/settings.json)"
+  else todo "Turn on updates in Claude Code: /plugin, Marketplaces, sydevs, Enable auto-update"; fi
 
   newest="$(jq -r .version "$HERE/../workflow/.claude-plugin/plugin.json")"
   while IFS=$'\t' read -r version where; do
