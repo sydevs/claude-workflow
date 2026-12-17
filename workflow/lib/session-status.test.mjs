@@ -51,6 +51,9 @@ test('prState: a check the loop runs for itself is not CI', () => {
   assert.equal(says([{ __typename: 'StatusContext', context: 'preview', state: 'PENDING' }]), 'CI running')
   // More names than one page holds: the roll-up is all there is.
   assert.equal(says([run('FAILURE', 'dispatch / act')], 101), 'sydevs-bot queued')
+  // Ours are first on a fresh push, and nothing of ours has reported yet.
+  const only = (state) => prState({ ...open, ...rollup(state, [run(state, 'dispatch / act')]), reviewDecision: 'APPROVED' })
+  assert.deepEqual([only('PENDING'), only('SUCCESS')], ['CI running', 'ready to merge'])
 })
 
 test('prState: a PR the loop gave back is a person’s', () => {

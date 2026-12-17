@@ -80,7 +80,11 @@ function ciSays(pr) {
   if ((rollup?.contexts?.totalCount ?? nodes.length) > nodes.length) {
     return rollup.state === 'FAILURE' || rollup.state === 'ERROR' ? 'CI failed' : rollup.state === 'PENDING' || rollup.state === 'EXPECTED' ? 'CI running' : null
   }
-  const { failing, running } = splitChecks(checksOf(pr).filter((c) => !ignored(c.name)))
+  const kept = checksOf(pr).filter((c) => !ignored(c.name))
+  // Our own legs are first on a fresh push, and nothing of ours has reported
+  // yet. Saying `ready to merge` for those seconds is the wrong direction.
+  if (!kept.length) return rollup?.state === 'PENDING' || rollup?.state === 'EXPECTED' ? 'CI running' : null
+  const { failing, running } = splitChecks(kept)
   return failing.length ? 'CI failed' : running.length ? 'CI running' : null
 }
 
