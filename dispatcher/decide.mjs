@@ -472,8 +472,14 @@ function evaluateOpenPr(s, config) {
   if (!pr || pr.state !== 'open') return []
   if (!fullTreatment(pr.user?.login, config)) return []
   if (s.locked) return [recheck()]
-  // (why: docs/why.md#a-pr-is-paused-by-a-label)
-  if (paused(s, config)) return [note(`\`${config.labels.paused}\` — left alone until a person removes the label`)]
+  // A pause takes auto-merge off whoever armed it, as `pausePr` does for the
+  // `hold` verb: the ruleset merges past a note. `evaluatePr` disarmed a
+  // `botArmedOwnerPr` already, so this covers the loop's own arming and the
+  // owner's. (why: docs/why.md#a-pr-is-paused-by-a-label)
+  if (paused(s, config)) {
+    const armed = Boolean(s.pr?.autoMergeArmed) && !botArmedOwnerPr(s, config)
+    return [note(`\`${config.labels.paused}\` — left alone until a person removes the label`), ...(armed ? [disarmAutoMerge()] : [])]
+  }
   // Nothing runs on a stacked PR: no critic, no repair, no arming. Said once.
   // (why: docs/why.md#a-stacked-pr-is-never-armed)
   if (stackedPr(s)) return [commentOnce(`stacked ${pr.base.ref}`, `This PR is stacked on \`${pr.base.ref}\`. Merge it into that branch, or retarget it to \`${pr.base.defaultBranch}\`: the loop does not work stacked PRs, so nothing runs here until then.`)]

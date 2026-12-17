@@ -143,6 +143,17 @@ test('a pause still turns off a merge nobody read', () => {
   assert.ok(types(evaluatePr(s, config)).includes('disarmAutoMerge'))
 })
 
+// A label put on by hand reaches no verb, so the disarm has to come from the
+// pause itself. Armed, the sweep keeps listing the PR until it is off.
+test('a pause put on by hand turns off every other arming, once', () => {
+  for (const pull of [{ autoMergeArmed: true }, { user: { login: 'Ardnived' }, autoMergeArmed: true, autoMergeBy: 'Ardnived' }]) {
+    const plan = types(evaluatePr(asPaused({ pull }), config))
+    assert.deepEqual(plan.filter((t) => t === 'disarmAutoMerge'), ['disarmAutoMerge'], JSON.stringify(pull))
+  }
+  const off = types(evaluatePr(asPaused({ pull: { autoMergeArmed: false } }), config))
+  assert.ok(!off.includes('disarmAutoMerge'), 'nothing armed, nothing to disarm')
+})
+
 test('a mention on a paused PR is told why nothing happens', () => {
   const target = { repo, kind: 'pr', number: 5, reason: 'issue_comment', facts: { author: 'Ardnived', body: '@sydevs-bot fix the lint', association: 'MEMBER', commentId: 7 } }
   const p = decide(target, asPaused(), config)
