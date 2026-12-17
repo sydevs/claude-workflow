@@ -26,6 +26,8 @@ const config = {
 }
 
 const repo = (name = 'SahajAtlasWeb') => ({ owner: 'sydevs', name, full: `sydevs/${name}` })
+/** A reference as `gather` builds one: the item's own repository, never a bare number. */
+const ref = (number, name) => ({ repo: repo(name), number })
 // `syncStatus` ends every plan `decide` returns; status.test.mjs tests what it derives.
 const types = (plan) => plan.filter((a) => a.type !== 'syncStatus').map((a) => a.type + (a.handler ? ':' + a.handler : '') + (a.value !== undefined ? ':' + a.value : ''))
 const fires = (plan) => plan.filter((a) => a.type === 'fire')
@@ -179,13 +181,13 @@ test('every child closed: implement plans what the goal still lacks', () => {
 test('an approved child starts at once, or waits blocked with the approval kept', () => {
   const free = decide({ reason: 'approve', facts: { by: 'Ardnived' } }, ticket(), config)
   assert.equal(fires(free)[0].handler, 'implement')
-  const held = decide({ reason: 'approve', facts: { by: 'Ardnived' } }, ticket({ blockedByOpen: [{ number: 10 }] }), config)
+  const held = decide({ reason: 'approve', facts: { by: 'Ardnived' } }, ticket({ blockedByOpen: [{ owner: 'sydevs', repo: 'SahajAtlasWeb', number: 10, state: 'open' }] }), config)
   assert.equal(fires(held).length, 0)
   assert.ok(held.some((a) => a.type === 'record' && a.patch.approved?.by === 'Ardnived'), 'the approval is kept: Pending, not Blocked')
 })
 
 test('implement on a blocked ticket is an approval that waits', () => {
-  const p = decide(verb('@sydevs-bot implement'), ticket({ blockedByOpen: [{ number: 695 }] }), config)
+  const p = decide(verb('@sydevs-bot implement'), ticket({ blockedByOpen: [{ owner: 'sydevs', repo: 'SahajAtlasWeb', number: 695, state: 'open' }] }), config)
   assert.equal(fires(p).length, 0)
   assert.ok(p.some((a) => a.type === 'record' && a.patch.approved))
   assert.match(p.find((a) => a.type === 'comment').body, /waits on #695/)
@@ -461,7 +463,7 @@ test('a set build that opened every PR leaves the goal off your list', () => {
 })
 
 test('the producer merging frees a built consumer without a session', () => {
-  const s = ticket({ item: { labels: [] }, openPrsClosingIt: [55] })
+  const s = ticket({ item: { labels: [] }, openPrsClosingIt: [ref(55)] })
   const p = decide({ reason: 'unblock-check', facts: {} }, s, config)
   assert.equal(fires(p).length, 0)
   assert.deepEqual(p.find((a) => a.type === 'targets').list.map((x) => [x.kind, x.number, x.reason]), [['pr', 55, 'ci']])
@@ -481,7 +483,7 @@ test('a child a session already holds is never approved into a second build', ()
 
 test('a contract consumer freed by its producer waits for the re-sync push to arm', () => {
   const cfg = { ...config, contractSync: { consumers: { SahajAtlasWeb: { sources: [], paths: [] } } } }
-  const p = decide({ reason: 'unblock-check', facts: {} }, ticket({ item: { labels: [] }, openPrsClosingIt: [55] }), cfg)
+  const p = decide({ reason: 'unblock-check', facts: {} }, ticket({ item: { labels: [] }, openPrsClosingIt: [ref(55)] }), cfg)
   assert.match(p[0].text, /re-sync lands/)
   assert.ok(!p.some((a) => a.type === 'targets'), 'arming now could merge it before the re-sync lands')
 })
@@ -494,7 +496,7 @@ test('a child its goal is building in a set starts no session of its own', () =>
 })
 
 test('a set build that ends re-reads every child PR it held', () => {
-  const s = snap({ children: [{ ...producer, prs: 1, prNumbers: [901] }, { ...consumer, prs: 1, prNumbers: [77] }], record: { dispatches: [{ handler: 'revise-roadmap' }, { handler: 'implement-roadmap' }], current: { handler: 'implement', firedAt: '2026-10-07T10:00:00Z', flags: { mode: 'set' } } } })
+  const s = snap({ children: [{ ...producer, prs: 1, prRefs: [ref(901, 'SahajCloud')] }, { ...consumer, prs: 1, prRefs: [ref(77)] }], record: { dispatches: [{ handler: 'revise-roadmap' }, { handler: 'implement-roadmap' }], current: { handler: 'implement', firedAt: '2026-10-07T10:00:00Z', flags: { mode: 'set' } } } })
   const t = decide({ reason: 'unlock', facts: { handler: 'implement' } }, s, config).find((a) => a.type === 'targets').list
   assert.deepEqual(t.map((x) => [x.repo.name, x.kind, x.number, x.reason]), [['SahajCloud', 'pr', 901, 'ci'], ['SahajAtlasWeb', 'pr', 77, 'ci']])
 })

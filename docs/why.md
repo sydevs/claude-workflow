@@ -506,6 +506,23 @@ This supersedes building a ticket in phases, one session per phase. SahajCloud#8
 
 When each consumer waited for its producer to merge, the reviewer judged the feature in pieces days apart, and a consumer could ship against a shape that had moved on (SahajAtlasWeb#214). So children blocked only by each other are built in one session. A consumer builds against the producer's branch with generated types copied by hand, because `types:cms` reads `main`.
 
+## A reference carries its repository
+
+GitHub resolves a bare `#N` against whichever repository reads it, and the dispatcher read the
+closing references between a PR and its tickets as bare numbers. SahajAtlasWeb#507 closed
+SahajCloud#1283, so both its runs died on `GET /repos/sydevs/SahajAtlasWeb/issues/1283 - 404` and
+the events were lost. claude-workflow#378 carried a sentence GitHub read as a closing keyword for
+three tickets elsewhere: its run died the same way, and `implement` on SahajAtlasWeb#634 was
+refused with "#378 is already open for this ticket" — a PR in the wrong repository. Where the
+number does exist in the reading repository, nothing fails and an unrelated ticket is acted on.
+
+So a reference travels as `{ repo: { owner, name, full }, number }`, the shape a target takes, and
+every read, target and comment uses the reference's own repository. `refText` prints `#N` in the
+repository rendering it and `owner/repo#N` in any other, which is what
+[Referring to issues in other repositories](../workflow/skills/format-ticket/SKILL.md) asks of a
+person. A reference outside `config.repos` is dropped: the dispatcher does not run there, so a
+target in it could not be gathered.
+
 ## A worktree is entered from its own checkout
 
 The set build for SahajCloud#1078 spent its whole 360-minute lease on 2026-11-16 and left no branch or PR (claude-workflow#268). `EnterWorktree` switches by path only to a worktree of the repo the session stands in, and anything else is a permission prompt that auto mode cannot approve. So `cd` into the repo first.

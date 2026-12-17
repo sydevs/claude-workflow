@@ -15,7 +15,7 @@
  */
 
 import { fire, recheck, ensure, label, syncStatus, commentOnce, markReady, requestReviewer, armAutoMerge, disarmAutoMerge, bumpFixCi, rerunJobs, sentry, relationships, anomaly, targets, releaseLease, unlocked, retry, timeout, note, react, record, hold, transfer, relay } from './actions.mjs'
-import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, paused, threadsWaiting } from './predicates.mjs'
+import { lower, isBot, respondTo, isHuman, stoodDownFixCi, fullTreatment, nowOf, isQuestion, isRoadmap, stackedPr, paused, threadsWaiting, refOf, refText, refList } from './predicates.mjs'
 import { botArmedOwnerPr, botTranslationOnly, checkStalePlan, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyPlan, stalePlan, translationPlan } from './approvals.mjs'
 import { parseVerb, parseHold } from './verbs.mjs'
 import { pushRoute, relayRefusal } from './relay.mjs'
@@ -131,7 +131,7 @@ function continueNext(s, config, handler) {
     record({ continues: 0 }),
     handback(s, `not finished after ${n} sessions in a row`),
     commentOnce(`continue-cap ${s.record?.current?.firedAt || ''}`, `Not finished after ${n} sessions in a row. The branch holds what is built, and the comment above says what remains. A mention (\`${p}\`) starts me again.`),
-    anomaly('continue-cap', `${s.repo.full}#${number} not finished after ${n} sessions`),
+    anomaly('continue-cap', `${refOf({ repo: s.repo, number })} not finished after ${n} sessions`),
   ]
 }
 
@@ -284,7 +284,7 @@ function infraPlan(s, config, infra) {
   return [
     handback(s, `CI failed on infrastructure: ${names}`),
     commentOnce(`ci-infra ${sha}`, `CI failed on infrastructure, not on this change: ${names}.${tried} Re-run it once the service is back, or push.`),
-    anomaly('ci-infra', `${s.repo.full}#${s.pr.number} infrastructure: ${names}`),
+    anomaly('ci-infra', `${refOf({ repo: s.repo, number: s.pr.number })} infrastructure: ${names}`),
   ]
 }
 
@@ -319,7 +319,7 @@ function repairPlan(s, config, reason, flags = {}) {
   return [
     handback(s, `CI still red after ${cap} fix attempts`),
     commentOnce(`ci-capped ${pr.head?.sha}`, `CI is still red after ${config.ceilings.ciFixIterations} fix attempts (${reason}). I have stopped retrying. A mention or a push from you starts me again.`),
-    anomaly('ci-capped', `${s.repo.full}#${pr.number} CI capped: ${reason}`),
+    anomaly('ci-capped', `${refOf({ repo: s.repo, number: pr.number })} CI capped: ${reason}`),
   ]
 }
 
@@ -486,7 +486,7 @@ function evaluateOpenPr(s, config) {
   // The session that holds the linked issue still owns this branch. A repo
   // with no CI is green the moment the PR opens, so without this the critic
   // fires while implement is still pushing.
-  if (s.linkedLocked?.length) return [note(`${String(s.linkedLocked[0]).includes('#') ? '' : '#'}${s.linkedLocked[0]} is still locked — its session owns this branch`)]
+  if (s.linkedLocked?.length) return [note(`${refText(s.linkedLocked[0], s.repo)} is still locked — its session owns this branch`)]
   if (pendingReviewVerb(s, config)) return [fire('review-pr', { onDemand: true })]
 
   const why = needsAddressReview(s, config)
@@ -546,12 +546,12 @@ function evaluateGreenPr(s, config) {
   const pr = s.pr
   // A consumer built beside its producer is reviewed with it, and merges
   // after it. (why: docs/why.md#a-cross-repo-set-is-built-together)
-  const waitsOn = s.linkedBlockedOpen?.length ? s.linkedBlockedOpen.join(', ') : null
+  const blockers = s.linkedBlockedOpen?.length ? s.linkedBlockedOpen : null
   // evaluatePr stops a stacked PR before here; never arming one is the
   // guard behind that. (why: docs/why.md#a-stacked-pr-is-never-armed)
   // The owner's own PR is approved by the bot, so arming it too would merge
   // it with no person deciding. (why: docs/why.md#the-owner-arms-their-own-pr)
-  const mayArm = !loopMayNotMerge(s, config) && !waitsOn && !stackedPr(s) && !proxyApproves(pr.user?.login, config)
+  const mayArm = !loopMayNotMerge(s, config) && !blockers && !stackedPr(s) && !proxyApproves(pr.user?.login, config)
 
   if (pr.draft) {
     // implement opens the PR only once the ticket is built, so the critic
@@ -576,7 +576,10 @@ function evaluateGreenPr(s, config) {
       : proxyApproves(pr.user?.login, config) ? [markReady(), ...proxyPlan(s, config)]
       : [markReady(), requestReviewer()]
     if (mayArm) plan.push(armAutoMerge())
-    if (waitsOn) plan.push(commentOnce(`waits-on ${waitsOn}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
+    if (blockers) {
+      const waitsOn = refList(blockers, s.repo)
+      plan.push(commentOnce(`waits-on ${blockers.map(refOf).join(', ')}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
+    }
     if (small && !ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
     return plan
   }
@@ -627,8 +630,6 @@ function refuseOpenQuestions(s, config, facts) {
   ]
 }
 
-const refList = (list) => list.map((b) => '#' + b.number).join(', ')
-
 /**
  * `implement` approves, and starts the build when nothing stands in the way.
  * A hold is cleared, because the verb is the answer the hold was waiting for.
@@ -637,15 +638,15 @@ const refList = (list) => list.map((b) => '#' + b.number).join(', ')
  */
 function implementTicket(s, config, facts) {
   const prs = inFlight(s)
-  if (prs) return [commentOnce(`in-flight ${prs[0]}`, `#${prs[0]} is already open for this ticket, so I will not start a second implementation.`)]
+  if (prs) return [commentOnce(`in-flight ${refOf(prs[0])}`, `${refText(prs[0], s.repo)} is already open for this ticket, so I will not start a second implementation.`)]
   if (s.openQuestions?.open) return refuseOpenQuestions(s, config, facts)
   const out = [approve(s, facts.author)]
   if (parked(s)) out.push(hold(null), note(`hold until ${s.park.until} cleared — implement answers it`))
   if (s.blockedByOpen.length) {
-    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen)}, and starts by itself when the last one closes.`))
+    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen, s.repo)}, and starts by itself when the last one closes.`))
   }
   if (s.locked) return out.concat(recheck())
-  if (s.parent?.setBuild) return out.concat(note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`))
+  if (s.parent?.setBuild) return out.concat(note(`its goal's set build is building it — ${refOf(s.parent)}`))
   return out.concat(fire('implement'))
 }
 
@@ -674,7 +675,7 @@ function implementGoal(s, config, facts) {
   if (s.openQuestions?.open) return refuseOpenQuestions(s, config, facts)
   const out = [approve(s, facts.author)]
   if (s.blockedByOpen.length) {
-    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen)}, and is planned by itself when the last one closes.`))
+    return out.concat(commentOnce(`approved-blocked ${facts.commentId || ''}`, `Approved. It waits on ${refList(s.blockedByOpen, s.repo)}, and is planned by itself when the last one closes.`))
   }
   if (parked(s)) out.push(hold(null), note(`hold until ${s.park.until} cleared — implement answers it`))
   const open = (s.children || []).filter((c) => c.state === 'open')
@@ -682,8 +683,6 @@ function implementGoal(s, config, facts) {
   if (s.locked) return out.concat(recheck())
   return out.concat(record({ approveOnPlan: { by: facts.author || null } }), fire('implement-roadmap', { mode: planned(s) && open.length ? 'replan' : 'plan' }))
 }
-
-const refOf = (c) => `${c.repo?.full || `${c.owner}/${c.repo}`}#${c.number}`
 
 /**
  * The unstarted children one session can build together: each blocked only
@@ -709,7 +708,7 @@ function approveChildren(s, config, facts) {
   if (s.locked) return [recheck()]
   const todo = unstarted(s)
   if (!todo.length) return [note('every open child already has a PR')]
-  const parent = `${s.repo.full}#${s.item.number}`
+  const parent = refOf({ repo: s.repo, number: s.item.number })
   const by = facts.author || null
   const set = buildSet(todo)
   const together = set.length > 1 ? set : []
@@ -771,7 +770,7 @@ function holdVerb(s, config, facts) {
   const h = parseHold(facts.body, config.dispatch, config.org, nowOf(s))
   if (h.form === 'on') {
     if (!h.refs.length) return [commentOnce(`block-refused ${key}`, `Not held: name the issue as a full URL or \`owner/repo#N\`, for example \`${p} hold until ${config.org}/SahajCloud#632\`.`)]
-    const refs = h.refs.map((r) => `${r.owner}/${r.repo}#${r.number}`).join(', ')
+    const refs = h.refs.map(refOf).join(', ')
     const then = s.record?.approved ? 'It is still approved, and starts by itself when the last one closes.' : 'When the last one closes it comes back to you.'
     return [relationships(h.refs), commentOnce(`block-on ${key}`, `Blocked by ${refs}. ${then}`)]
   }
@@ -922,10 +921,10 @@ function startApproved(s, config, commentId) {
     if (s.locked) return [recheck()]
     return [record({ approveOnPlan: { by: s.record.approved.by || null } }), fire('implement-roadmap', { mode: 'plan' })]
   }
-  if (inFlight(s)) return [note(`#${inFlight(s)[0]} is already open for it`)]
+  if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
   if (s.openQuestions?.open) return withdraw(s).concat(refuseOpenQuestions(s, config, { commentId }))
   if (s.locked) return [recheck()]
-  if (s.parent?.setBuild) return [note(`its goal's set build is building it — ${s.parent.repo.full}#${s.parent.number}`)]
+  if (s.parent?.setBuild) return [note(`its goal's set build is building it — ${refOf(s.parent)}`)]
   return [fire('implement')]
 }
 
@@ -949,7 +948,7 @@ function dueStep(s, config, why) {
     record({ dueAttempts: 0 }),
     handback(s, `${why}, and nothing moved it in ${max} checks`),
     commentOnce(`overdue ${s.record?.pendingSince || ''}`, `This has waited on the machinery past its due ${max} times: ${why}. I have stopped checking. A ${s.kind === 'pr' ? 'mention, review or push' : `\`${p}\` verb or mention`} from you starts me again.`),
-    anomaly('pending-overdue', `${s.repo.full}#${number}: ${why}`),
+    anomaly('pending-overdue', `${refOf({ repo: s.repo, number })}: ${why}`),
   ]
 }
 
@@ -1005,10 +1004,10 @@ function route(target, s, config) {
     case 'issues.transferred':
       return [ensure(), ...withdraw(s), ...clearHandback(s)]
     case 'issues.closed': {
-      const next = s.dependents.map((d) => ({ ...d, reason: 'unblock-check', facts: { closedNumber: s.item.number } }))
+      const next = s.dependents.map((d) => ({ ...d, reason: 'unblock-check', facts: { closed: { repo: s.repo, number: s.item.number } } }))
       // The last child of a roadmap ticket closing is the cue to check the
       // goal was met. (why: docs/why.md#a-goal-is-verified-not-assumed)
-      if (s.parent?.state === 'open') next.push({ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'child-closed', facts: { child: `${s.repo.full}#${s.item.number}` } })
+      if (s.parent?.state === 'open') next.push({ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'child-closed', facts: { child: refOf({ repo: s.repo, number: s.item.number }) } })
       return [...clearHandback(s), targets(next)]
     }
     // A blocker closed, or a hold date passed. An approved ticket starts now;
@@ -1017,7 +1016,7 @@ function route(target, s, config) {
     // a question if the ticket is not free after all.
     // (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
     case 'unblock-check': {
-      if (s.blockedByOpen.length) return [note(`still blocked by ${refList(s.blockedByOpen)}`)]
+      if (s.blockedByOpen.length) return [note(`still blocked by ${refList(s.blockedByOpen, s.repo)}`)]
       if (parked(s)) return [note(`held until ${s.park.until}`)]
       if (s.kind !== 'issue') return [note('not an issue')]
       if (s.item.state !== 'open') return [note('closed')]
@@ -1027,12 +1026,12 @@ function route(target, s, config) {
       // never before it lands; the sweep catches one that needs none.
       if (inFlight(s)) {
         if (config.contractSync?.consumers?.[s.repo.name]) return [note('free — its PR arms after the contract re-sync lands')]
-        return [targets(inFlight(s).map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'ci' })))]
+        return [targets(inFlight(s).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))]
       }
       if (s.parent?.setBuild) return [note('free — its goal\'s set build is building it')]
-      if (s.record?.approved) return startApproved(s, config, `unblocked-${facts.closedNumber || s.park?.until || ''}`)
+      if (s.record?.approved) return startApproved(s, config, `unblocked-${facts.closed ? refOf(facts.closed) : s.park?.until || ''}`)
       const p = config.dispatch.commandPrefix
-      if (facts.closedNumber) return [commentOnce(`unblocked ${facts.closedNumber}`, `#${facts.closedNumber} closed, so nothing blocks this now. Say \`${p} implement\` to start it, or \`${p} revise\` to rework it first.`)]
+      if (facts.closed) return [commentOnce(`unblocked ${refOf(facts.closed)}`, `${refText(facts.closed, s.repo)} closed, so nothing blocks this now. Say \`${p} implement\` to start it, or \`${p} revise\` to rework it first.`)]
       return [note('free — it is yours')]
     }
     case 'issue_comment': {
@@ -1085,7 +1084,7 @@ function route(target, s, config) {
     // closes.
     case 'approve': {
       if (s.item.state !== 'open') return [note('closed — nothing to approve')]
-      if (inFlight(s)) return [note(`#${inFlight(s)[0]} is already open for it`)]
+      if (inFlight(s)) return [note(`${refText(inFlight(s)[0], s.repo)} is already open for it`)]
       if (s.openQuestions?.open) return [commentOnce('approve-open-questions', `Not started: ${s.openQuestions.open} open question(s) here still need an answer.`)]
       plan.push(label([], [L.proposal]), approve(s, facts.by), ...clearHandback(s))
       if (parked(s)) plan.push(hold(null))
@@ -1144,7 +1143,7 @@ function route(target, s, config) {
     case 'pull_request.reopened': {
       plan.push(ensure())
       if (target.reason === 'pull_request.opened' && fullTreatment(s.pr?.user?.login, config)) {
-        plan.push(targets(s.linkedIssues.map((n) => ({ repo: s.repo, kind: 'issue', number: n, reason: 'linked-in-flight' }))))
+        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-in-flight' }))))
       }
       return plan.concat(evaluatePr(s, config))
     }
@@ -1163,10 +1162,10 @@ function route(target, s, config) {
     case 'pull_request.closed': {
       plan.push(...clearHandback(s))
       if (facts.merged) {
-        for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(li.number, li.sentry.id))
+        for (const li of s.linkedIssueDetails || []) if (li.sentry) plan.push(sentry(refOf(li), li.sentry.id))
         plan.push(targets(s.otherOpenBotPrs.map((n) => ({ repo: s.repo, kind: 'pr', number: n, reason: 'conflict-scan' }))))
       } else if (isBot(s.pr?.user?.login, config)) {
-        plan.push(targets(s.linkedIssues.map((n) => ({ repo: s.repo, kind: 'issue', number: n, reason: 'linked-abandoned', facts: { pr: s.pr.number } }))))
+        plan.push(targets(s.linkedIssues.map((r) => ({ repo: r.repo, kind: 'issue', number: r.number, reason: 'linked-abandoned', facts: { pr: { repo: s.repo, number: s.pr.number } } }))))
       }
       return plan
     }
@@ -1174,7 +1173,7 @@ function route(target, s, config) {
     // a rerun there sends the next session to rebuild work somebody dropped.
     case 'linked-abandoned':
       if (s.item.state !== 'open') return [...withdraw(s), note('the ticket closed with its PR')]
-      return [...withdraw(s), commentOnce(`abandoned ${facts.pr}`, `#${facts.pr} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
+      return [...withdraw(s), commentOnce(`abandoned ${refOf(facts.pr)}`, `${refText(facts.pr, s.repo)} was closed without merging, so this ticket is open again. Say \`${config.dispatch.commandPrefix} implement\` to try again.`)]
     // Drafts too: evaluatePr already leaves a branch a session holds alone.
     case 'conflict-scan':
       return evaluatePr(s, config)
@@ -1207,7 +1206,7 @@ function route(target, s, config) {
       if (v && !answered) return plan.concat(targets([{ repo: s.repo, kind: 'issue', number: s.item.number, reason: 'issue_comment', facts: { author: v.comment.author, body: v.comment.body, association: 'MEMBER', commentId: v.comment.id } }]))
       if (s.item.state !== 'open') return plan
       const req = freshRequest(s)
-      if (req?.escalated && s.parent) plan.push(targets([{ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'escalated', facts: { child: `${s.repo.full}#${s.item.number}` } }]))
+      if (req?.escalated && s.parent) plan.push(targets([{ repo: s.parent.repo, kind: 'issue', number: s.parent.number, reason: 'escalated', facts: { child: refOf({ repo: s.repo, number: s.item.number }) } }]))
       // Still held or blocked: the approval, if any, waits with it.
       if (blockedNow(s)) return plan
       if (req?.escalated && s.parent) return plan.concat(note('waits on the decision it raised on its roadmap ticket'))
@@ -1232,13 +1231,13 @@ function route(target, s, config) {
         // A set build answers with its PRs, which carry the turn from here.
         if (finished === 'implement' && kids.some((c) => c.state === 'open') && !unstarted(s).length) {
           // Every PR event during the build was held, so each PR is read now.
-          const prs = kids.flatMap((c) => (c.prNumbers || []).map((n) => ({ repo: c.repo, kind: 'pr', number: n, reason: 'ci' })))
+          const prs = kids.flatMap((c) => (c.prRefs || []).map((r) => ({ repo: r.repo, kind: 'pr', number: r.number, reason: 'ci' })))
           return plan.concat(prs.length ? [targets(prs)] : [], note('the set build answered with its PRs'))
         }
         // loop-write-ticket promoted it, or it was typed while a session ran.
         if (needsIntake(s, config) && finished !== 'revise-roadmap') return plan.concat(fire('revise-roadmap', { mode: 'intake' }))
       }
-      if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${s.repo.full}#${s.item.number} session ended without a comment`))
+      if (!inFlight(s) && !s.botSpokeLast) plan.push(anomaly('silent', `${refOf({ repo: s.repo, number: s.item.number })} session ended without a comment`))
       // Last: the issue's number changes once it moves.
       if (isRoadmap(s, config) && req?.transfer && !(s.children || []).length && req.transfer.repo !== s.repo.name) plan.push(transfer(req.transfer.repo, req.transfer.milestone))
       return plan
@@ -1292,7 +1291,7 @@ function route(target, s, config) {
       // nothing — a draft moving forward is not an orphan.
       const p = evaluatePr(s, config)
       if (p.some((a) => ['fire', 'armAutoMerge', 'markReady', 'targets'].includes(a.type))) return [note('still moving — not an orphan')]
-      return quietSweep(p.concat(...(s.record?.handback ? [] : [handback(s, 'an orphaned draft — no CI activity for hours')]), commentOnce(`orphan ${s.pr?.head?.sha}`, `This draft has had no CI activity for hours and no session holds it. A mention (\`${config.dispatch.commandPrefix}\`) or a push from you starts me again.`), anomaly('orphan', `${s.repo.full}#${s.pr?.number} orphaned draft`)), s, config)
+      return quietSweep(p.concat(...(s.record?.handback ? [] : [handback(s, 'an orphaned draft — no CI activity for hours')]), commentOnce(`orphan ${s.pr?.head?.sha}`, `This draft has had no CI activity for hours and no session holds it. A mention (\`${config.dispatch.commandPrefix}\`) or a push from you starts me again.`), anomaly('orphan', `${refOf({ repo: s.repo, number: s.pr?.number })} orphaned draft`)), s, config)
     }
     // The reconciler's pass: the cheap view found the board out of step with
     // the item, or the item is Pending and may be overdue. Re-derive, drain

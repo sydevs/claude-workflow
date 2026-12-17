@@ -15,12 +15,11 @@
  * after `dispatch.pendingDueMinutes`. A wait on another open item has none.
  */
 
-import { fullTreatment, isRoadmap, stackedPr, paused, threadsWaiting, nowOf } from './predicates.mjs'
+import { fullTreatment, isRoadmap, stackedPr, paused, threadsWaiting, nowOf, refText, refList } from './predicates.mjs'
 import { botTranslationOnly, contractSyncPlan, docsPlan, loopMayNotMerge, proxyApproves, proxyVerdict, translationPlan } from './approvals.mjs'
 import { needsAddressReview } from './decide.mjs'
 
 const out = (key, reason, due = false) => ({ key, reason, due })
-const refs = (list) => list.map((b) => `${b.owner && b.repo ? `${b.owner}/${b.repo}` : ''}#${b.number}`).join(', ')
 
 /** A Hold Until date still ahead. */
 export const held = (s) => Boolean(s.park?.until && !s.park.passed)
@@ -37,14 +36,14 @@ export function deriveStatus(s, config, now = nowOf(s)) {
   if (s.kind === 'pr') return prStatus(s, config, locked, rec)
   if (s.item?.state !== 'open') return out('done', 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
-  if (s.openPrsClosingIt?.length) return out('done', `#${s.openPrsClosingIt.join(', #')} is open for it`)
+  if (s.openPrsClosingIt?.length) return out('done', `${refList(s.openPrsClosingIt, s.repo)} is open for it`)
   if (rec.pending) return out('pending', `${rec.pending.handler}: ${rec.pending.reason}`, true)
   if (rec.recheck) return out('pending', 'an event arrived while it was locked', true)
   if (isRoadmap(s, config)) return goalStatus(s, config, rec, now)
   const approved = Boolean(rec.approved)
   // A blocker or a hold comes first, hand-back or not: nothing you do moves
   // the item until it clears.
-  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refs(s.blockedByOpen)} close`) : out('blocked', `waits on ${refs(s.blockedByOpen)}`)
+  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — starts when ${refList(s.blockedByOpen, s.repo)} close`) : out('blocked', `waits on ${refList(s.blockedByOpen, s.repo)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
   if (s.openQuestions?.open) return out('awaiting', `${s.openQuestions.open} open question(s)`)
@@ -61,7 +60,7 @@ function goalStatus(s, config, rec, now) {
   // A plan only runs on an `implement`, so a goal planned before approval
   // lived in the record was approved all the same.
   const approved = Boolean(rec.approved) || (rec.dispatches || []).some((d) => d.handler === 'implement-roadmap')
-  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — plans when ${refs(s.blockedByOpen)} close`) : out('blocked', `waits on ${refs(s.blockedByOpen)}`)
+  if (s.blockedByOpen?.length) return approved ? out('pending', `approved — plans when ${refList(s.blockedByOpen, s.repo)} close`) : out('blocked', `waits on ${refList(s.blockedByOpen, s.repo)}`)
   if (held(s)) return out('hold', `until ${s.park.until}`)
   if (rec.handback) return out('awaiting', rec.handback.reason)
   if (s.openQuestions?.open) return out('awaiting', `${s.openQuestions.open} open question(s)`)
@@ -86,7 +85,7 @@ function prStatus(s, config, locked, rec) {
   if (!pr || pr.state !== 'open') return out('done', pr?.merged ? 'merged' : 'closed')
   if (locked) return out('working', rec.current?.handler ? `${rec.current.handler} is running` : 'a session holds it')
   if (paused(s, config)) return out('awaiting', `paused — remove the ${config.labels.paused} label to let the loop carry on`)
-  if (s.linkedLocked?.length) return out('pending', `the session on ${s.linkedLocked[0]} owns this branch`)
+  if (s.linkedLocked?.length) return out('pending', `the session on ${refText(s.linkedLocked[0], s.repo)} owns this branch`)
   const author = pr.user?.login
   if (!fullTreatment(author, config)) return out('awaiting', 'outside PR — the bot answers a mention only')
   if (stackedPr(s)) return out('awaiting', `stacked on ${pr.base.ref} — merge it there, or retarget it to ${pr.base.defaultBranch}`)
@@ -107,7 +106,7 @@ function prStatus(s, config, locked, rec) {
   if (loopMayNotMerge(s, config)) return out('awaiting', 'approved — merging it is yours')
   if (s.mergeable === 'CONFLICTING') return out('pending', 'approved — conflicts with its base', true)
   if (s.ci?.failing?.length) return out('pending', 'approved — CI is red', true)
-  if (s.linkedBlockedOpen?.length) return out('pending', `approved — merges after ${s.linkedBlockedOpen.join(', ')}`)
+  if (s.linkedBlockedOpen?.length) return out('pending', `approved — merges after ${refList(s.linkedBlockedOpen, s.repo)}`)
   if (pr.autoMergeArmed) return out('pending', 'approved — the merge queue owes it', true)
   // (why: docs/why.md#the-owner-arms-their-own-pr)
   if (proxyApproves(author, config)) return out('awaiting', 'approved — enable auto-merge when you want it merged')
