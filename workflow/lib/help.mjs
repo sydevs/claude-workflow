@@ -16,14 +16,14 @@ const field = (text, key) =>
   text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2').replaceAll("''", "'") ?? null
 
 // The order a change meets them. A command missing here is listed last.
-const ORDER = ['start-change', 'start-feature', 'continue-pr', 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
+export const ORDER = ['start-change', 'start-feature', 'continue-pr', 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
 const place = ({ name }) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length)
 
 /** Each skill not hidden from the menu: its name and its description's first sentence. */
-export function commands(dir = SKILLS) {
-  return readdirSync(dir, { withFileTypes: true })
+export function commands() {
+  return readdirSync(SKILLS, { withFileTypes: true })
     .filter((d) => d.isDirectory())
-    .map((d) => readFileSync(join(dir, d.name, 'SKILL.md'), 'utf8'))
+    .map((d) => readFileSync(join(SKILLS, d.name, 'SKILL.md'), 'utf8'))
     .filter((text) => field(text, 'user-invocable') !== 'false')
     .map((text) => ({
       name: field(text, 'name'),

@@ -12,8 +12,8 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 
 const FILE = 'claude-session'
 const KEY = 'claudeSession'
@@ -36,11 +36,14 @@ export const repoOf = (dir) => {
   return common ? dirname(common) : null
 }
 
-const childRepos = (dir) => {
+/** The repos directly under a directory. A linked worktree there answers as its repo. */
+export const childRepos = (dir) => {
   try {
     return readdirSync(dir, { withFileTypes: true })
       .filter((d) => d.isDirectory() && existsSync(join(dir, d.name, '.git')))
-      .map((d) => repoOf(join(dir, d.name)))
+      .map((d) => join(dir, d.name))
+      .map((path) => (statSync(join(path, '.git')).isDirectory() ? realpathSync(path) : repoOf(path)))
+      .filter(Boolean)
   } catch {
     return []
   }
@@ -57,13 +60,18 @@ export function nearbyRepos(cwd) {
 }
 
 /**
- * A linked worktree's admin directory, as git reports it. The two paths differ
- * only in a linked worktree, so a main checkout answers null — and so does a
- * worktree whose admin directory git has already dropped.
+ * A linked worktree's admin directory, or null for a main checkout and for a
+ * worktree whose admin directory git has already dropped. Read from its `.git`
+ * file, not asked of git: the status row does this for every worktree, every
+ * 90 seconds.
  */
 function adminDir(worktree) {
-  const [dir, common] = (git(worktree, 'rev-parse', '--path-format=absolute', '--git-dir', '--git-common-dir') ?? '').split('\n')
-  return dir && dir !== common ? dir : null
+  try {
+    const dir = resolve(worktree, readFileSync(join(worktree, '.git'), 'utf8').match(/^gitdir: (.+)$/m)[1])
+    return existsSync(dir) ? dir : null
+  } catch {
+    return null
+  }
 }
 
 /** The session that created a linked worktree, or null. */

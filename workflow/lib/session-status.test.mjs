@@ -2,10 +2,10 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { prState, pullsQuery, readPulls, statusOf } from './pr-status.mjs'
+import { LOOP, prState, pullsQuery, readPulls, statusOf } from './pr-status.mjs'
 import { surveySession } from './session-status.mjs'
 import { stampBranch, stampWorktree } from './stamps.mjs'
 
@@ -15,7 +15,7 @@ const checks = (state) => ({ commits: { nodes: [{ commit: { statusCheckRollup: {
 const threads = (...last) => ({ reviewThreads: { nodes: last.map((login) => ({ isResolved: !login, comments: { nodes: [{ author: { login } }] } })) } })
 const NONE = { pulls: [], places: [], servers: 0 }
 const pull = (number, says, more) => ({ repository: 'o/r', number, url: `u${number}`, branch: `b${number}`, head: `h${number}`, preview: '', says, ...more })
-const place = (branch, more) => ({ repository: 'o/r', branch, head: branch, isOurs: true, isHeld: false, isDirty: false, isUnpushed: false, local: 0, storybook: 0, ...more })
+const place = (branch, more) => ({ repository: 'o/r', branch, head: branch, isOurs: true, isHeld: false, isDirty: false, isAhead: false, local: 0, storybook: 0, ...more })
 
 test('prState: the loop’s turn, then a person’s', () => {
   const is = (pr, says) => assert.equal(prState({ ...open, ...pr }), says)
@@ -34,8 +34,19 @@ test('prState: the loop’s turn, then a person’s', () => {
   is({ ...checks('SUCCESS') }, 'needs approval')
 })
 
+test('the loop’s names are the ones in loop-config.json', () => {
+  const { identity, labels } = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
+  assert.deepEqual(LOOP, { bot: identity.expectedLogin, lock: labels.lock, paused: labels.paused })
+})
+
+test('prState: a PR the loop gave back is a person’s', () => {
+  const record = (tail) => ({ comments: { nodes: [{ body: `<!-- sydevs-status v1 {} -->\n🤖 no session running${tail}` }] } })
+  const says = (tail) => prState({ ...open, ...checks('FAILURE'), ...record(tail) })
+  assert.deepEqual([says(''), says('\n✋ handed back: CI still red after 3 fix attempts')], ['sydevs-bot queued', 'CI failed'])
+})
+
 test('prState: where the loop does not run, nothing waits for it', () => {
-  const says = [{ mergeable: 'CONFLICTING' }, checks('FAILURE'), { isDraft: true }, threads('someone')].map((pr) => prState({ ...open, ...pr }, { hasLoop: false }))
+  const says = [{ mergeable: 'CONFLICTING' }, checks('FAILURE'), { isDraft: true }, threads('someone')].map((pr) => prState({ ...open, ...pr }, false))
   assert.deepEqual(says, ['has conflicts', 'CI failed', 'draft', 'check comments'])
 })
 
@@ -49,12 +60,14 @@ test('readPulls lists a PR once, with its preview', () => {
     k1: { nameWithOwner: 'o/r', loop: { id: 'x' }, pullRequest: pr(9, { body }) },
     k2: null,
   }
-  assert.deepEqual(readPulls(data).map((p) => [p.number, p.says, p.preview]), [[9, 'needs approval', 'https://p.example/x?y=1'], [7, 'sydevs-bot queued', '']])
+  assert.deepEqual(readPulls(data).map((p) => [p.number, p.says, p.preview]), [[7, 'sydevs-bot queued', ''], [9, 'needs approval', 'https://p.example/x?y=1']])
 })
 
 test('pullsQuery quotes a branch name, and asks nothing for nothing', () => {
   assert.equal(pullsQuery([], []), null)
   assert.match(pullsQuery([{ repository: 'o/r', branch: 'a"b' }], []), /headRefName: "a\\"b"/)
+  const known = [{ repository: 'o/r', branch: 'a', number: 7 }]
+  assert.doesNotMatch(pullsQuery([{ repository: 'o/r', branch: 'a' }], known), /headRefName: /, 'a known PR is asked for once')
 })
 
 test('statusOf: one line per PR or branch, what needs a person first', () => {
@@ -63,8 +76,8 @@ test('statusOf: one line per PR or branch, what needs a person first', () => {
     pulls: [pull(1, 'CI running'), pull(2, 'ready to merge', { preview: 'p' }), pull(3, 'merged'), pull(4, 'sydevs-bot queued')],
     places: [
       place('claude/serving', { local: 3000 }),
-      place('claude/new', { isUnpushed: true }),
-      place('b4', { isUnpushed: true, local: 5174, storybook: 61100 }),
+      place('claude/new', { isAhead: true }),
+      place('b4', { isAhead: true, local: 5174, storybook: 61100 }),
       place('quiet'),
     ],
   })
@@ -82,7 +95,7 @@ test('statusOf: one line per PR or branch, what needs a person first', () => {
 
 test('statusOf: a squash-merged branch is not unpushed work, unless it changed since', () => {
   const merged = [pull(1, 'merged', { branch: 'a', head: 'a' })]
-  const says = (more) => statusOf({ ...NONE, pulls: merged, places: [place('a', { isUnpushed: true, ...more })] }).lines.map((l) => l.says)
+  const says = (more) => statusOf({ ...NONE, pulls: merged, places: [place('a', { isAhead: true, ...more })] }).lines.map((l) => l.says)
   assert.deepEqual(says({}), [])
   assert.deepEqual(says({ isDirty: true }), ['not pushed'])
   assert.deepEqual(says({ head: 'later' }), ['not pushed'])
@@ -90,7 +103,7 @@ test('statusOf: a squash-merged branch is not unpushed work, unless it changed s
 
 test('statusOf: a button only when it has work, with how much, and one next step', () => {
   const next = (row) => statusOf({ ...NONE, ...row }).actions.map((a) => (a.isNext ? a.label.toUpperCase() : a.label))
-  const [clean, unpushed] = [place('a'), place('b', { isUnpushed: true })]
+  const [clean, unpushed] = [place('a'), place('b', { isAhead: true })]
   const ready = [pull(1, 'ready to merge'), pull(2, 'ready to merge')]
   assert.deepEqual(next({}), [])
   assert.deepEqual(next({ places: [unpushed] }), ['PUSH FOR REVIEW (1)'])
@@ -126,7 +139,7 @@ test('surveySession reads this session’s branches, and puts each server on its
   const s = surveySession(join(tmp, 'mine'), 'me', servers)
   assert.equal(s.servers, 3)
   assert.deepEqual(
-    s.places.map((b) => [b.repository, b.branch, b.isUnpushed, b.local, b.storybook]).sort((a, b) => a[1].localeCompare(b[1])),
+    s.places.map((b) => [b.repository, b.branch, b.isDirty || b.isAhead, b.local, b.storybook]).sort((a, b) => a[1].localeCompare(b[1])),
     [['o/r', 'clean', false, 5174, 61100], ['o/r', 'loose', false, 0, 0], ['o/r', 'mine', true, 0, 0]],
   )
   // A session working in another's worktree lists that branch. Clean up still keeps it.

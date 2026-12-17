@@ -24,6 +24,7 @@ const line = (number: number, says: string, more: Partial<Line> = {}): Line => (
   branch: 'local-session-names',
   says,
   isYours: true,
+  isReady: false,
   url: number ? `https://github.com/sydevs/SahajAtlasWordpress/pull/${number}` : '',
   preview: '',
   local: '',

@@ -7,17 +7,24 @@
 const FIELDS = `number url body headRefName headRefOid state isDraft reviewDecision mergeable isInMergeQueue
   autoMergeRequest { enabledAt }
   labels(first: 20) { nodes { name } }
+  comments(first: 10) { nodes { body } }
   reviewThreads(last: 50) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
   commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`
 
 // The loop works in the repos that carry this file, and in no other.
 const REPO = 'nameWithOwner loop: object(expression: "HEAD:.claude/workflow.json") { id }'
 
+// `loop-config.json` holds these, and an installed plugin has no copy of it. A
+// test fails when they differ.
+export const LOOP = { bot: 'sydevs-bot', lock: 'bot:working', paused: 'paused' }
+
 /**
- * One GraphQL query for the newest PR of each branch, and for each PR already
- * known: a PR outlives its local branch, so the row keeps it after a cleanup.
+ * One GraphQL query for each open PR already known, and for the newest PR of
+ * each branch that has none: a PR outlives its local branch, so the row keeps
+ * it after a cleanup.
  */
-export function pullsQuery(branches, known) {
+export function pullsQuery(places, known) {
+  const branches = places.filter((b) => !known.some((p) => p.repository === b.repository && p.branch === b.branch))
   const repo = (slug) => {
     const [owner, name] = slug.split('/')
     return `repository(owner: ${JSON.stringify(owner)}, name: ${JSON.stringify(name)})`
@@ -41,24 +48,28 @@ const THEIRS = ['sydevs-bot working', 'sydevs-bot queued', 'CI running', 'mergin
 const OVER = ['merged', 'closed']
 const rank = [...YOURS, ...THEIRS, ...OVER]
 
+/** Whether the loop gave this PR back to a person, as the dispatcher's own comment says. */
+const isHandedBack = (pr) => pr.comments?.nodes?.some((c) => c.body.startsWith('<!-- sydevs-status ') && /^✋ handed back: /m.test(c.body))
+
 /**
- * What a PR waits on, as one of the statuses above. First match wins. Without
- * the loop, what it would have mended is a person's.
+ * What a PR waits on, as one of the statuses above. First match wins. Where
+ * the loop does not run, or gave the PR back, what it would have mended is a
+ * person's.
  */
-export function prState(pr, { hasLoop = true, bot = 'sydevs-bot', lock = 'bot:working', paused = 'paused' } = {}) {
-  const loop = (without) => (hasLoop ? 'sydevs-bot queued' : without)
+export function prState(pr, hasLoop = true) {
+  const loop = (without) => (hasLoop && !isHandedBack(pr) ? 'sydevs-bot queued' : without)
   const labelled = (name) => pr.labels?.nodes?.some((l) => l.name === name)
   if (pr.state !== 'OPEN') return pr.state.toLowerCase()
   if (pr.isInMergeQueue) return 'merging'
-  if (labelled(lock)) return 'sydevs-bot working'
-  if (labelled(paused)) return 'paused'
+  if (labelled(LOOP.lock)) return 'sydevs-bot working'
+  if (labelled(LOOP.paused)) return 'paused'
   if (pr.mergeable === 'CONFLICTING') return loop('has conflicts')
   const checks = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state
   if (checks === 'FAILURE' || checks === 'ERROR') return loop('CI failed')
   if (checks === 'PENDING' || checks === 'EXPECTED') return 'CI running'
   if (pr.isDraft) return loop('draft')
   const open = pr.reviewThreads?.nodes?.filter((t) => !t.isResolved) ?? []
-  const isAnswered = open.every((t) => t.comments.nodes[0]?.author?.login === bot)
+  const isAnswered = open.every((t) => t.comments.nodes[0]?.author?.login === LOOP.bot)
   if (!isAnswered || pr.reviewDecision === 'CHANGES_REQUESTED') return loop('check comments')
   if (open.length) return 'check comments'
   if (pr.reviewDecision === 'APPROVED') return pr.autoMergeRequest ? 'merging' : 'ready to merge'
@@ -75,13 +86,13 @@ export function readPulls(data) {
   for (const repo of Object.values(data ?? {})) {
     for (const pr of repo?.pullRequest ? [repo.pullRequest] : (repo?.pullRequests?.nodes ?? [])) {
       const { number, url, body, headRefName: branch, headRefOid: head } = pr
-      byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), says: prState(pr, { hasLoop: Boolean(repo.loop) }) })
+      byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), says: prState(pr, Boolean(repo.loop)) })
     }
   }
-  return byTurn([...byUrl.values()])
+  return [...byUrl.values()]
 }
 
-export const byTurn = (items) => [...items].sort((a, b) => rank.indexOf(a.says) - rank.indexOf(b.says))
+const byTurn = (items) => [...items].sort((a, b) => rank.indexOf(a.says) - rank.indexOf(b.says))
 
 export const isOver = (pr) => OVER.includes(pr.says)
 
@@ -93,8 +104,8 @@ const localhost = (port) => (port ? `http://localhost:${port}` : '')
  * has them, though the remote branch is gone: GitHub deletes that after a
  * squash merge, and keeps the PR's head.
  */
-const isAhead = (place, pulls) =>
-  place.isUnpushed && (place.isDirty || !pulls.some((p) => p.repository === place.repository && p.head === place.head))
+const isUnpushed = (place, pulls) =>
+  place.isDirty || (place.isAhead && !pulls.some((p) => p.repository === place.repository && p.head === place.head))
 
 /**
  * What the status row draws. One line per open PR, and one per branch that
@@ -102,7 +113,7 @@ const isAhead = (place, pulls) =>
  * PR waits on, because a push starts that over.
  */
 export function statusOf({ pulls, places: found, servers }) {
-  const places = found.map((b) => ({ ...b, isUnpushed: isAhead(b, pulls) }))
+  const places = found.map((b) => ({ ...b, isUnpushed: isUnpushed(b, pulls) }))
   const going = pulls.filter((p) => !isOver(p))
   const isSame = (a, b) => a.repository === b.repository && a.branch === b.branch
   const line = (place, pull) => ({
@@ -118,9 +129,9 @@ export function statusOf({ pulls, places: found, servers }) {
   const lines = byTurn([
     ...going.map((p) => line(places.find((b) => isSame(b, p)), p)),
     ...places.filter((b) => (b.isUnpushed || b.local || b.storybook) && !going.some((p) => isSame(b, p))).map((b) => line(b)),
-  ]).map((l) => ({ ...l, isYours: YOURS.includes(l.says) }))
+  ]).map((l) => ({ ...l, isYours: YOURS.includes(l.says), isReady: l.says === 'ready to merge' }))
 
-  const ready = lines.filter((l) => l.says === 'ready to merge').length
+  const ready = lines.filter((l) => l.isReady).length
   const unpushed = places.filter((b) => b.isUnpushed).length
   // What Clean up would take now: it keeps a worktree or branch with work in it.
   const left = servers + places.filter((b) => b.isOurs && !b.isHeld && !b.isUnpushed).length

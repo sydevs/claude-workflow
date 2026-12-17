@@ -7,7 +7,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
-import { byTurn, isOver, pullsQuery, readPulls, statusOf } from '../lib/pr-status.mjs'
+import { isOver, pullsQuery, readPulls, statusOf } from '../lib/pr-status.mjs'
 import type { Place, Pull } from '../types'
 
 const pulls = atom({ plugin: 'workflow', key: 'pulls' } as const, [] as Pull[], { shape: 'pulls-1' })
@@ -35,7 +35,7 @@ async function fetchPulls($: EngineInterface, places: Place[], known: Pull[]) {
   // A failed call keeps the last answer: a row that blinks out says the PRs are gone.
   const fresh: Pull[] = stdout ? readPulls(JSON.parse(stdout).data) : []
   const urls = new Set(fresh.map(p => p.url))
-  return byTurn([...known.filter(p => !urls.has(p.url)), ...fresh])
+  return [...known.filter(p => !urls.has(p.url)), ...fresh]
 }
 
 async function refresh($: EngineInterface) {

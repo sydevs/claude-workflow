@@ -15,7 +15,8 @@ export type Place = {
   isOurs: boolean
   isHeld: boolean
   isDirty: boolean
-  isUnpushed: boolean
+  /** It holds a commit that is on no remote branch. */
+  isAhead: boolean
   local: number
   storybook: number
 }
@@ -26,6 +27,7 @@ export type Line = {
   branch: string
   says: string
   isYours: boolean
+  isReady: boolean
   url: string
   preview: string
   local: string

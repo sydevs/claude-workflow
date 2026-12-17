@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, utimesSync, w
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isOwnDatabase, isSwept, namedIn, ownerOf, removalBlocker } from '../skills/cleanup/cleanup.mjs'
+import { isOwnDatabase, namedIn, ownerOf, removalBlocker } from '../skills/cleanup/cleanup.mjs'
 import { stampBranch as writeBranchStamp, stampWorktree as writeWorktreeStamp } from './stamps.mjs'
 
 const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills', 'cleanup', 'cleanup.mjs')
@@ -308,6 +308,8 @@ test('sweep takes what an ended session left, and nothing that could be missed',
     'this session’s': stampWorktree(addWorktree('sweep-mine')),
     live: stampWorktree(addWorktree('sweep-live'), LIVE),
     dirty: stampWorktree(addWorktree('sweep-dirty'), old),
+    'of an unknown session': stampWorktree(addWorktree('sweep-unknown'), 'no-transcript-here'),
+    'opened by this session': stampWorktree(addWorktree('sweep-here'), old),
     unpushed: stampWorktree(addWorktree('sweep-unpushed'), old),
   }
   writeFileSync(join(kept.dirty, 'new.txt'), 'x')
@@ -316,21 +318,11 @@ test('sweep takes what an ended session left, and nothing that could be missed',
   stampBranch('claude/sweep-loose', old)
   git(repo, 'branch', 'claude/sweep-by-hand', 'origin/main')
   liveSession(t)
-  const r = cleanup('sweep', repo)
+  const r = cleanupIn(kept['opened by this session'], 'sweep', kept['opened by this session'])
   assert.equal(r.status, 0, r.stderr)
   assert.ok(!existsSync(gone))
   for (const [why, dir] of Object.entries(kept)) assert.ok(existsSync(dir), `${why}: ${r.stdout}`)
   const branches = git(repo, 'branch', '--format=%(refname:short)')
   assert.doesNotMatch(branches, /sweep-old|sweep-loose/)
   assert.match(branches, /sweep-by-hand/)
-})
-
-test('isSwept: an ended session only, and only once it has been quiet two days', () => {
-  const day = 86_400_000
-  assert.ok(isSwept('gone', 'me', new Set(), 3 * day))
-  assert.ok(isSwept('gone', 'me', new Set(), Infinity), 'its transcript was deleted')
-  assert.ok(!isSwept('gone', 'me', new Set(), day))
-  assert.ok(!isSwept('busy', 'me', new Set(['busy']), 3 * day))
-  assert.ok(!isSwept('me', 'me', new Set(), 3 * day))
-  assert.ok(!isSwept(null, 'me', new Set(), Infinity))
 })

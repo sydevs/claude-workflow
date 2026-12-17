@@ -9,11 +9,11 @@
  * list only: GitHub is the row's own call (`hooks/status.ts`).
  */
 
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SAFE, commandOf, inside, listeners, listWorktrees, remoteSlug, sessionOf } from '../skills/cleanup/cleanup.mjs'
+import { SAFE, commandOf, inside, listeners, listWorktrees, remoteSlug, sessionsOf } from '../skills/cleanup/cleanup.mjs'
 import { branchStamps, git, lines, nearbyRepos, worktreeStamp } from './stamps.mjs'
 
 /** The ports `dev-server.sh` gave out. A session may run scratch servers beside them. */
@@ -33,10 +33,13 @@ function givenPorts() {
 /** This session's servers, the ones `dev-server.sh` started first. */
 function ownServers(session) {
   const given = givenPorts()
-  return listeners()
-    .filter((l) => sessionOf(l.pid) === session)
-    .map(({ pid, ports: [port], cwd }) => ({
-      port,
+  const listening = listeners()
+  const sessions = sessionsOf(listening.map((l) => l.pid))
+  return listening
+    .filter((l) => sessions.get(l.pid) === session)
+    .map(({ pid, ports, cwd }) => ({
+      // One server can hold a second port, for hot reloading.
+      port: ports.find((p) => given.has(p)) ?? ports[0],
       cwd: cwd ?? '/',
       // The directory's own name may hold the word.
       isLibrary: /ladle|storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
@@ -51,12 +54,12 @@ function ownServers(session) {
 export function surveySession(cwd, session, servers = ownServers(session)) {
   const places = []
   for (const repo of nearbyRepos(cwd)) {
-    const repository = remoteSlug(repo) ?? basename(repo)
     const worktrees = listWorktrees(repo).filter((w) => !w.prunable && existsSync(w.path))
     const stamped = [...branchStamps(repo)].filter(([, owner]) => owner === session).map(([branch]) => branch)
     const isAhead = (ref) => lines(git(repo, 'rev-list', '--max-count=1', ref, '--not', ...SAFE)).length > 0
     // The deepest first: a linked worktree sits inside its main checkout.
     const roots = worktrees.map((w) => w.path).sort((a, b) => b.length - a.length)
+    const found = []
     for (const w of worktrees) {
       const here = servers.filter((s) => roots.find((r) => inside(s.cwd, r)) === w.path)
       const isMine = !w.main && worktreeStamp(w.path) === session
@@ -64,23 +67,24 @@ export function surveySession(cwd, session, servers = ownServers(session)) {
       const isHere = !w.main && roots.find((r) => inside(cwd, r)) === w.path
       const isOurs = isMine || isHere || stamped.includes(w.branch)
       if (!isOurs && !here.length) continue
-      const isDirty = isOurs && lines(git(w.path, 'status', '--porcelain')).length > 0
-      places.push({
-        repository,
+      found.push({
         branch: w.branch ?? basename(w.path),
         head: w.head,
         isOurs,
         isHeld: !isMine,
-        isDirty,
-        isUnpushed: isDirty || (isOurs && isAhead(w.head)),
+        isDirty: isOurs && lines(git(w.path, 'status', '--porcelain')).length > 0,
+        isAhead: isOurs && isAhead(w.head),
         local: here.find((s) => !s.isLibrary)?.port ?? 0,
         storybook: here.find((s) => s.isLibrary)?.port ?? 0,
       })
     }
     for (const branch of stamped.filter((b) => !worktrees.some((w) => w.branch === b))) {
       const head = git(repo, 'rev-parse', '--verify', '--quiet', `refs/heads/${branch}`)
-      if (head) places.push({ repository, branch, head, isOurs: true, isHeld: false, isDirty: false, isUnpushed: isAhead(head), local: 0, storybook: 0 })
+      if (head) found.push({ branch, head, isOurs: true, isHeld: false, isDirty: false, isAhead: isAhead(head), local: 0, storybook: 0 })
     }
+    if (!found.length) continue
+    const repository = remoteSlug(repo) ?? basename(repo)
+    places.push(...found.map((b) => ({ repository, ...b })))
   }
   return { places, servers: servers.length }
 }
@@ -91,5 +95,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     console.error('session-status: no CLAUDE_CODE_SESSION_ID')
     process.exit(2)
   }
-  console.log(JSON.stringify(surveySession(process.argv[2] ?? process.cwd(), session)))
+  console.log(JSON.stringify(surveySession(realpathSync(process.argv[2] ?? process.cwd()), session)))
 }

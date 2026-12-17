@@ -102,7 +102,7 @@ export const register: Register = on => {
         {shown.map(l => {
           const hasLinks = linked.includes(l)
           const name = nameOf(l, hasLinks ? nameWidth : Math.max(SHORTEST_NAME, room))
-          const color = !l.isYours ? 'inactive' : l.says === 'ready to merge' ? 'success' : 'warning'
+          const color = !l.isYours ? 'inactive' : l.isReady ? 'success' : 'warning'
           return (
             <Box gap={1}>
               <Box width={statusWidth} flexShrink={0}>

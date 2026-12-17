@@ -24,7 +24,7 @@ import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import { tmpdir } from 'os'
 import { join, resolve } from 'path'
 import { readInput } from './lib/workflow-config.mjs'
-import { git, lines, nearbyRepos, repoOf, stampBranch, stampWorktree } from '../lib/stamps.mjs'
+import { git, lines, nearbyRepos, stampBranch, stampWorktree } from '../lib/stamps.mjs'
 
 const CREATES = /\b(?:worktree|branch|switch|checkout)\b/
 

@@ -39,12 +39,12 @@
  */
 
 import { spawnSync } from 'node:child_process'
-import { existsSync, readFileSync, readdirSync, rmSync, statSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
-import { branchStamps, lines, nearbyRepos, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
+import { branchStamps, childRepos, lines, nearbyRepos, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
 const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
@@ -133,9 +133,12 @@ function transcriptFiles(transcript) {
   return files
 }
 
+function sessionId(argv) {
+  return flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID ?? fail('no session id — pass --session or run inside Claude Code')
+}
+
 function loadSession(argv) {
-  const id = flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID
-  if (!id) fail('no session id — pass --session or run inside Claude Code')
+  const id = sessionId(argv)
   const transcript = flag(argv, 'transcript') ?? findTranscript(id)
   if (!transcript || !existsSync(transcript)) fail(`no transcript for session ${id}`)
   const texts = transcriptFiles(transcript).map((f) => readFileSync(f, 'latin1'))
@@ -185,20 +188,32 @@ export function ownerOf(stamp, selfId, liveIds) {
 
 const SESSION_KEY = 'CLAUDE_CODE_SESSION_ID='
 
-/** The Claude session whose environment a process carries, or null. */
-export function sessionOf(pid) {
-  const environ = `/proc/${pid}/environ`
-  let env = []
-  try {
-    // macOS has no /proc: `ps -E` appends the environment, own processes only.
-    env = existsSync(environ)
-      ? readFileSync(environ, 'utf8').split('\0')
-      : (run('ps', ['-wwE', '-o', 'command=', '-p', String(pid)]) ?? '').split(/\s+/)
-  } catch {
-    env = []
+/** Each process whose environment names a Claude session, as pid → session. One `ps` however many. */
+export function sessionsOf(pids) {
+  const out = new Map()
+  const add = (pid, env) => {
+    const session = env.find((e) => e.startsWith(SESSION_KEY))?.slice(SESSION_KEY.length)
+    if (session) out.set(pid, session)
   }
-  return env.find((e) => e.startsWith(SESSION_KEY))?.slice(SESSION_KEY.length) ?? null
+  if (existsSync('/proc/self/environ')) {
+    for (const pid of pids) {
+      try {
+        add(pid, readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0'))
+      } catch {
+        // Gone, or another user's.
+      }
+    }
+  } else if (pids.length) {
+    // macOS has no /proc: `ps -E` appends the environment, own processes only.
+    const listed = run('ps', ['-wwE', '-o', 'pid=,command=', '-p', pids.join(',')], { maxBuffer: 64 * 1024 * 1024 })
+    for (const l of lines(listed)) {
+      const [pid, ...env] = l.trim().split(/\s+/)
+      add(Number(pid), env)
+    }
+  }
+  return out
 }
+const sessionOf = (pid) => sessionsOf([pid]).get(pid) ?? null
 const parentOf = (pid) => Number(run('ps', ['-o', 'ppid=', '-p', String(pid)])?.trim()) || null
 export const commandOf = (pid) => run('ps', ['-ww', '-o', 'command=', '-p', String(pid)])?.trim() ?? ''
 
@@ -250,12 +265,9 @@ function discoverRepos(session) {
   for (const cwd of session.cwds) {
     if (!existsSync(cwd)) continue
     const own = repoOf(cwd)
-    if (own) repos.add(own)
-    else
-      for (const d of readdirSync(cwd, { withFileTypes: true }))
-        if (d.isDirectory() && existsSync(join(cwd, d.name, '.git'))) repos.add(repoOf(join(cwd, d.name)))
+    for (const repo of own ? [own] : childRepos(cwd)) repos.add(repo)
   }
-  return [...repos].filter(Boolean).sort()
+  return [...repos].sort()
 }
 
 export function listWorktrees(repo) {
@@ -600,45 +612,45 @@ function dropBranch(argv) {
 // worktree gone. (why: docs/why.md#a-sweep-waits-two-days)
 const SWEEP_AFTER_MS = 2 * 24 * 60 * 60 * 1000
 
-/** Whether a stamp names a session that has ended and been quiet long enough. */
-export function isSwept(stamp, selfId, liveIds, quietMs) {
-  return Boolean(stamp) && ownerOf(stamp, selfId, liveIds) === 'orphan' && quietMs >= SWEEP_AFTER_MS
-}
-
-/** Milliseconds since a session last wrote its transcript. Infinite once that is deleted. */
-function quietFor(id) {
-  const file = findTranscript(id)
-  return file ? Date.now() - statSync(file).mtimeMs : Infinity
+/**
+ * Whether a stamp names a session that has ended and been quiet long enough.
+ * One with no transcript here is unknown, not old: it may be running now under
+ * another `CLAUDE_CONFIG_DIR`. `/workflow:cleanup` takes those.
+ */
+function isSwept(stamp, selfId, liveIds) {
+  if (!stamp || ownerOf(stamp, selfId, liveIds) !== 'orphan') return false
+  const transcript = findTranscript(stamp)
+  return Boolean(transcript) && Date.now() - statSync(transcript).mtimeMs >= SWEEP_AFTER_MS
 }
 
 /**
  * The status row runs this as a session starts. It takes only what a session
- * stamped, never an unstamped thing: a person may have made that by hand.
+ * stamped, never an unstamped thing: a person may have made that by hand. And
+ * never the worktree this session was opened in, whoever made it.
  */
 function sweep(argv) {
-  const id = flag(argv, 'session') ?? process.env.CLAUDE_CODE_SESSION_ID
-  if (!id) fail('no session id — pass --session or run inside Claude Code')
+  const id = sessionId(argv)
+  const here = realpathSync(positionals(argv)[0] ?? process.cwd())
   // No transcript: a sweep judges what would be lost, never whose edit it was.
   const session = { id, startedAt: Infinity, cwds: [], texts: [] }
   const { ids: live } = otherSessions(id)
-  const ended = (stamp) => isSwept(stamp, id, live, stamp ? quietFor(stamp) : 0)
-  for (const repo of nearbyRepos(resolve(positionals(argv)[0] ?? process.cwd()))) {
+  const ended = (stamp) => isSwept(stamp, id, live)
+  for (const repo of nearbyRepos(here)) {
     const stale = listWorktrees(repo)
-      .filter((w) => !w.main && !w.prunable && existsSync(w.path))
-      .map((w) => ({ path: w.path, stamp: worktreeStamp(w.path) }))
+      .filter((w) => !w.main && !w.prunable && existsSync(w.path) && !inside(here, w.path))
+      .map((w) => ({ ...w, stamp: worktreeStamp(w.path) }))
       .filter((w) => ended(w.stamp))
     const branches = [...branchStamps(repo)].filter(([, stamp]) => ended(stamp)).map(([branch]) => branch)
     if (!stale.length && !branches.length) continue
     // GitHub keeps a PR's head after a squash merge deletes the branch.
     git(repo, 'fetch', '-q', 'origin', '+refs/pull/*/head:refs/cleanup/pull/*')
-    for (const { path, stamp } of stale) {
-      const wt = listWorktrees(repo).find((w) => w.path === path)
-      if (removalBlocker(inspectCheckout(session, wt, live), { orphans: true })) continue
-      // Its own server would hold it open for ever.
-      const trees = listeners().filter((l) => l.cwd && inside(l.cwd, path) && sessionOf(l.pid) === stamp)
-      terminate(trees.flatMap((l) => sessionTree(l.pid, stamp)))
-      removeWorktrees(session, [path], { orphans: true })
-    }
+    const done = stale.filter((w) => !removalBlocker(inspectCheckout(session, w, live), { orphans: true }))
+    // A worktree's own server would hold it open for ever.
+    const held = done.length ? listeners() : []
+    const sessions = sessionsOf(held.map((l) => l.pid))
+    const own = held.filter((l) => done.some((w) => l.cwd && inside(l.cwd, w.path) && sessions.get(l.pid) === w.stamp))
+    terminate(own.flatMap((l) => sessionTree(l.pid, sessions.get(l.pid))))
+    if (done.length) removeWorktrees(session, done.map((w) => w.path), { orphans: true })
     const all = localBranches(repo, listWorktrees(repo), id, live)
     for (const b of all) if (branches.includes(b.branch) && !branchBlocker(b, { orphans: true })) deleteBranch(repo, all, b.branch, { orphans: true })
     git(repo, 'worktree', 'prune')
