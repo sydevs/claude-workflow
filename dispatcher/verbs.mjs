@@ -23,20 +23,19 @@ function mentionRe(config) {
  * `{ mentioned, verb, raw }`.
  *
  * - not mentioned → `{ mentioned: false, verb: null, raw: null }`
- * - mentioned with a known verb → that verb, after `verbs.aliases` for the
- *   surface (`fix` and `address` are `revise` on a PR, `block` is `hold`)
- * - mentioned with an unknown or absent verb → the default for the surface
- *   (`unknownIssue` or `unknownPr`), `raw` holding what was written, if anything
+ * - mentioned with a verb of the surface, or one of its `aliases` → that verb
+ *   (`fix` and `address` are `revise` on a PR, `block` is `hold`)
+ * - mentioned with any other word, or none → `verbs.unknown`, `raw` holding
+ *   what was written, if anything
  */
 export function parseVerb(body, config, surface) {
   const m = mentionRe(config).exec(String(body || ''))
   if (!m) return { mentioned: false, verb: null, raw: null }
 
   const raw = m[1] ? m[1].toLowerCase() : null
-  const known = surface === 'pr' ? config?.verbs?.pr || [] : config?.verbs?.issue || []
-  const fallback = surface === 'pr' ? config?.verbs?.unknownPr || 'revise' : config?.verbs?.unknownIssue || 'revise'
-  const verb = raw && known.includes(raw) ? raw : fallback
-  return { mentioned: true, verb: config?.verbs?.aliases?.[surface]?.[verb] || verb, raw }
+  const verbs = config?.verbs || {}
+  const known = raw && ((verbs[surface] || []).includes(raw) ? raw : verbs.aliases?.[surface]?.[raw])
+  return { mentioned: true, verb: known || verbs.unknown || 'revise', raw }
 }
 
 const UNIT_DAYS = { day: 1, week: 7, month: 30 }

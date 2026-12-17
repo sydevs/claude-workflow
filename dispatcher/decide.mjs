@@ -181,9 +181,8 @@ function ownReview(snapshot, config) {
 }
 
 /**
- * On a member's own PR the loop answers the threads it rooted and the ones
- * someone else rooted, and only a review someone else left: a member's notes
- * to themselves are not a request, on either channel.
+ * Why the loop owes this PR an answer, or null. Every `respondTo` person's
+ * thread, review or mention is a request, the PR's own author included.
  * (why: docs/why.md#a-members-pr-gets-the-loop)
  */
 export function needsAddressReview(snapshot, config) {

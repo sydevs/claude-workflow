@@ -17,7 +17,7 @@ export function emptyRecord() {
   return { v: 1, fixCi: 0, recheck: false, pending: null, current: null, dispatches: [] }
 }
 
-export function parseRecord(body) {
+function parseRecord(body) {
   const s = String(body || '')
   if (!s.startsWith(MARKER)) return null
   const end = s.indexOf(END)

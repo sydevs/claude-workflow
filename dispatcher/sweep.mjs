@@ -89,6 +89,8 @@ export async function listSweepTargets({ github, config, repo, now = new Date() 
   const orphanHours = config.dispatch.orphanDraftHours ?? 6
   for (const pr of openPrs) {
     if (!fullTreatment(pr.user?.login, config) || lockedNumbers.has(pr.number)) continue
+    // Armed, it still goes: a merge the bot armed has to come off whoever paused it.
+    if (!pr.auto_merge && (pr.labels || []).some((l) => l.name === config.labels.paused)) continue
     // Every open, unlocked PR the loop works is re-derived each pass, draft
     // included. Resolving a review thread fires no workflow, and neither does
     // a write the dispatcher was refused, so this is the only thing that sees
