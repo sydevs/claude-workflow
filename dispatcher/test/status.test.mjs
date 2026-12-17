@@ -24,8 +24,9 @@ test('an issue: every lane, from the facts alone', () => {
   assert.equal(key(issue()), 'awaiting', 'no verdict yet')
   assert.equal(key(issue({ item: { state: 'closed' } })), 'done')
   assert.equal(key(issue({ item: { labels: ['bot:working'] } })), 'working')
-  assert.equal(key(issue({ openPrsClosingIt: [12] })), 'done', 'an issue whose PR is open')
-  assert.equal(key(issue({ blockedByOpen: [{ number: 4 }] })), 'blocked')
+  assert.equal(key(issue({ openPrsClosingIt: [{ repo, number: 12 }] })), 'done', 'an issue whose PR is open')
+  assert.match(deriveStatus(issue({ openPrsClosingIt: [{ repo: { owner: 'sydevs', name: 'claude-workflow', full: 'sydevs/claude-workflow' }, number: 378 }] }), config, now).reason, /^sydevs\/claude-workflow#378 is open for it$/, 'a PR in another repository is named in full')
+  assert.equal(key(issue({ blockedByOpen: [{ owner: 'sydevs', repo: 'SahajCloud', number: 4, state: 'open' }] })), 'blocked')
   assert.equal(key(issue({ blockedByOpen: [{ number: 4 }], record: { approved: { by: 'Ardnived' } } })), 'pending', 'approved and blocked waits, approval kept')
   assert.equal(key(issue({ park: { until: '2026-12-01', passed: false } })), 'hold')
   assert.equal(key(issue({ park: { until: '2026-10-01', passed: true } })), 'awaiting', 'a passed hold is yours again')
@@ -34,6 +35,14 @@ test('an issue: every lane, from the facts alone', () => {
   assert.equal(key(issue({ record: { pending: { handler: 'revise', reason: '429 rate limited' } } })), 'pending', 'a retry is the machinery\'s')
   assert.equal(key(issue({ record: { approved: { by: 'x' }, handback: { reason: 'did not finish after 3 attempts' } } })), 'awaiting', 'a hand-back is yours')
   assert.equal(key(issue({ blockedByOpen: [{ number: 4 }], record: { handback: { reason: 'x' } } })), 'blocked', 'a blocker comes before a hand-back')
+})
+
+test('a blocker reads the same on the board as in a comment', () => {
+  // One list, one renderer: `decide.mjs` says the same of the same blocker.
+  // (why: docs/why.md#a-reference-carries-its-repository)
+  const of = (blocker) => deriveStatus(issue({ blockedByOpen: [blocker] }), config, now).reason
+  assert.equal(of({ owner: 'sydevs', repo: 'SahajCloud', number: 695, state: 'open' }), 'waits on #695', 'its own repository')
+  assert.equal(of({ owner: 'sydevs', repo: 'SahajAtlasWeb', number: 695, state: 'open' }), 'waits on sydevs/SahajAtlasWeb#695', 'another one')
 })
 
 test('a Pending wait the machinery owns carries a due; a wait on another item does not', () => {
@@ -90,8 +99,10 @@ test('a PR: review is yours, the queue is the machinery\'s, and a question threa
   assert.equal(key(pr({ repo: { ...repo, name: 'claude-workflow' }, normalized: { reviewDecision: 'APPROVED' } })), 'pending', 'claude-workflow is armed like the rest')
   const noMerge = { ...config, mergePolicy: { ...config.mergePolicy, loopMayNotMerge: ['claude-workflow'] } }
   assert.equal(deriveStatus(pr({ repo: { ...repo, name: 'claude-workflow' }, normalized: { reviewDecision: 'APPROVED' } }), noMerge, now).key, 'awaiting', 'a repo the loop may not merge')
-  assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] })), 'pending')
-  assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: ['sydevs/SahajCloud#1'] }), config, now).due, false, 'waiting on its producer has no due')
+  const producer = [{ owner: 'sydevs', repo: 'SahajAtlasWeb', number: 1, state: 'open' }]
+  assert.equal(key(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer })), 'pending')
+  assert.equal(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer }), config, now).due, false, 'waiting on its producer has no due')
+  assert.match(deriveStatus(pr({ normalized: { reviewDecision: 'APPROVED' }, linkedBlockedOpen: producer }), config, now).reason, /merges after sydevs\/SahajAtlasWeb#1$/, 'a producer elsewhere is named in full')
 })
 
 // A stood-down address-review fires nothing, and a draft never reaches the

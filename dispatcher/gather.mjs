@@ -8,7 +8,7 @@
 import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
-import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor } from './predicates.mjs'
+import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor, loopRef, refOf } from './predicates.mjs'
 import { checkFacts, proxyApproves } from './approvals.mjs'
 import { TRANSLATION_APPROVAL_MARKER, translationFacts, translationRules } from './translations.mjs'
 import { DOCS_APPROVAL_MARKER, docsFacts } from './docs.mjs'
@@ -119,21 +119,21 @@ async function contractSyncFacts(gh, { owner, repo, number }, pr, reviews, confi
   }
 }
 
-async function linkedIssues(gh, { owner, repo, number }) {
-  const q = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){ closingIssuesReferences(first:10){ nodes { number } } } } }`
+async function linkedIssues(gh, { owner, repo, number }, config) {
+  const q = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ pullRequest(number:$n){ closingIssuesReferences(first:10){ nodes { number repository { name owner { login } } } } } } }`
   try {
     const d = await gh.graphql(q, { o: owner, r: repo, n: number })
-    return d.repository.pullRequest.closingIssuesReferences.nodes.map((x) => x.number)
+    return d.repository.pullRequest.closingIssuesReferences.nodes.map((x) => loopRef(x, config)).filter(Boolean)
   } catch {
     return []
   }
 }
 
-async function openPrsClosing(gh, { owner, repo, number }) {
-  const q = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ issue(number:$n){ closedByPullRequestsReferences(first:10){ nodes { number state isDraft } } } } }`
+async function openPrsClosing(gh, { owner, repo, number }, config) {
+  const q = `query($o:String!,$r:String!,$n:Int!){ repository(owner:$o,name:$r){ issue(number:$n){ closedByPullRequestsReferences(first:10){ nodes { number state repository { name owner { login } } } } } } }`
   try {
     const d = await gh.graphql(q, { o: owner, r: repo, n: number })
-    return d.repository.issue.closedByPullRequestsReferences.nodes.filter((p) => p.state === 'OPEN').map((p) => p.number)
+    return d.repository.issue.closedByPullRequestsReferences.nodes.filter((p) => p.state === 'OPEN').map((p) => loopRef(p, config)).filter(Boolean)
   } catch {
     return []
   }
@@ -343,10 +343,10 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     // converted, so it is stripped, never re-POSTed.
     s.blockedByAll = Array.isArray(blockedBy) ? blockedBy : []
     s.blockedByError = Array.isArray(blockedBy) ? null : blockedBy.error
-    s.openPrsClosingIt = await openPrsClosing(gh, base)
+    s.openPrsClosingIt = await openPrsClosing(gh, base, config)
     s.openQuestions = parseOpenQuestions(issue.body)
     s.parent = await parentOf(gh, base)
-    if (s.parent) s.parent.setBuild = await inSetBuild(gh, s.parent, `${owner}/${repo}#${number}`, config.labels.lock, bot)
+    if (s.parent) s.parent.setBuild = await inSetBuild(gh, s.parent, refOf({ repo: s.repo, number }), config.labels.lock, bot)
     // A roadmap ticket's state is its children. (why: docs/why.md#a-roadmap-ticket-has-no-status)
     s.children = s.item.type === (config.roadmap?.type || 'Roadmap') ? await subIssues(gh, base, config.labels.lock, config) : []
     // An approval starts only the open children no PR answers yet, and builds
@@ -354,14 +354,14 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
     // (why: docs/why.md#one-verb-plans-and-approves, docs/why.md#a-cross-repo-set-is-built-together)
     for (const c of s.children.filter((k) => k.state === 'open')) {
       const ref = { owner: c.repo.owner, repo: c.repo.name, number: c.number }
-      c.prNumbers = await openPrsClosing(gh, ref)
-      c.prs = c.prNumbers.length
+      c.prRefs = await openPrsClosing(gh, ref, config)
+      c.prs = c.prRefs.length
       const deps = await dependencies(gh, ref, 'blocked_by')
       c.blockedByOpen = Array.isArray(deps) ? deps.filter((b) => b.state === 'open') : []
     }
     const blocking = target.reason === 'issues.closed' ? await dependencies(gh, base, 'blocking') : []
     s.dependents = Array.isArray(blocking)
-      ? blocking.filter((d) => d.state === 'open').map((d) => ({ repo: { owner: d.owner, name: d.repo, full: `${d.owner}/${d.repo}` }, kind: 'issue', number: d.number, facts: { closedNumber: number } }))
+      ? blocking.filter((d) => d.state === 'open').map((d) => ({ repo: { owner: d.owner, name: d.repo, full: `${d.owner}/${d.repo}` }, kind: 'issue', number: d.number, facts: { closed: { repo: s.repo, number } } }))
       : []
     return s
   }
@@ -490,7 +490,7 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.headCommittedAt = head.committedAt
   // No merge verdict: the ruleset and the merge queue decide that now.
   // (why: docs/why.md#github-owns-the-merge)
-  s.linkedIssues = await linkedIssues(gh, base)
+  s.linkedIssues = await linkedIssues(gh, base, config)
   // The lock sits on the issue, or on its goal during a set build, and the
   // session it locked owns this branch. Until it unlocks, nothing else may
   // touch the PR. (why: docs/why.md#the-lease-covers-the-branch-not-the-item)
@@ -499,21 +499,21 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   s.linkedLocked = []
   s.linkedBlockedOpen = []
   if (fullTreatment(pr.user?.login, config)) {
-    for (const n of s.linkedIssues) {
-      const ref = { owner, repo, number: n }
-      const { data: li } = await gh.rest.issues.get({ owner, repo, issue_number: n })
-      if ((li.labels || []).some((l) => (l.name || l) === config.labels.lock)) s.linkedLocked.push(n)
+    for (const li of s.linkedIssues) {
+      const ref = { owner: li.repo.owner, repo: li.repo.name, number: li.number }
+      const { data: ticket } = await gh.rest.issues.get({ owner: ref.owner, repo: ref.repo, issue_number: ref.number })
+      if ((ticket.labels || []).some((l) => (l.name || l) === config.labels.lock)) s.linkedLocked.push(li)
       const goal = await parentOf(gh, ref)
-      if (await inSetBuild(gh, goal, `${owner}/${repo}#${n}`, config.labels.lock, bot)) s.linkedLocked.push(`${goal.repo.full}#${goal.number}`)
+      if (await inSetBuild(gh, goal, refOf(li), config.labels.lock, bot)) s.linkedLocked.push({ repo: goal.repo, number: goal.number })
       const deps = await dependencies(gh, ref, 'blocked_by')
-      if (Array.isArray(deps)) s.linkedBlockedOpen.push(...deps.filter((b) => b.state === 'open').map((b) => `${b.owner}/${b.repo}#${b.number}`))
+      if (Array.isArray(deps)) s.linkedBlockedOpen.push(...deps.filter((b) => b.state === 'open'))
     }
   }
   if (target.reason === 'pull_request.closed' && target.facts?.merged) {
     s.linkedIssueDetails = []
-    for (const n of s.linkedIssues) {
-      const { data: li } = await gh.rest.issues.get({ owner, repo, issue_number: n })
-      s.linkedIssueDetails.push({ number: n, sentry: parseSentry(li.body) })
+    for (const li of s.linkedIssues) {
+      const { data: ticket } = await gh.rest.issues.get({ owner: li.repo.owner, repo: li.repo.name, issue_number: li.number })
+      s.linkedIssueDetails.push({ ...li, sentry: parseSentry(ticket.body) })
     }
     // Drafts too: a conflicted draft runs no CI, so nothing else would see it.
     const open = await gh.paginate(gh.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })

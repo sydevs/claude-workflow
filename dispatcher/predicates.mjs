@@ -1,14 +1,13 @@
 /**
  * The predicates the dispatcher reads a login, a config or a snapshot with.
  *
- * These answer questions no one decider owns: whether a login is the loop's
- * own, whether a PR gets the loop at all, what the snapshot's clock says,
- * what kind of item this is. Membership is the whole small, pure family, not
- * only the members a cycle forced out — a line drawn where a cycle happened
- * to fall could not place the next one. `decide.mjs` keeps a predicate whose
- * dependency tail is its own, like `needsAddressReview`, and merge policy is
- * `approvals.mjs`'s. Most of the directory asks these, so they live below all
- * of it. This module imports nothing, so anything may import it.
+ * These answer questions no one decider owns: whose login this is, whether a
+ * PR gets the loop, what the clock says, what kind of item this is, how a
+ * reference to another reads. Membership is the whole small, pure family, not
+ * only the members a cycle forced out — a line drawn where a cycle happened to
+ * fall could not place the next one. `decide.mjs` keeps a predicate whose
+ * dependency tail is its own, like `needsAddressReview`; merge policy is
+ * `approvals.mjs`'s. This module imports nothing, so anything may import it.
  */
 
 export const lower = (s) => String(s || '').toLowerCase()
@@ -136,4 +135,35 @@ export function threadsWaiting(s, config) {
     const cs = t.comments || []
     return cs.length > 0 && isBot(cs[cs.length - 1].author, config) && (isQuestion(cs[0], config) || cs.length > 1 || !isBot(cs[0].author, config))
   })
+}
+
+/** The `owner/repo` of either shape the dispatcher carries: a target's `{ repo: { full } }` or a dependency's `{ owner, repo }`. */
+const fullOf = (c) => c.repo?.full || `${c.owner}/${c.repo}`
+
+/** A reference as `owner/repo#N`. Always qualified, so it also serves as a key. */
+export const refOf = (c) => `${fullOf(c)}#${c.number}`
+
+/**
+ * The same reference as prose, read from `here` — a snapshot's `repo`: `#N` in
+ * that repository, `owner/repo#N` in any other. A bare `#N` resolves against
+ * whichever repository renders it, so a reference that crossed one must carry
+ * it. (why: docs/why.md#a-reference-carries-its-repository)
+ */
+export const refText = (c, here) => (fullOf(c) === here?.full ? `#${c.number}` : refOf(c))
+
+/** A list of references as prose, read from `here`. */
+export const refList = (list, here) => list.map((c) => refText(c, here)).join(', ')
+
+/**
+ * A GraphQL closing-reference node as `{ repo: { owner, name, full }, number }`
+ * — the shape a target takes — or null for a repository the dispatcher does not
+ * run in, where no target could be gathered. The node must select `repository {
+ * name owner { login } }`: without it every reference drops.
+ * (why: docs/why.md#a-reference-carries-its-repository)
+ */
+export function loopRef(node, config) {
+  const owner = node.repository?.owner?.login
+  const name = node.repository?.name
+  if (!owner || lower(owner) !== lower(config.org) || !(config.repos || []).some((r) => lower(r) === lower(name))) return null
+  return { repo: { owner, name, full: `${owner}/${name}` }, number: node.number }
 }
