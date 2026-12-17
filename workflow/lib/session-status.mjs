@@ -5,16 +5,17 @@
  *   session-status.mjs <cwd>      JSON; the session is $CLAUDE_CODE_SESSION_ID
  *
  * Ownership comes from the same stamps `cleanup.mjs` acts on, so the row
- * counts what the Clean up button would take. It reads git and the process
- * list only: GitHub is the row's own call (`hooks/status.ts`).
+ * counts what the Clean up button would take — the stamps and the helpers
+ * under them, never the skill's script. It reads git and the process list
+ * only: GitHub is the row's own call (`hooks/status.ts`).
  */
 
 import { existsSync, readdirSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { SAFE, commandOf, inside, listeners, listWorktrees, remoteSlug, sessionsOf } from '../skills/cleanup/cleanup.mjs'
-import { branchStamps, git, lines, nearbyRepos, worktreeStamp } from './stamps.mjs'
+import { commandOf, listeners, sessionsOf } from './processes.mjs'
+import { SAFE, branchStamps, git, inside, lines, listWorktrees, nearbyRepos, remoteSlug, worktreeStamp } from './stamps.mjs'
 
 /** The ports `dev-server.sh` gave out. A session may run scratch servers beside them. */
 function givenPorts() {

@@ -38,35 +38,22 @@
  * script never talks to GitHub, and only ever deletes local branches.
  */
 
-import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
-import { branchStamps, childRepos, lines, nearbyRepos, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
+import { attempt, commandOf, listeners, lsof, parentOf, run, sessionsOf } from '../../lib/processes.mjs'
+import { SAFE, branchStamps, childRepos, inside, lines, listWorktrees, nearbyRepos, remoteSlug, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
 const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
-export const SAFE = ['--remotes', '--glob=refs/cleanup/pull/*']
 const WORKTREES = `${sep}.claude${sep}worktrees${sep}`
 
 // --- plumbing ----------------------------------------------------------------
 
-/**
- * Run a command. `out` is stdout on success; `err` says why not, ENOENT
- * included. It runs at `/` unless told otherwise: an `lsof` started inside a
- * worktree lists itself as a process holding it.
- */
-function attempt(cmd, args, opts = {}) {
-  const r = spawnSync(cmd, args, { encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'], cwd: '/', ...opts })
-  if (r.status === 0) return { out: r.stdout, err: null }
-  return { out: null, err: (r.stderr || r.error?.message || `${cmd} exited ${r.status}`).trim() }
-}
-const run = (cmd, args, opts) => attempt(cmd, args, opts).out
 // Only the trailing newline goes: porcelain lines can start with a space.
 const git = (cwd, ...args) => run('git', args, { cwd })?.replace(/\n$/, '') ?? null
-export const inside = (p, dir) => p === dir || p.startsWith(dir.endsWith(sep) ? dir : dir + sep)
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')
 const alive = (pid) => {
   if (!pid) return false
@@ -186,58 +173,7 @@ export function ownerOf(stamp, selfId, liveIds) {
 
 // --- processes -----------------------------------------------------------------
 
-const SESSION_KEY = 'CLAUDE_CODE_SESSION_ID='
-
-/** Each process whose environment names a Claude session, as pid → session. One `ps` however many. */
-export function sessionsOf(pids) {
-  const out = new Map()
-  const add = (pid, env) => {
-    const session = env.find((e) => e.startsWith(SESSION_KEY))?.slice(SESSION_KEY.length)
-    if (session) out.set(pid, session)
-  }
-  if (existsSync('/proc/self/environ')) {
-    for (const pid of pids) {
-      try {
-        add(pid, readFileSync(`/proc/${pid}/environ`, 'utf8').split('\0'))
-      } catch {
-        // Gone, or another user's.
-      }
-    }
-  } else if (pids.length) {
-    // macOS has no /proc: `ps -E` appends the environment, own processes only.
-    const listed = run('ps', ['-wwE', '-o', 'pid=,command=', '-p', pids.join(',')], { maxBuffer: 64 * 1024 * 1024 })
-    for (const l of lines(listed)) {
-      const [pid, ...env] = l.trim().split(/\s+/)
-      add(Number(pid), env)
-    }
-  }
-  return out
-}
 const sessionOf = (pid) => sessionsOf([pid]).get(pid) ?? null
-const parentOf = (pid) => Number(run('ps', ['-o', 'ppid=', '-p', String(pid)])?.trim()) || null
-export const commandOf = (pid) => run('ps', ['-ww', '-o', 'command=', '-p', String(pid)])?.trim() ?? ''
-
-/** `lsof -F pn` as [pid, name] pairs. */
-function lsof(...args) {
-  const out = []
-  let pid = null
-  for (const l of lines(run('lsof', [...args, '-Fpn']))) {
-    if (l[0] === 'p') pid = Number(l.slice(1))
-    else if (l[0] === 'n' && pid) out.push([pid, l.slice(1)])
-  }
-  return out
-}
-
-export function listeners() {
-  const ports = new Map()
-  for (const [pid, name] of lsof('-nP', '-iTCP', '-sTCP:LISTEN')) {
-    if (!ports.has(pid)) ports.set(pid, new Set())
-    ports.get(pid).add(Number(name.slice(name.lastIndexOf(':') + 1)))
-  }
-  const pids = [...ports.keys()]
-  const cwds = new Map(pids.length ? lsof('-a', '-d', 'cwd', '-p', pids.join(',')) : [])
-  return pids.map((pid) => ({ pid, ports: [...ports.get(pid)].sort((a, b) => a - b), cwd: cwds.get(pid) ?? null }))
-}
 
 /** This command and the shells above it, which stand in the worktree they act on. */
 function ownAncestry() {
@@ -269,25 +205,6 @@ function discoverRepos(session) {
   }
   return [...repos].sort()
 }
-
-export function listWorktrees(repo) {
-  const out = []
-  let cur = null
-  for (const line of lines(git(repo, 'worktree', 'list', '--porcelain'))) {
-    const [key, ...rest] = line.split(' ')
-    const val = rest.join(' ')
-    if (key === 'worktree') out.push((cur = { path: val, repo, main: out.length === 0, locked: false }))
-    else if (key === 'branch') cur.branch = val.replace(/^refs\/heads\//, '')
-    else if (key === 'HEAD') cur.head = val
-    else if (key === 'locked') cur.locked = val || true
-    else if (key === 'prunable') cur.prunable = true
-  }
-  return out
-}
-
-/** `owner/name` of origin on GitHub, for `gh --repo`. */
-export const remoteSlug = (repo) =>
-  git(repo, 'remote', 'get-url', 'origin')?.match(/github\.com[:/]([^/]+\/[^/]+?)(?:\.git)?$/)?.[1] ?? null
 
 const defaultBranch = (repo) =>
   git(repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD')?.replace(/^origin\//, '') ?? 'main'
