@@ -63,6 +63,12 @@ test('readPulls lists a PR once, with its preview', () => {
   assert.deepEqual(readPulls(data).map((p) => [p.number, p.says, p.preview]), [[7, 'sydevs-bot queued', ''], [9, 'needs approval', 'https://p.example/x?y=1']])
 })
 
+test('readPulls takes the newest PR of our own branch, never a fork’s of the same name', () => {
+  const pr = (number, isCrossRepository) => ({ number, url: `u${number}`, ...open, isCrossRepository })
+  const data = { b0: { nameWithOwner: 'o/r', pullRequests: { nodes: [pr(9, true), pr(8, false), pr(7, false)] } } }
+  assert.deepEqual(readPulls(data).map((p) => p.number), [8])
+})
+
 test('pullsQuery quotes a branch name, and asks nothing for nothing', () => {
   assert.equal(pullsQuery([], []), null)
   assert.match(pullsQuery([{ repository: 'o/r', branch: 'a"b' }], []), /headRefName: "a\\"b"/)

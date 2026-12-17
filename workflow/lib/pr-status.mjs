@@ -4,7 +4,7 @@
  * row's module runs outside Node.
  */
 
-const FIELDS = `number url body headRefName headRefOid state isDraft reviewDecision mergeable isInMergeQueue
+const FIELDS = `number url body isCrossRepository headRefName headRefOid state isDraft reviewDecision mergeable isInMergeQueue
   autoMergeRequest { enabledAt }
   labels(first: 20) { nodes { name } }
   comments(first: 10) { nodes { body } }
@@ -32,7 +32,7 @@ export function pullsQuery(places, known) {
   const parts = [
     ...branches.map(
       (b, i) =>
-        `b${i}: ${repo(b.repository)} { ${REPO} pullRequests(headRefName: ${JSON.stringify(b.branch)}, first: 1, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${FIELDS} } } }`,
+        `b${i}: ${repo(b.repository)} { ${REPO} pullRequests(headRefName: ${JSON.stringify(b.branch)}, first: 10, orderBy: { field: CREATED_AT, direction: DESC }) { nodes { ${FIELDS} } } }`,
     ),
     ...known.map((p, i) => `k${i}: ${repo(p.repository)} { ${REPO} pullRequest(number: ${Number(p.number)}) { ${FIELDS} } }`),
   ]
@@ -80,11 +80,14 @@ export function prState(pr, hasLoop = true) {
 const previewIn = (body) =>
   (body?.split(/^## Preview[ \t]*$/m)[1]?.split(/^## /m)[0].match(/https:\/\/[^\s)>\]]+/g) ?? []).find((u) => !u.startsWith('https://github.com/')) ?? ''
 
-/** The answer as a list, each PR once. */
+/**
+ * The answer as a list, each PR once. A fork's branch can carry the same name
+ * as ours, so anyone could put a PR, and its preview link, in the row.
+ */
 export function readPulls(data) {
   const byUrl = new Map()
   for (const repo of Object.values(data ?? {})) {
-    for (const pr of repo?.pullRequest ? [repo.pullRequest] : (repo?.pullRequests?.nodes ?? [])) {
+    for (const pr of repo?.pullRequest ? [repo.pullRequest] : (repo?.pullRequests?.nodes ?? []).filter((p) => !p.isCrossRepository).slice(0, 1)) {
       const { number, url, body, headRefName: branch, headRefOid: head } = pr
       byUrl.set(url, { repository: repo.nameWithOwner, number, url, branch, head, preview: previewIn(body), says: prState(pr, Boolean(repo.loop)) })
     }
