@@ -11,10 +11,10 @@ import { stampBranch, stampWorktree } from './stamps.mjs'
 
 const open = { state: 'OPEN', mergeable: 'MERGEABLE' }
 // One check run, as the roll-up's contexts carry it. `name` is ours unless given.
-const run = (state, name = 'Lint, Test & Smoke') =>
-  ({ __typename: 'CheckRun', name, conclusion: ['QUEUED', 'IN_PROGRESS', 'PENDING'].includes(state) ? null : state, status: 'COMPLETED' })
-const rollup = (state, nodes, totalCount = nodes.length) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state, contexts: { totalCount, nodes } } } }] } })
-const checks = (state) => rollup(state, [run(state)])
+const run = (state, name = 'Lint, Test & Smoke', databaseId = 2) =>
+  ({ __typename: 'CheckRun', databaseId, name, conclusion: ['QUEUED', 'IN_PROGRESS', 'PENDING'].includes(state) ? null : state, status: 'COMPLETED' })
+const rollup = (first, last = []) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { first: { nodes: first }, last: { nodes: last } } } }] } })
+const checks = (state) => rollup([run(state)])
 
 const threads = (...last) => ({ reviewThreads: { nodes: last.map((login) => ({ isResolved: !login, comments: { nodes: [{ author: { login } }] } })) } })
 const NONE = { pulls: [], places: [], servers: 0 }
@@ -39,21 +39,22 @@ test('prState: the loop’s turn, then a person’s', () => {
 })
 
 test('the loop’s names are the ones in loop-config.json', () => {
-  const { ci, identity, labels } = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
-  assert.deepEqual(LOOP, { bot: identity.expectedLogin, lock: labels.lock, paused: labels.paused, ignore: ci.ignoreCheckNames })
+  const { identity, labels } = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
+  assert.deepEqual(LOOP, { bot: identity.expectedLogin, lock: labels.lock, paused: labels.paused })
 })
 
-test('prState: a check the loop runs for itself is not CI', () => {
-  const says = (nodes, total) => prState({ ...open, ...rollup('FAILURE', nodes, total), reviewDecision: 'APPROVED' })
-  assert.equal(says([run('FAILURE', 'dispatch / act')]), 'ready to merge', 'our own leg')
-  assert.equal(says([run('FAILURE', 'dispatch / act (pr)')]), 'ready to merge', 'a matrix leg of it')
-  assert.equal(says([run('FAILURE', 'dispatch / act'), run('FAILURE')]), 'sydevs-bot queued', 'a real check beside it')
-  assert.equal(says([{ __typename: 'StatusContext', context: 'preview', state: 'PENDING' }]), 'CI running')
-  // More names than one page holds: the roll-up is all there is.
-  assert.equal(says([run('FAILURE', 'dispatch / act')], 101), 'sydevs-bot queued')
-  // Ours are first on a fresh push, and nothing of ours has reported yet.
-  const only = (state) => prState({ ...open, ...rollup(state, [run(state, 'dispatch / act')]), reviewDecision: 'APPROVED' })
-  assert.deepEqual([only('PENDING'), only('SUCCESS')], ['CI running', 'ready to merge'])
+test('prState: only a required check is CI', () => {
+  const required = ['Test', 'Smoke']
+  const says = (first, last = []) => prState({ ...open, ...rollup(first, last), reviewDecision: 'APPROVED' }, { required })
+  const green = [run('SUCCESS', 'Test'), run('SUCCESS', 'Smoke')]
+  // As on SahajAtlasWordpress#124: a newer event cancelled the dispatcher's job.
+  assert.equal(says([...green, run('CANCELLED', 'dispatch / act (pr)')]), 'ready to merge')
+  assert.equal(says([...green, { __typename: 'StatusContext', context: 'preview', state: 'FAILURE' }]), 'ready to merge', 'a red preview')
+  assert.equal(says([run('SUCCESS', 'Test'), run('FAILURE', 'Smoke')]), 'sydevs-bot queued')
+  assert.equal(says([run('SUCCESS', 'Test')]), 'CI running', 'one has not reported')
+  assert.equal(says([]), 'CI running', 'none has')
+  assert.equal(says([run('SUCCESS', 'Test')], [run('SUCCESS', 'Smoke')]), 'ready to merge', 'one on each page')
+  assert.equal(says([...green, run('CANCELLED', 'Test', 1)]), 'ready to merge', 'an older run of the same name')
 })
 
 test('prState: a PR the loop gave back is a person’s', () => {
@@ -63,7 +64,7 @@ test('prState: a PR the loop gave back is a person’s', () => {
 })
 
 test('prState: where the loop does not run, nothing waits for it', () => {
-  const says = [{ mergeable: 'CONFLICTING' }, checks('FAILURE'), { isDraft: true }, threads('someone')].map((pr) => prState({ ...open, ...pr }, false))
+  const says = [{ mergeable: 'CONFLICTING' }, checks('FAILURE'), { isDraft: true }, threads('someone')].map((pr) => prState({ ...open, ...pr }, { hasLoop: false }))
   assert.deepEqual(says, ['has conflicts', 'CI failed', 'draft', 'check comments'])
 })
 
@@ -78,6 +79,13 @@ test('readPulls lists a PR once, with its preview', () => {
     k2: null,
   }
   assert.deepEqual(readPulls(data).map((p) => [p.number, p.says, p.preview]), [[7, 'sydevs-bot queued', ''], [9, 'needs approval', 'https://p.example/x?y=1']])
+})
+
+test('readPulls reads the required checks from the default branch', () => {
+  const pr = { number: 1, url: 'u1', ...open, ...rollup([run('SUCCESS', 'Test'), run('FAILURE', 'preview')]) }
+  const says = (defaultBranchRef) => readPulls({ k0: { nameWithOwner: 'o/r', defaultBranchRef, pullRequest: pr } })[0].says
+  const rules = { nodes: [{ parameters: null }, { parameters: {} }, { parameters: { requiredStatusChecks: [{ context: 'Test' }] } }] }
+  assert.deepEqual([says({ rules }), says(null)], ['needs approval', 'CI failed'])
 })
 
 test('readPulls takes the newest PR of our own branch, never a fork’s of the same name', () => {
@@ -132,7 +140,8 @@ test('statusOf: a button only when it has work, with how much, and one next step
   assert.deepEqual(next({ places: [unpushed] }), ['PUSH FOR REVIEW (1)'])
   assert.deepEqual(next({ places: [unpushed], servers: 1 }), ['PUSH FOR REVIEW (1)', 'Clean up (1)'])
   assert.deepEqual(next({ places: [clean], pulls: [pull(1, 'CI running')] }), ['Clean up (1)'])
-  assert.deepEqual(next({ places: [clean, unpushed], pulls: ready }), ['MERGE (2)', 'Push for review (1)', 'Clean up (1)'])
+  assert.deepEqual(next({ places: [], pulls: ready }), [], 'merging is done on GitHub')
+  assert.deepEqual(next({ places: [clean, unpushed], pulls: ready }), ['PUSH FOR REVIEW (1)', 'Clean up (1)'])
   assert.deepEqual(next({ places: [clean], servers: 2, pulls: [pull(1, 'merged')] }), ['CLEAN UP (3)'])
   assert.deepEqual(next({ places: [place('c', { isHeld: true }), place('d', { isOurs: false })] }), [])
 })
