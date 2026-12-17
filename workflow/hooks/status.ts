@@ -12,7 +12,7 @@ import type { Place, Pull } from '../types'
 
 const pulls = atom({ plugin: 'workflow', key: 'pulls' } as const, [] as Pull[], { shape: 'pulls-1' })
 const status = atom({ plugin: 'workflow', key: 'status' } as const, { lines: [], merged: [], actions: [] }, { shape: 'status-1' })
-const commands = atom({ plugin: 'workflow', key: 'commands' } as const, [])
+const starters = atom({ plugin: 'workflow', key: 'starters' } as const, [])
 
 const REFRESH_MS = 90_000
 const SWEEP_MS = 600_000
@@ -63,20 +63,39 @@ async function sweep($: EngineInterface) {
   }
 }
 
-async function listCommands($: EngineInterface) {
-  const list = JSON.parse(await script($, 'lib/help.mjs', ['--json']))
-  await update($, commands, () => list)
+/** The commands that start work, for a session nobody has typed in yet. */
+async function offerStarters($: EngineInterface) {
+  try {
+    const list = JSON.parse(await script($, 'lib/help.mjs', ['--json']))
+    const isNew = (await $.session.messages()).length === 0
+    await update($, starters, () => (isNew ? list : []))
+  } catch (e) {
+    $.ui.log(`starters: ${e}`, { to: 'debug' })
+  }
 }
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     const started = await next(e)
     await $.command.register({ name: 'workflow-help', description: 'List the sydevs commands you can type' })
-    void listCommands($)
+    void offerStarters($)
     void refresh($)
     void sweep($)
     $.clock.every(REFRESH_MS, () => void refresh($))
     return started
+  })
+
+  // `/clear` starts a new session and fires no `session.start`.
+  on('classic.SessionStart', { source: 'clear' }, async ($, e, next) => {
+    const started = await next(e)
+    void offerStarters($)
+    void refresh($)
+    return started
+  })
+
+  on('turn.start', async ($, e, next) => {
+    if (e.agentId === undefined) await update($, starters, () => [])
+    return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {

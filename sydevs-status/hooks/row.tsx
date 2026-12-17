@@ -1,6 +1,7 @@
 /**
  * The row above the prompt: a line for each of this session's pull requests
- * and unpushed branches, and a button for the next step. It only draws. The
+ * and unpushed branches, and a button for the next step. A new session gets the
+ * commands that start work. It only draws. The
  * `workflow` plugin gathers the facts, and owns the commands the buttons run.
  *
  * It is a plugin of its own for its name: that is all a person sees of who
@@ -13,8 +14,7 @@ import type { Line, Status } from 'workflow'
 
 const NONE: Status = { lines: [], merged: [], actions: [] }
 const status = atom({ plugin: 'workflow', key: 'status' } as const, NONE, { shape: 'status-1' })
-const commands = atom({ plugin: 'workflow', key: 'commands' } as const, [])
-const isHelpOpen = atom({ plugin: 'sydevs-status', key: 'isHelpOpen' } as const, false)
+const starters = atom({ plugin: 'workflow', key: 'starters' } as const, [])
 const pending = atom({ plugin: 'sydevs-status', key: 'pending' } as const, null)
 
 const SHOWN = 6
@@ -33,12 +33,11 @@ async function start($: EngineInterface, skill: string) {
   }
 }
 
-/** Put a command in the prompt box, before any words already typed there. */
+/** Put a command in the prompt box, before any words already typed there and in place of another. */
 async function pick($: EngineInterface, name: string) {
   const { text } = await $.prompt.read()
-  const { isFilled } = await $.prompt.fill({ text: `/workflow:${name} ${text}` })
-  if (isFilled) await update($, isHelpOpen, () => false)
-  else $.ui.toast(`Type /workflow:${name}`)
+  const { isFilled } = await $.prompt.fill({ text: `/workflow:${name} ${text.replace(/^\/workflow:\S+\s*/, '')}` })
+  if (!isFilled) $.ui.toast(`Type /workflow:${name}`)
 }
 
 async function open($: EngineInterface, url: string) {
@@ -66,9 +65,9 @@ export const register: Register = on => {
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const { lines, merged, actions } = await read($, status)
-    const list = (await read($, isHelpOpen)) ? await read($, commands) : []
+    const offered = await read($, starters)
     const starting = await read($, pending)
-    if ((!lines.length && !actions.length) || e.props.hasSurvey) return next(e)
+    if ((!lines.length && !actions.length && !offered.length) || e.props.hasSurvey) return next(e)
 
     const { Box, Button, Link, Text } = $.ui.resolve(e)
     // Many terminals draw a `Link` as its label and its whole address, so a
@@ -89,7 +88,7 @@ export const register: Register = on => {
 
     return (
       <Box flexDirection="column">
-        {list.map(c => (
+        {offered.map(c => (
           <Box gap={1}>
             <Box width={25} flexShrink={0}>
               <Button key={`pick-${c.name}`} plain label={`/workflow:${c.name}`} onPress={() => pick($, c.name)} />
@@ -146,7 +145,6 @@ export const register: Register = on => {
                 onPress={() => start($, a.skill)}
               />
             ))}
-          <Button key="help" dimColor label={list.length ? 'Hide help' : 'Help'} onPress={() => update($, isHelpOpen, isOpen => !isOpen)} />
         </Box>
       </Box>
     )

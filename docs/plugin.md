@@ -25,7 +25,7 @@ error. Each person still runs `/plugin install` once.
 The plugin also ships five hooks: `block-generated-files`, `block-wrong-bash`, `prettier-format`,
 `eslint-fix`, and `stamp-ownership`, which records the session that created each worktree and
 local branch for `/workflow:cleanup`. `status.ts` is a sixth, of another kind: it gathers the facts for the
-status row, answers `/workflow-help`, and sweeps what old sessions left. The second plugin,
+status row and the commands a new session is offered, answers `/workflow-help`, and sweeps what old sessions left. The second plugin,
 `sydevs-status`, draws that row. It is separate because Claude Code shows a row's plugin by name, and
 nothing else. It depends on `workflow`, never the other way, so a broken row cannot turn the commands off. Code review, security review and type-checking on edit come from
 official plugins instead (`pr-review-toolkit`, `/security-review` with `security-guidance`,

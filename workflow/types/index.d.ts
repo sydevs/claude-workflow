@@ -36,10 +36,11 @@ export type Line = {
 export type Action = { skill: string; label: string; isNext: boolean }
 /** What a status row draws, each list in the order to show it. */
 export type Status = { lines: Line[]; merged: { name: string; url: string }[]; actions: Action[] }
+/** A command the row offers a new session. */
 export type Command = { name: string; does: string }
 
 declare module 'claude-code' {
   interface PluginState {
-    workflow: { pulls: Shaped<Pull[]>; status: Shaped<Status>; commands: Command[] }
+    workflow: { pulls: Shaped<Pull[]>; status: Shaped<Status>; starters: Command[] }
   }
 }

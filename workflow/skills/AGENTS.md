@@ -7,7 +7,7 @@
   pipeline skills that genuinely need `Bash(*)`.
 - **The name says who starts it.** No prefix: a person types it. `loop-`: the dispatcher fires it.
   `nightly-`: the scheduled run. `shared-`: other skills read it. Every prefixed skill carries
-  `user-invocable: false`, so the `/` menu and the row's Help hold only what a person can type.
+  `user-invocable: false`, so the `/` menu and `/workflow-help` hold only what a person can type.
 - **`disable-model-invocation: true` unless the skill is a helper**, so nothing fires on a stray
   phrase. Only the `shared-` helpers omit it, and `nightly-release`, which people ask for in their own words. So does
   `finalize-pr`, alone among the skills that push: a session that cannot reach it hand-rolls

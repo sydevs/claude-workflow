@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import type { Line, Status } from 'workflow'
+import type { Command, Line, Status } from 'workflow'
 
 const BAND = {
   plugin: 'sydevs-status',
@@ -37,10 +37,10 @@ const NONE: Status = { lines: [], merged: [], actions: [] }
 const SURFACES = ['terminal', 'vscode', 'desktop'] as const
 
 /** The engine's `$.state`, holding what the `workflow` plugin would have written. */
-function holdStatus(on: On, status: Status) {
+function holdStatus(on: On, status: Status, starters: Command[] = []) {
   const held: Record<string, unknown> = {
     status: { value: status, shape: 'status-1' },
-    commands: [{ name: 'start-change', does: 'Start.' }],
+    starters,
   }
   on('state.get', (_, e) => ({ value: { value: held[e.key], version: 1 } }))
   on('state.set', (_, e) => {
@@ -104,24 +104,20 @@ test('the links of one kind share a column', async ($, on) => {
   await ui.unmount()
 })
 
-test('Help lists the commands, and a press puts one before the words already typed', async ($, on) => {
-  holdStatus(on, { ...NONE, actions: [CLEAN_UP] })
-  on('prompt.read', () => ({ value: { text: 'fix the map', cursor: 0 } }))
-  const filled: string[] = []
+test('a new session is offered the commands that start work, and a press puts one before the words already typed', async ($, on) => {
+  holdStatus(on, NONE, ['start-change', 'continue-pr'].map(name => ({ name, does: 'Start.' })))
+  let text = 'fix the map'
+  on('prompt.read', () => ({ value: { text, cursor: 0 } }))
   on('prompt.fill', (_, e) => {
-    filled.push(e.text)
-    return { isFilled: true, text: e.text, cursor: e.text.length }
+    text = e.text
+    return { isFilled: true, text, cursor: text.length }
   })
-  const before = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  await before.press({ key: 'help' })
-  await before.unmount()
-  const opened = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  await opened.press({ key: 'pick-start-change' })
-  await opened.unmount()
-  expect(filled).toEqual(['/workflow:start-change fix the map'])
-  const closed = await $.ui.mount({ ...BAND, surface: 'vscode' })
-  expect(await closed.find({ key: 'pick-start-change' })).toBeUndefined()
-  await closed.unmount()
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'pick-start-change' })
+  expect(text).toBe('/workflow:start-change fix the map')
+  await ui.press({ key: 'pick-continue-pr' })
+  expect(text).toBe('/workflow:continue-pr fix the map')
+  await ui.unmount()
 })
 
 test('draws nothing once every pull request is over and nothing is left', async ($, on) => {

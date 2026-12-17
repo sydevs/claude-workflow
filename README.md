@@ -25,7 +25,8 @@ The script clones the other repos, links the files they share, installs our two 
 is still missing: a tool, a secret, a sign-in. Run it again whenever you like. It never changes a repo
 you already have. Ask `Ardnived` for the secrets it names.
 
-Then open `WeMeditate.code-workspace` in VS Code, start Claude Code, and type `/workflow-help`.
+Then open `WeMeditate.code-workspace` in VS Code, start Claude Code, and pick one of the
+commands above the prompt.
 
 ## Which command, when
 
@@ -46,7 +47,8 @@ anything you can see.
 
 ### The status row
 
-The row above the prompt comes from our own `sydevs-status` plugin. It has one line for each of this
+The row above the prompt comes from our own `sydevs-status` plugin. In a new session it offers the three
+commands that start work: press one to put it in the prompt box. After that it has one line for each of this
 session's pull requests and unpushed branches, with what needs you on top (●).
 
 | Status | What it means |
@@ -67,8 +69,8 @@ Where the loop does not run, or gave the pull request back to you, you can also 
 
 A line ends with links to what is running: `preview` (deployed), `local` (your dev server) and
 `storybook` (your component library). In VS Code they open in its own browser; sign in to GitHub there
-once. A button shows only when it has work, with how much: **Clean up (3)**. **Help** lists the
-commands; press one to put it in the prompt box.
+once. A button shows only when it has work, with how much: **Clean up (3)**.
+`/workflow-help` lists every command.
 
 ## The loop
 

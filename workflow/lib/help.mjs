@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * The commands a person can type, from the skills' own frontmatter, so the
- * list cannot drift from the skills. `/workflow-help` prints it, and the status
- * row's Help button draws it from `--json`. No model call.
+ * list cannot drift from the skills. `/workflow-help` prints it. `--json` gives
+ * the ones that start work, which the row offers a new session. No model call.
  */
 
 import { readFileSync, readdirSync } from 'node:fs'
@@ -15,8 +15,9 @@ const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
 const field = (text, key) =>
   text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2').replaceAll("''", "'") ?? null
 
+export const STARTERS = ['start-change', 'start-feature', 'continue-pr']
 // The order a change meets them. A command missing here is listed last.
-export const ORDER = ['start-change', 'start-feature', 'continue-pr', 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
+export const ORDER = [...STARTERS, 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
 const place = ({ name }) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length)
 
 /** Each skill not hidden from the menu: its name and its description's first sentence. */
@@ -35,5 +36,5 @@ export function commands() {
 export const render = (list) => list.map((c) => `/workflow:${c.name} — ${c.does}`).join('\n')
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  console.log(process.argv.includes('--json') ? JSON.stringify(commands()) : render(commands()))
+  console.log(process.argv.includes('--json') ? JSON.stringify(commands().filter((c) => STARTERS.includes(c.name))) : render(commands()))
 }
