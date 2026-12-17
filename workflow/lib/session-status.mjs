@@ -6,7 +6,7 @@
  *
  * Ownership comes from the same stamps `cleanup.mjs` acts on, so the row
  * counts what the Clean up button would take. It reads git and the process
- * list only: GitHub is the row's own call (`hooks/status-row.tsx`).
+ * list only: GitHub is the row's own call (`hooks/status.ts`).
  */
 
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -45,7 +45,7 @@ function ownServers(session) {
 }
 
 /**
- * Each branch this session made, or runs a server for. `isHeld` is a branch
+ * Each branch this session made, works in, or runs a server for. `isHeld` is a branch
  * Clean up keeps, because a checkout the session did not make has it.
  */
 export function surveySession(cwd, session, servers = ownServers(session)) {
@@ -60,7 +60,9 @@ export function surveySession(cwd, session, servers = ownServers(session)) {
     for (const w of worktrees) {
       const here = servers.filter((s) => roots.find((r) => inside(s.cwd, r)) === w.path)
       const isMine = !w.main && worktreeStamp(w.path) === session
-      const isOurs = isMine || stamped.includes(w.branch)
+      // A PR picked up in another session's worktree is this session's too.
+      const isHere = !w.main && roots.find((r) => inside(cwd, r)) === w.path
+      const isOurs = isMine || isHere || stamped.includes(w.branch)
       if (!isOurs && !here.length) continue
       const isDirty = isOurs && lines(git(w.path, 'status', '--porcelain')).length > 0
       places.push({

@@ -129,4 +129,7 @@ test('surveySession reads this session’s branches, and puts each server on its
     s.places.map((b) => [b.repository, b.branch, b.isUnpushed, b.local, b.storybook]).sort((a, b) => a[1].localeCompare(b[1])),
     [['o/r', 'clean', false, 5174, 61100], ['o/r', 'loose', false, 0, 0], ['o/r', 'mine', true, 0, 0]],
   )
+  // A session working in another's worktree lists that branch. Clean up still keeps it.
+  const theirs = surveySession(join(tmp, 'theirs'), 'me', []).places.find((b) => b.branch === 'theirs')
+  assert.deepEqual([theirs?.isOurs, theirs?.isHeld], [true, true])
 })
