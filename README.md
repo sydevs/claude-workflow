@@ -53,7 +53,7 @@ session's pull requests and unpushed branches, with what needs you on top (●).
 
 | Status | What it means |
 | --- | --- |
-| ● `ready to merge` | Approved. Press **Merge** |
+| ● `ready to merge` | Approved. Press its name, and merge it on GitHub |
 | ● `needs approval` | Waits for a person's review |
 | ● `check comments` | `sydevs-bot` answered a comment. Read it, and resolve the thread |
 | ● `not pushed` | Work that is only on your laptop. Press **Push for review** |

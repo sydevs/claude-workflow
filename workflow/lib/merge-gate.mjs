@@ -133,15 +133,14 @@ export function splitChecks(checks) {
   }
 }
 
-/** Flatten the rollup into `{name, kind, state}` rows. */
-export function checksOf(pr) {
-  const nodes = pr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes || []
-  return nodes.map((n) =>
-    n.__typename === 'CheckRun'
-      ? { name: n.name, kind: 'check', state: n.conclusion || n.status || 'PENDING' }
-      : { name: n.context, kind: 'status', state: n.state },
-  )
-}
+/** One rollup context as a `{name, kind, state}` row. */
+export const checkRow = (n) =>
+  n.__typename === 'CheckRun'
+    ? { name: n.name, kind: 'check', state: n.conclusion || n.status || 'PENDING' }
+    : { name: n.context, kind: 'status', state: n.state }
+
+/** Flatten the rollup into rows. */
+export const checksOf = (pr) => (pr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes || []).map(checkRow)
 
 /**
  * `{ green, reason, running, failing }`.

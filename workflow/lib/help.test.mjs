@@ -16,8 +16,8 @@ test('every command a person can type has a short description', () => {
 test('a list that names a command names a real one', () => {
   const names = commands().map((c) => c.name)
   const place = { repository: 'o/r', branch: 'b', head: 'h', isOurs: true, local: 0, storybook: 0 }
-  const { actions } = statusOf({ pulls: [{ repository: 'o/r', branch: 'a', says: 'ready to merge' }], places: [{ ...place, isDirty: true }], servers: 1 })
-  assert.equal(actions.length, 3)
+  const { actions } = statusOf({ pulls: [], places: [{ ...place, isDirty: true }], servers: 1 })
+  assert.equal(actions.length, 2)
   for (const name of [...ORDER, ...actions.map((a) => a.skill)]) assert.ok(names.includes(name), name)
 })
 
