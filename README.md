@@ -107,7 +107,8 @@ Start a comment with `@sydevs-bot` and one of these words.
 - **No word at all** means `revise`.
 - **A comment without `@sydevs-bot` does nothing.** A code review, or a reply in a review thread, needs no
   mention.
-- **You never ask for a failing check or a conflict to be fixed.** The loop does that by itself.
+- **You never ask for a failing check or a conflict to be fixed.** The loop does that by itself. A
+  conflict waits until `main` has been quiet for ten minutes, so several merges are handled at once.
 - **It listens only to the people listed below.** Anyone else's comment starts nothing.
 
 ## What the statuses and labels mean

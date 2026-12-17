@@ -217,6 +217,35 @@ jobs:
             const { journalTick, loadConfig } = await import(`${cw}/dispatcher/index.mjs`)
             await journalTick({ github, core, config: loadConfig(`${cw}/loop-config.json`), dryRun: ${{ inputs.dry-run }} })
 
+  # Main has been still for `dispatch.conflictQuietMinutes`: sweep the repo, so
+  # each PR a merge left conflicted is resolved. The next merge starts the wait
+  # over, so a burst is resolved once. The sweep is a run of its own, because a
+  # job cannot start `resolve` again.
+  # why: sydevs/claude-workflow/docs/why.md#a-conflict-waits-for-the-base-to-settle
+  settle:
+    if: github.event_name == 'pull_request_target' && github.event.action == 'closed' && github.event.pull_request.merged
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: settle
+      cancel-in-progress: true
+    permissions:
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: sydevs/claude-workflow
+          ref: main
+          path: cw
+          persist-credentials: false
+          sparse-checkout: |
+            loop-config.json
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sleep "$(jq '.dispatch.conflictQuietMinutes * 60' cw/loop-config.json)"
+          gh workflow run "$GITHUB_WORKFLOW" --repo "$GITHUB_REPOSITORY"
+
   # The daily vulnerability check. It reads each repo's open Dependabot
   # alerts and fires `audit-deps` there only when one is due — opened in
   # the last day, or, on the catch-up day, still open with a fix — and no
@@ -227,7 +256,7 @@ jobs:
   deps:
     if: >-
       github.repository == 'sydevs/claude-workflow'
-      && ((github.event_name == 'schedule' && github.event.schedule == '20 13 * * *') || github.event_name == 'workflow_dispatch')
+      && ((github.event_name == 'schedule' && github.event.schedule == '20 13 * * *') || (github.event_name == 'workflow_dispatch' && github.actor != 'github-actions[bot]'))
     runs-on: ubuntu-latest
     # Above the longest rate-limit wait (`resolve`'s comment).
     timeout-minutes: 20

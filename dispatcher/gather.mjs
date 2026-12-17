@@ -510,11 +510,6 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
       const { data: ticket } = await gh.rest.issues.get({ owner: li.repo.owner, repo: li.repo.name, issue_number: li.number })
       s.linkedIssueDetails.push({ ...li, sentry: parseSentry(ticket.body) })
     }
-    // Drafts too: a conflicted draft runs no CI, so nothing else would see it.
-    const open = await gh.paginate(gh.rest.pulls.list, { owner, repo, state: 'open', per_page: 100 })
-    s.otherOpenBotPrs = open.filter((p) => p.number !== number && fullTreatment(p.user?.login, config)).map((p) => p.number)
-  } else {
-    s.otherOpenBotPrs = []
   }
   return s
 }

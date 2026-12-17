@@ -161,7 +161,7 @@
     },
     "maxAttempts": 3,
     "pendingDueMinutes": 120,
-    "conflictQuietMinutes": 60,
+    "conflictQuietMinutes": 10,
     "reconcileMaxPerEvent": 10,
     "sessionBranchPrefix": "claude/",
     "relayBranchPrefix": "claude/relay-",
@@ -207,6 +207,7 @@
       "dispatch / contracts-plan",
       "dispatch / contracts-sync",
       "dispatch / contracts-verify",
+      "dispatch / settle",
       "legacy",
       "state / state"
     ]

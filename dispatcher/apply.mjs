@@ -596,7 +596,7 @@ async function doFire({ gh, t, snapshot, handler, flags, attempt, config, env, d
 
   // The lease, before the label. `gather` read `locked` once and `decide` ran
   // on that snapshot, so every API call since has been open window — and no
-  // concurrency group can serialize a `conflict-scan` or a cross-repo target
+  // concurrency group can serialize a cross-repo target
   // anyway. This ref create is the compare-and-swap that settles it: one 201,
   // one 422. (why: docs/why.md#the-lease-is-a-ref-not-a-label)
   const item = { owner: t.repo.owner, repo: t.repo.name, number: t.number }

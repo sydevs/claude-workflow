@@ -613,6 +613,8 @@ A session cannot push to a member's own branches, and a suggested change covers 
 
 Each merge to a base fired `resolve-conflicts` on every conflicted PR, so a burst of merges resolved one branch once per merge. The WeMeditateWeb reorganisation on 2026-11-22 set off 35 sessions in an afternoon, about a fifth of the loop's session time that week. A conflicted PR now waits until the base has been still for a set time.
 
+That wait was an hour, and nothing ended it: GitHub ran the half-hourly cron about every 14 hours in the product repos. From 2026-11-25 to 12-17 a conflict waited a median of 165 minutes for a session that then took 6. So each merge starts the `settle` job, which sweeps the repo when the wait is over. Within ten minutes of a merge another follows 11 to 23% of the time, within an hour about half.
+
 ## A bot commit buries an approval, a conflict merge does not
 
 On 2026-11-17 the rulesets turned on `dismiss_stale_reviews_on_push`, and GitHub dismissed every approval on each conflict resolution, with no setting that spares a merge of the base. The setting went off on 2026-11-20 and the dispatcher dismisses what it should itself. A false dismissal costs a review round, while a missed one merges code nobody read.

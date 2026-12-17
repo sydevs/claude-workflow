@@ -26,7 +26,7 @@ export const LOOP = {
   bot: 'sydevs-bot',
   lock: 'bot:working',
   paused: 'paused',
-  ignore: ['dispatch / resolve', 'dispatch / act', 'dispatch / journal', 'dispatch / deps', 'dispatch / contracts-plan', 'dispatch / contracts-sync', 'dispatch / contracts-verify', 'legacy', 'state / state'],
+  ignore: ['dispatch / resolve', 'dispatch / act', 'dispatch / journal', 'dispatch / deps', 'dispatch / contracts-plan', 'dispatch / contracts-sync', 'dispatch / contracts-verify', 'dispatch / settle', 'legacy', 'state / state'],
 }
 const ignored = ignoresCheck(LOOP.ignore)
 

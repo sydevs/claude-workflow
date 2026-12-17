@@ -131,7 +131,7 @@ test('a paused PR starts nothing, whatever it is owed and whatever asks', () => 
     { mergeable: 'UNKNOWN', record: { fixCi: 0, status: 'pending', pendingSince: hoursAgo(9), dueAttempts: 3 } }]
   for (const over of owed) {
     assert.ok(decide({ ...reconcile, kind: 'pr', number: 5 }, pr(over), config).some((a) => NEVER.has(a.type)), `unpaused, ${JSON.stringify(Object.keys(over))} starts something`)
-    for (const reason of ['reconcile', 'sweep-pr', 'sweep-orphan', 'ci', 'thread', 'conflict-scan', 'pull_request.synchronize', 'unlock']) {
+    for (const reason of ['reconcile', 'sweep-pr', 'sweep-orphan', 'ci', 'thread', 'pull_request.synchronize', 'unlock']) {
       const p = decide({ repo, kind: 'pr', number: 5, reason, facts: {} }, asPaused(over), config)
       assert.ok(!p.some((a) => NEVER.has(a.type) || a.type === 'anomaly' || (a.type === 'record' && a.patch.handback)), `${reason}: ${types(p)}`)
     }
