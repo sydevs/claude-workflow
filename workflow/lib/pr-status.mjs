@@ -4,19 +4,31 @@
  * row's module runs outside Node.
  */
 
+import { checksOf, ignoresCheck, splitChecks } from './merge-gate.mjs'
+
 const FIELDS = `number url body isCrossRepository headRefName headRefOid state isDraft reviewDecision mergeable isInMergeQueue
   autoMergeRequest { enabledAt }
   labels(first: 20) { nodes { name } }
   comments(first: 10) { nodes { body } }
   reviewThreads(last: 50) { nodes { isResolved comments(last: 1) { nodes { author { login } } } } }
-  commits(last: 1) { nodes { commit { statusCheckRollup { state } } } }`
+  commits(last: 1) { nodes { commit { statusCheckRollup { state contexts(last: 100) { totalCount nodes {
+    __typename
+    ... on CheckRun { name conclusion status }
+    ... on StatusContext { context state }
+  } } } } } }`
 
 // The loop works in the repos that carry this file, and in no other.
 const REPO = 'nameWithOwner loop: object(expression: "HEAD:.claude/workflow.json") { id }'
 
 // `loop-config.json` holds these, and an installed plugin has no copy of it. A
 // test fails when they differ.
-export const LOOP = { bot: 'sydevs-bot', lock: 'bot:working', paused: 'paused' }
+export const LOOP = {
+  bot: 'sydevs-bot',
+  lock: 'bot:working',
+  paused: 'paused',
+  ignore: ['dispatch / resolve', 'dispatch / act', 'dispatch / journal', 'dispatch / deps', 'dispatch / contracts-plan', 'dispatch / contracts-sync', 'dispatch / contracts-verify', 'legacy', 'state / state'],
+}
+const ignored = ignoresCheck(LOOP.ignore)
 
 /**
  * One GraphQL query for each open PR already known, and for the newest PR of
@@ -52,6 +64,27 @@ const rank = [...YOURS, ...THEIRS, ...OVER]
 const isHandedBack = (pr) => pr.comments?.nodes?.some((c) => c.body.startsWith('<!-- sydevs-status ') && /^✋ handed back: /m.test(c.body))
 
 /**
+ * `'CI failed'`, `'CI running'`, or null. `merge-gate.mjs` owns what a
+ * conclusion means, so the row and the dispatcher never disagree about a
+ * check. Our own legs are dropped, as `gather.mjs` drops them: they are not
+ * CI, and `cancel-in-progress` leaves them cancelled.
+ *
+ * The roll-up's own `state` is the answer only when one page cannot hold the
+ * names — it counts a red preview as a failure, which the row would then put
+ * on a person who has nothing to do.
+ * (why: docs/why.md#only-required-checks-are-ci)
+ */
+function ciSays(pr) {
+  const rollup = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup
+  const nodes = rollup?.contexts?.nodes ?? []
+  if ((rollup?.contexts?.totalCount ?? nodes.length) > nodes.length) {
+    return rollup.state === 'FAILURE' || rollup.state === 'ERROR' ? 'CI failed' : rollup.state === 'PENDING' || rollup.state === 'EXPECTED' ? 'CI running' : null
+  }
+  const { failing, running } = splitChecks(checksOf(pr).filter((c) => !ignored(c.name)))
+  return failing.length ? 'CI failed' : running.length ? 'CI running' : null
+}
+
+/**
  * What a PR waits on, as one of the statuses above. First match wins. Where
  * the loop does not run, or gave the PR back, what it would have mended is a
  * person's.
@@ -64,9 +97,9 @@ export function prState(pr, hasLoop = true) {
   if (labelled(LOOP.lock)) return 'sydevs-bot working'
   if (labelled(LOOP.paused)) return 'paused'
   if (pr.mergeable === 'CONFLICTING') return loop('has conflicts')
-  const checks = pr.commits?.nodes?.[0]?.commit?.statusCheckRollup?.state
-  if (checks === 'FAILURE' || checks === 'ERROR') return loop('CI failed')
-  if (checks === 'PENDING' || checks === 'EXPECTED') return 'CI running'
+  const ci = ciSays(pr)
+  if (ci === 'CI failed') return loop(ci)
+  if (ci) return ci
   if (pr.isDraft) return loop('draft')
   const open = pr.reviewThreads?.nodes?.filter((t) => !t.isResolved) ?? []
   const isAnswered = open.every((t) => t.comments.nodes[0]?.author?.login === LOOP.bot)

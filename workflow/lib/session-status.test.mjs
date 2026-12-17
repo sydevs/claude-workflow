@@ -10,7 +10,11 @@ import { surveySession } from './session-status.mjs'
 import { stampBranch, stampWorktree } from './stamps.mjs'
 
 const open = { state: 'OPEN', mergeable: 'MERGEABLE' }
-const checks = (state) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state } } }] } })
+// One check run, as the roll-up's contexts carry it. `name` is ours unless given.
+const run = (state, name = 'Lint, Test & Smoke') =>
+  ({ __typename: 'CheckRun', name, conclusion: ['QUEUED', 'IN_PROGRESS', 'PENDING'].includes(state) ? null : state, status: 'COMPLETED' })
+const rollup = (state, nodes, totalCount = nodes.length) => ({ commits: { nodes: [{ commit: { statusCheckRollup: { state, contexts: { totalCount, nodes } } } }] } })
+const checks = (state) => rollup(state, [run(state)])
 
 const threads = (...last) => ({ reviewThreads: { nodes: last.map((login) => ({ isResolved: !login, comments: { nodes: [{ author: { login } }] } })) } })
 const NONE = { pulls: [], places: [], servers: 0 }
@@ -35,8 +39,18 @@ test('prState: the loop’s turn, then a person’s', () => {
 })
 
 test('the loop’s names are the ones in loop-config.json', () => {
-  const { identity, labels } = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
-  assert.deepEqual(LOOP, { bot: identity.expectedLogin, lock: labels.lock, paused: labels.paused })
+  const { ci, identity, labels } = JSON.parse(readFileSync(new URL('../../loop-config.json', import.meta.url), 'utf8'))
+  assert.deepEqual(LOOP, { bot: identity.expectedLogin, lock: labels.lock, paused: labels.paused, ignore: ci.ignoreCheckNames })
+})
+
+test('prState: a check the loop runs for itself is not CI', () => {
+  const says = (nodes, total) => prState({ ...open, ...rollup('FAILURE', nodes, total), reviewDecision: 'APPROVED' })
+  assert.equal(says([run('FAILURE', 'dispatch / act')]), 'ready to merge', 'our own leg')
+  assert.equal(says([run('FAILURE', 'dispatch / act (pr)')]), 'ready to merge', 'a matrix leg of it')
+  assert.equal(says([run('FAILURE', 'dispatch / act'), run('FAILURE')]), 'sydevs-bot queued', 'a real check beside it')
+  assert.equal(says([{ __typename: 'StatusContext', context: 'preview', state: 'PENDING' }]), 'CI running')
+  // More names than one page holds: the roll-up is all there is.
+  assert.equal(says([run('FAILURE', 'dispatch / act')], 101), 'sydevs-bot queued')
 })
 
 test('prState: a PR the loop gave back is a person’s', () => {

@@ -5,7 +5,7 @@
  * and mergeable. (why: docs/why.md#ci-truth-lives-in-check-runs)
  */
 
-import { ciVerdict, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
+import { ciVerdict, ignoresCheck, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
 import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor } from './predicates.mjs'
@@ -375,12 +375,10 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // A bot PR's files ride along for the docs check, up to a page past its cap.
   const fileCount = isBot(pr.user?.login, config) ? Math.min(100, (config.docsOnly?.maxFiles ?? -1) + 1) : 0
   const { threads, files } = pr.state === 'open' ? await reviewThreads(gh, base, fileCount) : { threads: [], files: null }
-  // A matrix job's check run is named `<job> (<params>)`, so an exact-match
-  // ignore list never sees it. The dispatcher's own legs then read as CI —
-  // and `cancel-in-progress` cancels them routinely, which read as failing.
+  // The dispatcher's own legs would read as CI, and `cancel-in-progress`
+  // cancels them routinely, which reads as failing.
   // (why: docs/why.md#our-own-check-runs-are-not-ci)
-  const ignored = config.ci?.ignoreCheckNames || []
-  const ignore = (name) => ignored.some((i) => name === i || name.startsWith(`${i} (`))
+  const ignore = ignoresCheck(config.ci?.ignoreCheckNames)
   // Read every page. `filter: 'latest'` still returns one run per NAME, and the dispatcher's
   // own matrix legs give a PR a fresh name per event, so a PR that has seen a few passes 100
   // names and the required checks land on page 2. One page then reads as no check runs at all,

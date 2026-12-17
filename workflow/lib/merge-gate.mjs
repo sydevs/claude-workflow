@@ -114,6 +114,25 @@ export function requiredOnly({ checkRuns, statuses, required }) {
   return { checkRuns: { check_runs: [...keptRuns, ...missing] }, statuses: { statuses: keptSts }, advisory }
 }
 
+/**
+ * Does this check's name sit on an ignore list? A matrix job's run is named
+ * `<job> (<params>)`, so an exact match never sees it.
+ * (why: docs/why.md#our-own-check-runs-are-not-ci)
+ */
+export const ignoresCheck = (ignored = []) => (name) => (ignored || []).some((i) => name === i || String(name).startsWith(`${i} (`))
+
+/**
+ * Which of these `checksOf` rows are red, and which have not finished. The one
+ * place that reads a conclusion: a check run and a commit status spell the
+ * same two answers differently.
+ */
+export function splitChecks(checks) {
+  return {
+    failing: checks.filter((c) => (c.kind === 'check' ? BAD_CONCLUSIONS.has(c.state) : c.state === 'FAILURE' || c.state === 'ERROR')),
+    running: checks.filter((c) => (c.kind === 'check' ? !OK_CONCLUSIONS.has(c.state) && !BAD_CONCLUSIONS.has(c.state) : c.state === 'PENDING')),
+  }
+}
+
 /** Flatten the rollup into `{name, kind, state}` rows. */
 export function checksOf(pr) {
   const nodes = pr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes || []
@@ -141,12 +160,7 @@ export function ciVerdict(pr, repo) {
     return { green: true, reason: 'no CI configured in this repo', running: [], failing: [] }
   }
 
-  const failing = checks.filter((c) =>
-    c.kind === 'check' ? BAD_CONCLUSIONS.has(c.state) : c.state === 'FAILURE' || c.state === 'ERROR',
-  )
-  const running = checks.filter((c) =>
-    c.kind === 'check' ? !OK_CONCLUSIONS.has(c.state) && !BAD_CONCLUSIONS.has(c.state) : c.state === 'PENDING',
-  )
+  const { failing, running } = splitChecks(checks)
 
   if (failing.length) {
     return { green: false, reason: `failing: ${failing.map((c) => c.name).join(', ')}`, running, failing }
