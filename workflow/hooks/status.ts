@@ -18,6 +18,19 @@ const REFRESH_MS = 90_000
 const SWEEP_MS = 600_000
 
 let isBusy = false
+let ticking = false
+
+/**
+ * One refresh timer, however many sessions this module instance sees. Both
+ * starts register, because a `/clear` that loads this module afresh leaves no
+ * timer at all and an idle row goes stale. The flag is what keeps a session's
+ * tenth `/clear` from running ten of them.
+ */
+function keepFresh($: EngineInterface) {
+  if (ticking) return
+  ticking = true
+  $.clock.every(REFRESH_MS, () => void refresh($))
+}
 
 async function script($: EngineInterface, name: string, args: string[] = [], timeoutMs = 30_000) {
   const env = { CLAUDE_CODE_SESSION_ID: await $.session.id() }
@@ -81,7 +94,7 @@ export const register: Register = on => {
     void offerStarters($)
     void refresh($)
     void sweep($)
-    $.clock.every(REFRESH_MS, () => void refresh($))
+    keepFresh($)
     return started
   })
 
@@ -90,6 +103,7 @@ export const register: Register = on => {
     const started = await next(e)
     void offerStarters($)
     void refresh($)
+    keepFresh($)
     return started
   })
 
