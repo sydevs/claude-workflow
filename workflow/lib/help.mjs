@@ -2,7 +2,7 @@
 /**
  * The commands a person can type, from the skills' own frontmatter, so the
  * list cannot drift from the skills. `/workflow-help` prints it. `--json` gives
- * the ones that start work, which the row offers a new session. No model call.
+ * the ones the row offers a new session. No model call.
  */
 
 import { readFileSync, readdirSync } from 'node:fs'
@@ -15,9 +15,9 @@ const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
 const field = (text, key) =>
   text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2').replaceAll("''", "'") ?? null
 
-export const STARTERS = ['start-change', 'start-feature', 'continue-pr']
+export const STARTERS = ['start-change', 'start-feature', 'continue-pr', 'file-ticket']
 // The order a change meets them. A command missing here is listed last.
-export const ORDER = [...STARTERS, 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
+export const ORDER = ['start-change', 'start-feature', 'continue-pr', 'finalize-pr', 'land-prs', 'cleanup', 'file-ticket', 'groom-roadmap']
 const place = ({ name }) => (ORDER.includes(name) ? ORDER.indexOf(name) : ORDER.length)
 
 /** Each skill not hidden from the menu: its name and its description's first sentence. */
