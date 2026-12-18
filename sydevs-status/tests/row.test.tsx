@@ -66,6 +66,15 @@ test('shows each line and what merged, and runs the workflow’s skill from a bu
   expect(ran).toEqual(SURFACES.map(() => 'workflow:cleanup'))
 })
 
+test('shows every line, however many: the band scrolls', async ($, on) => {
+  const numbers = Array.from({ length: 9 }, (_, i) => i + 1)
+  holdStatus(on, { ...NONE, lines: numbers.map(n => line(n, 'needs approval')) })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  for (const n of numbers) expect(await ui.find({ key: `https://github.com/sydevs/SahajAtlasWordpress/pull/${n}` })).toBeDefined()
+  expect(await ui.find({ type: 'Text', text: /more$/ })).toBeUndefined()
+  await ui.unmount()
+})
+
 test('a link shows only for what runs, and no command is offered mid-turn', async ($, on) => {
   holdStatus(on, { ...NONE, lines: [line(2, 'needs approval', { preview: 'https://p.example/', local: 'http://localhost:5174' })], actions: [CLEAN_UP] })
   const ran: string[] = []

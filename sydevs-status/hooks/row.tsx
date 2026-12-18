@@ -17,7 +17,6 @@ const status = atom({ plugin: 'workflow', key: 'status' } as const, NONE, { shap
 const starters = atom({ plugin: 'workflow', key: 'starters' } as const, [])
 const pending = atom({ plugin: 'sydevs-status', key: 'pending' } as const, null)
 
-const SHOWN = 6
 const SHORTEST_NAME = 14
 
 /** Run a workflow command, once: a second press before it starts would queue it twice. */
@@ -74,13 +73,12 @@ export const register: Register = on => {
     // terminal gets a button.
     const link = (url: string, label: string) =>
       e.surface === 'terminal' ? <Button key={url} plain label={label} onPress={() => open($, url)} /> : <Link href={url} label={label} />
-    const shown = lines.slice(0, SHOWN)
     // The status and its mark, then the name, then a column for each kind of
     // link some line has. A line with no link lets its name run on.
-    const statusWidth = Math.max(...shown.map(l => l.says.length)) + 2
+    const statusWidth = Math.max(...lines.map(l => l.says.length)) + 2
     const room = e.props.bodyColumns - statusWidth - 1
-    const kinds = KINDS.filter(kind => shown.some(l => l[kind]))
-    const linked = shown.filter(l => kinds.some(kind => l[kind]))
+    const kinds = KINDS.filter(kind => lines.some(l => l[kind]))
+    const linked = lines.filter(l => kinds.some(kind => l[kind]))
     const nameWidth = Math.min(
       Math.max(SHORTEST_NAME, room - kinds.reduce((sum, kind) => sum + kind.length + 1, 0)),
       Math.max(...linked.map(l => nameOf(l, Infinity).length)),
@@ -94,7 +92,7 @@ export const register: Register = on => {
             <Text dimColor>{c.does}</Text>
           </Box>
         ))}
-        {shown.map(l => {
+        {lines.map(l => {
           const hasLinks = linked.includes(l)
           const name = nameOf(l, hasLinks ? nameWidth : Math.max(SHORTEST_NAME, room))
           const color = !l.isYours ? 'inactive' : l.isReady ? 'success' : 'warning'
@@ -117,7 +115,6 @@ export const register: Register = on => {
             </Box>
           )
         })}
-        {lines.length > SHOWN && <Text dimColor>and {lines.length - SHOWN} more</Text>}
         {merged.length > 0 && (
           <Box flexWrap="wrap">
             <Text dimColor>Merged: </Text>
