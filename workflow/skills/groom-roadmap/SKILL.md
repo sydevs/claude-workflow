@@ -17,7 +17,8 @@ verb except `implement`, and only on your yes. Read `/workflow:shared-format-tic
 
 **Ask everything with `AskUserQuestion`**, under file-ticket's rules: the recommended option first,
 labelled `(Recommended)`, its consequence in the description; at most four questions a call, of
-two to four options each. The tool adds a free-text answer itself.
+two to four options each. The tool adds a free-text answer itself. The person may see only the
+dialog, so every question says what it decides and why it matters: step 5 says how.
 
 ## 0. Who is answering
 
@@ -114,6 +115,15 @@ Five lines at most per goal, before its questions:
 ## 5. Ask
 
 - **One `AskUserQuestion` per round**, up to four questions, from one goal or several.
+- **Each question stands alone.** The person may see only the dialog, never the brief above it.
+  So its text carries, in plain words and three or four sentences:
+  - the goal it belongs to, as `repo#N` and a short title;
+  - what the choice decides, from the question's own context and the body around it;
+  - why it matters: what it changes, and what waits on it;
+  - the earlier answer it reopens, or the answer that made a conditional question apply.
+
+  Then the question itself, word for word. Its `header` names the goal and number, such as
+  `SC#902 Q3`.
 - **Condense, never change.** An option's label is its own short label. Its description is its
   consequence, as a pro and a con in two sentences at most. The full text is behind the link.
 - **Mark the earlier answer.** The option the `Reopened` line names gets `(your previous)` after
