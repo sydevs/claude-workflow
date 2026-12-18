@@ -66,6 +66,14 @@ test('shows each line and what merged, and runs the workflow’s skill from a bu
   expect(ran).toEqual(SURFACES.map(() => 'workflow:cleanup'))
 })
 
+test('shows every line, more than the band has rows', async ($, on) => {
+  const lines = Array.from({ length: BAND.props.maxRows + 2 }, (_, i) => line(i + 1, 'needs approval'))
+  holdStatus(on, { ...NONE, lines })
+  const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
+  for (const { url } of lines) expect(await ui.find({ key: url })).toBeDefined()
+  await ui.unmount()
+})
+
 test('a link shows only for what runs, and no command is offered mid-turn', async ($, on) => {
   holdStatus(on, { ...NONE, lines: [line(2, 'needs approval', { preview: 'https://p.example/', local: 'http://localhost:5174' })], actions: [CLEAN_UP] })
   const ran: string[] = []
