@@ -2,7 +2,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { ORDER, commands, render } from './help.mjs'
+import { OFFERED, ORDER, commands, offered, render } from './help.mjs'
 import { statusOf } from './pr-status.mjs'
 
 test('every command a person can type has a short description', () => {
@@ -18,7 +18,11 @@ test('a list that names a command names a real one', () => {
   const place = { repository: 'o/r', branch: 'b', head: 'h', isOurs: true, local: 0, storybook: 0 }
   const { actions } = statusOf({ pulls: [], places: [{ ...place, isDirty: true }], servers: 1 })
   assert.equal(actions.length, 2)
-  for (const name of [...ORDER, ...actions.map((a) => a.skill)]) assert.ok(names.includes(name), name)
+  for (const name of [...ORDER, ...OFFERED, ...actions.map((a) => a.skill)]) assert.ok(names.includes(name), name)
+})
+
+test('a new session is offered the starters, then file-ticket', () => {
+  assert.deepEqual(offered().map((c) => c.name), ['start-change', 'start-feature', 'continue-pr', 'file-ticket'])
 })
 
 test('a prefix says who starts a skill, and hides it from the menu', () => {
