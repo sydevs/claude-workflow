@@ -17,8 +17,7 @@ verb except `implement`, and only on your yes. Read `/workflow:shared-format-tic
 
 **Ask everything with `AskUserQuestion`**, under file-ticket's rules: the recommended option first,
 labelled `(Recommended)`, its consequence in the description; at most four questions a call, of
-two to four options each. The tool adds a free-text answer itself. The person may see only the
-dialog, so every question says what it decides and why it matters: step 5 says how.
+two to four options each. The tool adds a free-text answer itself.
 
 ## 0. Who is answering
 
@@ -73,8 +72,8 @@ outcome a visitor, manager or editor would name. **No fit → say "leave it"**, 
 - **Only a goal with no sub-issue and no open PR can be transferred.** Otherwise suggest a milestone
   in the repo it is in, or leave it.
 
-Show both tables in one message, with links. Then ask once: `Apply all (Recommended)`,
-`Let me change some`, or `Skip`. On a change, redraft the tables and ask again. On the yes, re-read each goal and leave out any that moved since or carries `labels.lock`,
+Show both tables in one message, with links. Then ask once: `Apply all (Recommended)`, with both
+tables as its `preview`, then `Let me change some` or `Skip`. On a change, redraft the tables and ask again. On the yes, re-read each goal and leave out any that moved since or carries `labels.lock`,
 then:
 
 ```bash
@@ -102,28 +101,18 @@ person reopening something there.
 
 Keep `updated_at`. Step 7 compares it.
 
-## 4. Brief
+## 4. Link
 
-Five lines at most per goal, before its questions:
-
-1. Its link and title.
-2. The goal, in one line.
-3. What waits on these answers: its `implement`, and any ticket it blocks.
-4. Which questions reopen an earlier decision, and what was chosen then.
-5. Which questions are conditional, and on what.
+Before a goal's questions, write its link and title. A link in a question cannot be clicked.
 
 ## 5. Ask
 
 - **One `AskUserQuestion` per round**, up to four questions, from one goal or several.
-- **Each question stands alone.** The person may see only the dialog, never the brief above it.
-  So its text carries, in plain words and three or four sentences:
-  - the goal it belongs to, as `repo#N` and a short title;
-  - what the choice decides, from the question's own context and the body around it;
-  - why it matters: what it changes, and what waits on it;
-  - the earlier answer it reopens, or the answer that made a conditional question apply.
-
-  Then the question itself, word for word. Its `header` names the goal and number, such as
-  `SC#902 Q3`.
+- **Each question stands alone**, as `/workflow:shared-local-session`'s *What you ask* says. In a few
+  plain sentences it names the goal (`repo#N` and a short title), what the choice decides, and what
+  waits on it: the goal's `implement`, and any ticket it blocks. Where there is one, it adds the
+  earlier answer it reopens, or the answer that made it apply. Then the question, word for word.
+  Its `header` names the goal and the question, such as `SC#902 Q3`.
 - **Condense, never change.** An option's label is its own short label. Its description is its
   consequence, as a pro and a con in two sentences at most. The full text is behind the link.
 - **Mark the earlier answer.** The option the `Reopened` line names gets `(your previous)` after
@@ -156,8 +145,8 @@ For each goal touched:
   `@sydevs-bot revise` on the goal instead of `implement`: its review requests the replan.
 
 Show the whole change at once: a short diff per ticket, then every relationship to add or remove.
-Ask `Write these changes (Recommended)`, `Change something`, or `Discard`. On a change, redraft and
-ask again.
+Ask `Write these changes (Recommended)`, with the diffs as its `preview`, then `Change something`
+or `Discard`. On a change, redraft and ask again.
 
 ## 7. Write
 

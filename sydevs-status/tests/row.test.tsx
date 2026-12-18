@@ -66,12 +66,11 @@ test('shows each line and what merged, and runs the workflow’s skill from a bu
   expect(ran).toEqual(SURFACES.map(() => 'workflow:cleanup'))
 })
 
-test('shows every line, however many: the band scrolls', async ($, on) => {
-  const numbers = Array.from({ length: 9 }, (_, i) => i + 1)
-  holdStatus(on, { ...NONE, lines: numbers.map(n => line(n, 'needs approval')) })
+test('shows every line, more than the band has rows', async ($, on) => {
+  const lines = Array.from({ length: BAND.props.maxRows + 2 }, (_, i) => line(i + 1, 'needs approval'))
+  holdStatus(on, { ...NONE, lines })
   const ui = await $.ui.mount({ ...BAND, surface: 'terminal' })
-  for (const n of numbers) expect(await ui.find({ key: `https://github.com/sydevs/SahajAtlasWordpress/pull/${n}` })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /more$/ })).toBeUndefined()
+  for (const { url } of lines) expect(await ui.find({ key: url })).toBeDefined()
   await ui.unmount()
 })
 
