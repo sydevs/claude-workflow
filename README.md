@@ -47,9 +47,9 @@ anything you can see.
 
 ### The status row
 
-The row above the prompt comes from our own `sydevs-status` plugin. In a new session it offers the three
-commands that start work: press one to put it in the prompt box. After that it has one line for each of this
-session's pull requests and unpushed branches, with what needs you on top (●).
+The row above the prompt comes from our own `sydevs-status` plugin. In a new session it offers the commands
+that start work, and `/workflow:file-ticket`: press one to put it in the prompt box. After that it has one
+line for each of this session's pull requests and unpushed branches, with what needs you on top (●).
 
 | Status | What it means |
 | --- | --- |

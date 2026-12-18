@@ -76,7 +76,7 @@ async function sweep($: EngineInterface) {
   }
 }
 
-/** The commands that start work, for a session nobody has typed in yet. */
+/** The commands the row offers, for a session nobody has typed in yet. */
 async function offerStarters($: EngineInterface) {
   try {
     const list = JSON.parse(await script($, 'lib/help.mjs', ['--json']))

@@ -1,6 +1,6 @@
 ---
 name: start-feature
-description: Plan something larger together, one round of questions at a time, then build it here or hand it to the loop.
+description: Plan something larger with deep questioning, then build it here or file a ticket.
 argument-hint: '[an idea, a ticket or a goal]'
 disable-model-invocation: true
 allowed-tools: Bash(git fetch:*), Bash(git worktree add:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(gh issue view:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(gh search:*), Bash(bash *lib/dev-server.sh*), Read, Grep, Glob, Task, WebFetch, WebSearch, Skill, AskUserQuestion, EnterWorktree
