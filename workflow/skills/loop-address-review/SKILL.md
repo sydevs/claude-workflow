@@ -22,6 +22,12 @@ and the run ends. **Start with `/workflow:shared-start-run` and end with
 - `method:get_comments` — **the newest page only**, `perPage` small, the page computed from the
   `comments` count on `get`.
 - The linked ticket's body, for scope. Then `git fetch origin <base> <branch>` and the touched files.
+- **With no `mcp__github__*`, thread state and the resolve both live under `ccr/`.**
+  `gh api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` is the only read carrying
+  `resolved`; it gives each thread's `path` and `comment_ids`, and no thread id. Resolve on
+  the first of those: `gh api -X POST
+  repos/<org>/<repo>/pulls/<n>/ccr/comments/<that id>/resolve`. Without `ccr/` it 404s, and
+  `gh api` sends GET without `-X POST`.
 
 ## Merge the base first
 
@@ -93,11 +99,6 @@ defer an ask to a follow-up. (why: docs/why.md#the-reviewers-ask-is-the-spec)
 | **An answer to a question thread** | Build the chosen option in one commit, or keep the built one. Reply with the SHA, or that the built option stands. **Resolve the thread.** |
 | **An answer to a ticket proposal** | *A* → build it here, and add it to the ticket's criteria as a review line. *B* → file it through `/workflow:loop-write-ticket` in `create` mode, and link it under the PR's `## Notes for reviewer`. Reply with the SHA or the new ticket. **Resolve the thread.** |
 | **Ambiguous** | **Ask. Do not guess.** Reply with the question in shared-format-ticket's options shape: each option with what it implies, your recommendation first. Leave it open — on the critic's thread too, but only for a question the reviewer must answer, never for visibility. |
-
-**With no `mcp__github__*`, resolve through `ccr/`:** `gh api -X POST
-repos/<org>/<repo>/pulls/<n>/ccr/comments/<root comment id>/resolve`. Without `ccr/` it 404s,
-and `gh api` sends GET without `-X POST`. `ccr/review_threads` carries no thread id, so key on
-a thread's first `comment_ids` entry.
 
 On a docs PR, every docs point in its repo is this PR's. Adopt it.
 (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)
