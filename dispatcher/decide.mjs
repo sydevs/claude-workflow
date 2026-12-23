@@ -513,9 +513,12 @@ function evaluateOpenPr(s, config) {
 
   if (s.ci.failing.length) return redCiPlan(s, config)
   // A CI repair rarely moves what the critic judges, so it reads while CI
-  // runs. Red CI is repaired first, so it reads during the re-run.
-  // (why: docs/why.md#the-critic-starts-before-ci-is-green)
-  if (!s.ci.green) return criticOwed(s, config) ? [fire('review-pr')] : [note(`waiting on CI: ${s.ci.reason}`)]
+  // runs. Red CI is repaired first, so it reads during the re-run. Only while
+  // checks actually run: not-green is also the no-check-runs state, which a
+  // conflicted or still-unknown PR sits in, and whose diff `resolve-conflicts`
+  // then rewrites. (why: docs/why.md#the-critic-starts-before-ci-is-green)
+  if (s.ci.running.length && criticOwed(s, config)) return [fire('review-pr')]
+  if (!s.ci.green) return [note(`waiting on CI: ${s.ci.reason}`)]
   // Green here and red in the queue: the PR breaks against the base it will
   // land on. Repaired like red CI, never re-armed into the same failure.
   // (why: docs/why.md#a-queue-failure-is-a-ci-failure)

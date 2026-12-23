@@ -171,6 +171,11 @@ test('a PR under review.skipWhen still waits on CI, with no critic', () => {
   assert.deepEqual(types(evaluatePr(small, config)), ['note'])
 })
 
+test('the no-check-runs state waits: not-green alone never starts the critic', () => {
+  const noChecks = { green: false, reason: 'no check runs', running: [], failing: [] }
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: noChecks }), config)), ['note'], 'a conflicted or still-unknown PR schedules none, and its diff is about to be rewritten')
+})
+
 test('a person-opened ready PR gets its critic while CI runs; an approved bot PR does not', () => {
   assert.deepEqual(types(evaluatePr(prSnap({ ci: running, pr: { ...prSnap().pr, draft: false, user: { login: 'Ardnived' } } }), config)), ['fire:review-pr'])
   const approvedBot = prSnap({ ci: running, pr: { ...prSnap().pr, draft: false }, normalized: { reviewDecision: 'APPROVED' } })
