@@ -41,10 +41,16 @@ if (!behind) process.exit(0)
 
 // Commit subjects are data from whoever pushed: one line each, cut short.
 const subjects = (git(cwd, 'log', '--format=- %s', '-5', `HEAD..${remote}`) ?? '').split('\n').map((l) => l.slice(0, 100)).join('\n')
-const dirty = !ahead && git(cwd, 'status', '--porcelain', '--untracked-files=no') !== ''
-const pulled = !ahead && !dirty && git(cwd, 'merge', '--ff-only', '--quiet', remote) !== null
-const why = ahead ? `this copy has ${ahead} commit(s) of its own` : dirty ? 'this copy has uncommitted changes' : 'a fast-forward failed, probably on an untracked file'
-const context = pulled
-  ? `Pulled ${behind} commit(s) someone else pushed to origin/${branch}:\n${subjects}\nRestart a running dev server if they change its config.`
-  : `origin/${branch} has ${behind} commit(s) this worktree lacks, probably pushed by the loop, and ${why}:\n${subjects}\nMerge origin/${branch} before you change anything. Never force-push.`
+// Why this copy was not fast-forwarded, or null once it was. Each arm runs
+// only when the one above it did not answer, so the merge is attempted last.
+const blocked = ahead
+  ? `this copy has ${ahead} commit(s) of its own`
+  : git(cwd, 'status', '--porcelain', '--untracked-files=no') !== ''
+    ? 'this copy has uncommitted changes'
+    : git(cwd, 'merge', '--ff-only', '--quiet', remote) !== null
+      ? null
+      : 'a fast-forward failed, probably on an untracked file'
+const context = blocked
+  ? `origin/${branch} has ${behind} commit(s) this worktree lacks, probably pushed by the loop, and ${blocked}:\n${subjects}\nMerge origin/${branch} before you change anything. Never force-push.`
+  : `Pulled ${behind} commit(s) someone else pushed to origin/${branch}:\n${subjects}\nRestart a running dev server if they change its config.`
 console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: context } }))
