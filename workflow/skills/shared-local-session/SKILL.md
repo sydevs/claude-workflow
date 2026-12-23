@@ -19,6 +19,9 @@ session.
   twice. `loop-config.json` names the label.
 - Copy the env files `.claude/workflow.json`'s `worktreeNotes` names, then run its `worktreeSetup`.
 - **One PR per repo, the producer first.** Never base a PR on another PR's branch.
+- **A branch already pushed is fetched before each change.** The loop pushes to it between your
+  turns. The `pull-pushed-branch` hook fast-forwards a clean copy. Otherwise merge
+  `origin/<branch>` before you edit, and never force-push.
 
 ## What you ask
 
@@ -29,7 +32,10 @@ session.
   Put the one you recommend first, marked `(Recommended)`.
 - **Production data is always asked about**, record by record: the field, its value now and the new
   one. Reading production, and how you lay out code, are not.
-- **A link in a question cannot be clicked.** Put it in the message above the question.
+- **A link in a question can be neither clicked nor copied**, and a hook refuses one. Put it in the
+  message text right before the question.
+- **Questions you asked are the approval.** Once they are answered, build. Never ask for a yes
+  to start.
 
 ## How you build
 
@@ -52,13 +58,18 @@ session.
   A new story or route file needs `restart` first: the running server does not see it.
 - **Link straight to the change**: the record, the story, the page with its query. Include the empty,
   failed and edge states, and say in one line what each link shows.
+- **Every link again, in full, in the message right before each question about it**, even when an
+  earlier message gave it. Write each as `http://localhost:<port>/<path>`, with the port the script
+  printed. A link several turns up is a link they do not have.
 - **List what has nothing to look at**, and how each was tested.
 
 ## How it ships
 
-- **A visible change waits for their yes. Anything else is pushed without asking.**
-- **Push only through `/workflow:finalize-pr`**. Tell it what the person has already seen and accepted,
-  and each choice they settled, with what it traded off.
+- **Nothing visible changed → run `/workflow:finalize-pr` at once.** Never ask whether to push.
+- **A visible change → links, then one question**: push as it is, or what to change. Their answer
+  to push is the yes.
+- **Push only through `/workflow:finalize-pr`**. Running it is the signal to push. Tell it what the
+  person has already seen and accepted, and each choice they settled, with what it traded off.
 - **Never watch CI, and never offer to.** The loop repairs, reviews and marks the PR ready.
 
 ## How you finish
