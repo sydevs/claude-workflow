@@ -12,9 +12,13 @@ import { execFileSync } from 'child_process'
 import { existsSync, readFileSync } from 'fs'
 import { join } from 'path'
 
-/** The git worktree root, falling back to the project dir when git is unavailable. */
-export function worktreeRoot() {
-  const fallback = process.env.CLAUDE_PROJECT_DIR || process.cwd()
+/**
+ * The git worktree root holding `cwd`, falling back to that directory when git
+ * is unavailable. A hook with the prompt's own `cwd` passes it: in a workspace
+ * session the project dir is no repo, and the worktree the prompt runs in is.
+ */
+export function worktreeRoot(cwd) {
+  const fallback = cwd || process.env.CLAUDE_PROJECT_DIR || process.cwd()
   try {
     return execFileSync('git', ['rev-parse', '--show-toplevel'], {
       cwd: fallback,

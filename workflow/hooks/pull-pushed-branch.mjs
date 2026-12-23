@@ -13,15 +13,13 @@
 
 import { execFileSync } from 'node:child_process'
 import { defaultBranch, git } from '../lib/stamps.mjs'
-import { loadConfig, readInput } from './lib/workflow-config.mjs'
+import { loadConfig, readInput, worktreeRoot } from './lib/workflow-config.mjs'
 
-// The prompt's own `cwd`, not `worktreeRoot()`: a workspace session's project
-// dir is no repo, and the worktree it works in is where the prompt runs.
-const cwd = readInput()?.cwd || process.cwd()
-const root = git(cwd, 'rev-parse', '--show-toplevel')
+// The prompt's own `cwd`: a workspace session's project dir is no repo.
+const cwd = worktreeRoot(readInput()?.cwd)
 // Only a repo the workflow onboarded: anywhere else, a fast-forward between prompts is a surprise.
-const config = root && loadConfig(root)
-if (!config || !Object.keys(config).length) process.exit(0)
+const config = loadConfig(cwd)
+if (!Object.keys(config).length) process.exit(0)
 const branch = git(cwd, 'symbolic-ref', '--quiet', '--short', 'HEAD')
 const remote = `refs/remotes/origin/${branch}`
 // An unpushed branch has no remote-tracking ref, and would fetch in vain on every prompt.
