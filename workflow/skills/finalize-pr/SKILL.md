@@ -10,9 +10,8 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 The reusable **ship pipeline**: take the branch's accumulated local commits and ship them —
 simplify, streamline and hunt edge cases → review → conditional security review → lean gate →
 docs sync → push → open or refresh the PR, always a draft → show it (local only) → report.
-**Running it is the signal to push.** Locally, the one question before the push is step 7c's. CI,
-the critic, the reviewer request, and the merge are events the dispatcher acts on after you end.
-(why: docs/why.md#push-and-end)
+**Running it is the signal to push.** CI, the critic, the reviewer request, and the merge are
+events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
 Phase 3 of Implement → Adjust → **Finalize**. `/workflow:loop-implement-ticket` calls this at the end. You also
 run it directly once you are happy with a batch of local-only Adjust-phase commits — it turns
