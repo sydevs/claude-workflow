@@ -331,11 +331,12 @@ const prompt = (cwd) => run('pull-pushed-branch.mjs', { hook_event_name: 'UserPr
 const context = (r) => JSON.parse(r.out).hookSpecificOutput.additionalContext
 const behind = (cwd) => git(cwd, 'rev-list', '--count', 'HEAD..origin/claude/x')
 
-/** An origin, a clone on `branch` pushed to it, and a second clone that pushes `n` commits on top. */
-function pushedBranch(name, branch = 'claude/x') {
+/** An origin, an onboarded clone on `branch` pushed to it, and a second clone that pushes on top. */
+function pushedBranch(name, branch = 'claude/x', config = { packageManager: 'pnpm' }) {
   const origin = join(tmp, `${name}-origin.git`)
   execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
-  const local = committedRepo(`${name}-local`)
+  const local = makeRepo(`${name}-local`, config || undefined)
+  commitIn(local, 'x')
   gitIn(local, 'branch', '-M', 'main')
   gitIn(local, 'remote', 'add', 'origin', origin)
   gitIn(local, 'push', '-q', 'origin', 'main')
@@ -361,6 +362,9 @@ test('pull-pushed-branch: a clean copy that is only behind is fast-forwarded, an
   loopPushes(2)
   const r = prompt(local)
   assert.match(context(r), /Pulled 2 commit\(s\).*\n- loop commit 1\n- loop commit 0/)
+  const long = pushedBranch('long')
+  long.loopPushes(0, 'x'.repeat(150))
+  assert.ok(context(prompt(long.local)).split('\n').every((l) => l.length <= 100), 'each subject is cut short')
   assert.equal(behind(local), '0')
 })
 
@@ -382,6 +386,13 @@ test('pull-pushed-branch: a diverged, dirty or blocked copy is left alone, and t
   writeFileSync(join(blocked.local, 'new.txt'), 'mine')
   assert.match(context(prompt(blocked.local)), /fast-forward failed/)
   assert.equal(behind(blocked.local), '1')
+})
+
+test('pull-pushed-branch: a repo the workflow has not onboarded is left alone', () => {
+  const { local, loopPushes } = pushedBranch('foreign', 'claude/x', false)
+  loopPushes(1)
+  assertAllowed(prompt(local))
+  assert.equal(behind(local), '0', 'nothing fetched, so origin/claude/x is still where this clone last saw it')
 })
 
 test('pull-pushed-branch: up to date, the default branch, an unpushed branch or no repo say nothing', () => {

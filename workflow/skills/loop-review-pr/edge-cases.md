@@ -2,7 +2,7 @@
 
 `finalize-pr` (the builder, before its push) or the critic starts you on one branch. Find each edge
 case the diff handles, and the design change or accepted difference in behaviour that would make it
-go away. Read `streamliner.md` beside this file: its *What you get*, *Never* and *Return* bind you
+go away. You write no code, and you touch nothing. Read `streamliner.md` beside this file: its *What you get*, *Never* and *Return* bind you
 too, except that:
 
 - You get the diff's range in place of the script's JSON. Never read a file `generatedFiles` in
