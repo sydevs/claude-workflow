@@ -232,6 +232,10 @@ The polling loop paid the same census on every fire, including four runs that st
 
 The dispatcher's own merge verdict failed three ways: a stranger's `APPROVED` would have passed, it read 30 of 60 reviews, and "green" lived in two places. Each was a bug in re-deriving what GitHub's ruleset already computes. So the dispatcher only arms auto-merge at mark-ready, the first moment GitHub permits it, and the ruleset decides. Arming no longer skips an approval for `claude-workflow` (2026-11-17).
 
+## finalize-pr pushes, then shows
+
+finalize-pr once showed a visible change and asked before its reviews, then asked again about open decisions after the security review, so a person who had typed the verb to push waited through two stops while the loop waited on the push. On 2026-12-23 the owner made running it the signal to push: a visible change is shown after the push, and the one question before it is the edge-case and open-decision round, because its answers reshape what the critic reads.
+
 ## Push and end
 
 `finalize-pr` once polled CI for up to twenty rounds, and one run started five overlapping waiters and called `get_check_runs` eight times while holding the lock. CI completion is an event the dispatcher already acts on, so a session pushes and ends. There is no exception: a failed preview deploy goes to `fix-ci`, never to a session's wait.

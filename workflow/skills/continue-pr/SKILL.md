@@ -44,5 +44,5 @@ Start it and link to what the PR changes. Then say in a few lines: what it does,
 
 ## 4. Push
 
-`/workflow:finalize-pr` merges the base, shows a visible change again, pushes, and rewrites the title
-and body to match what the PR now does.
+`/workflow:finalize-pr` merges the base, pushes, rewrites the title and body to match what the PR now
+does, and then shows a visible change again.

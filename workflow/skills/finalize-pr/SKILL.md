@@ -8,8 +8,9 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 # Finalize PR
 
 The reusable **ship pipeline**: take the branch's accumulated local commits and ship them —
-show it (local only) → simplify → review → conditional security review → lean gate → docs sync →
-push → open or refresh the PR, always a draft → report. CI, the critic, the
+simplify, streamline and hunt edge cases → review → conditional security review → one round of
+questions (local only) → lean gate → docs sync → push → open or refresh the PR, always a draft →
+show it (local only) → report. **Running it is the signal to push**: never ask whether to. CI, the critic, the
 reviewer request, and the merge are events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
 Phase 3 of Implement → Adjust → **Finalize**. `/workflow:loop-implement-ticket` calls this at the end. You also
@@ -50,8 +51,8 @@ take the non-interactive branch and record the decision in the report instead.
 
 It changes three steps. **Pre-flight**: locally, unexpected uncommitted changes stop and ask. On a
 runner nobody can answer, so abort with the file list rather than commit files nobody has looked
-at. **Step 0b** runs locally only. **Step 7c**: locally the person is here, so ask them now, with
-AskUserQuestion, and post no question thread.
+at. **Step 7c**: locally the person is here, so ask them before the push, with AskUserQuestion, and
+post no question thread. **Step 9** shows the change locally only.
 
 ## Invocation
 
@@ -91,19 +92,8 @@ git rev-list --count origin/<base>..HEAD
   If anything looks unrelated, stop and ask (or abort, non-interactively). Never commit secrets or
   `.env`.
 - **Nothing ahead of `origin/<base>`**, and the PR exists → say so and exit.
-
-### 0b. Show it first (local only)
-
-Skip this step in a cloud run, and when the caller has already shown this exact diff and got a yes.
-It comes before the reviews, so nobody pays for a review of a look they then reject.
-
-- **Something visible changed** (a component, a style, a story, a page, an admin view, an email):
-  show it as `/workflow:shared-local-session`'s *How you show it* says, then ask whether to push,
-  with AskUserQuestion.
-- **Nothing visible changed** → merge `origin/<base>` in, and go on without asking.
-
-**A later fix that touches a component, style or story is shown again before step 6.** Any other fix
-is not.
+- **The branch is on origin already** → `git fetch origin` and merge `origin/<branch>`: the loop
+  pushes to PR branches. Then merge `origin/<base>` in.
 
 ### Review scope
 
@@ -125,7 +115,7 @@ claude-workflow checkout's copy where you have one.
   threshold, so step 2 is the only agent that reads this diff. Read the diff of every `review:`
   path yourself for simplifications, and write `Tiny diff, read inline.` under the body's *Notes for reviewer*. Step 3
   and the comment check run as usual.
-- **`FULL`**: start steps 1 and 2 together. Run step 3's trigger check, then invoke `/simplify`.
+- **`FULL`**: start steps 1 and 2, the streamliner and the edge-case hunter together. Run step 3's trigger check, then invoke `/simplify`.
   Its agents run in the background, so invoke step 2's review straight after, with the branch as
   its target so it reads commits only, before you wait on its report. Wait for both reports before
   you triage either. Step 3 waits for step 1's commit.
@@ -149,6 +139,17 @@ its place*, with `--head HEAD`, `--config` as *Review scope* passes it, and the 
 the PR. Start it beside steps 1 and 2: it only reads. **Never give the streamliner your plan or
 the PR body.** After `/simplify`'s commit, build each sketch that still holds, in its own commit.
 Name each one you drop under the body's *Notes for reviewer*, with the fact it breaks.
+
+**Hunt edge cases too, on a `FULL` diff.** Start one more `Task` beside them, with
+`loop-review-pr/edge-cases.md` as its brief: the checkout, `HEAD` and the range, the ticket, the
+plan and each choice the person settled, and `review.profilePath`. Check each finding against the
+code.
+
+- **Behavioural: no** → build it after `/simplify`'s commit, in its own commit. Ask nobody.
+- **Behavioural: yes** → a decision for step 7c, asked as soon as the hunter's findings are checked,
+  never after the other reviews. Recommend the simpler behaviour only with evidence of how rarely
+  the difference shows. Build each one accepted, in its own commit, before step 4.
+- Name each one dropped or declined under *Notes for reviewer*, with its reason.
 
 ### 2. Review — one pass, several lenses
 
@@ -399,8 +400,11 @@ mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"�
 reviewer reads threads inside the diff they judge, and the ruleset merges nothing while one is
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 
-**Locally, ask the person instead, before step 6**, and build the answer. A question thread is the
-bot's: one posted from a person's account reads as work for the loop.
+**Locally, ask the person instead, before step 6**, and build the answer. **This is the one
+question before the push**: the edge-case hunter's behavioural findings and every open decision, in
+one round, asked as early as they are known. Nothing else waits on the person: not the reviews, not
+the security review, not a visible change. A question thread is the bot's: one posted from a
+person's account reads as work for the loop.
 
 1. **Ask only a decision a person owns.** Settle every fact yourself first
    (shared-format-ticket's *Decisions, facts, and open questions*).
@@ -437,6 +441,15 @@ request, approval → the merge. (why: docs/why.md#push-and-end, docs/why.md#ci-
 - **A conflicted PR schedules zero CI runs.** Merge `origin/<base>` in and resolve before you push,
   however small the conflict, so CI fires on the push. (why: docs/why.md#a-conflicted-pr-schedules-zero-ci-runs)
 
+### 9. Show it, then report
+
+**Locally, something visible changed** (a component, a style, a story, a page, an admin view, an
+email), and the caller did not already show this diff and get a yes → show it now, as
+`/workflow:shared-local-session`'s *How you show it* says: every link in full in the message, then
+one AskUserQuestion: looks right, or what to change. A change they ask for is built and pushed
+through this skill again. **Never hold the push for this.**
+(why: docs/why.md#finalize-pr-pushes-then-shows)
+
 Then report: PR URL, dismissed findings with reasons, and the acceptance criteria a human should
 verify by hand. If the session surfaced a durable, non-obvious gotcha, nudge the user to save it
 to memory.
@@ -454,7 +467,8 @@ to memory.
 - **Always** run the docs sync before pushing.
 - **Always** open the PR as a draft, and **never** change the flag — the dispatcher clears it, once
   CI and the critic agree.
-- **Never** push a visible change from a local session that the person has not seen (step 0b).
+- **Never** ask whether to push. Locally, the only question before the push is step 7c's round;
+  a visible change is shown after it (step 9).
 - **Never** wait, for CI or for a deploy, and **never** merge. Push and end.
 - **Never** set an assignee, and **never** request a reviewer — the dispatcher requests
   `assignment.reviewer` once the PR is ready.
