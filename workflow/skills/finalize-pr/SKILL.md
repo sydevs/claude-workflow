@@ -141,7 +141,7 @@ the PR body.** After `/simplify`'s commit, build each sketch that still holds, i
 Name each one you drop under the body's *Notes for reviewer*, with the fact it breaks.
 
 **Hunt edge cases too, on a `FULL` diff.** Start one more `Task` beside them, with
-`loop-review-pr/edge-cases.md` as its brief: the checkout, `HEAD` and the range, the ticket, the
+`loop-review-pr/edge-cases.md` as its brief: the checkout, HEAD and the range, the ticket, the
 plan and each choice the person settled, and `review.profilePath`. Check each finding against the
 code.
 
