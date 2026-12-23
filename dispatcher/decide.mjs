@@ -339,8 +339,8 @@ function redCiPlan(s, config) {
  */
 function addressPlan(s, config) {
   const repair = s.ci.failing.length ? redCiPlan(s, config) : []
-  const fixCi = repair.find((a) => a.type === 'fire' && a.handler === 'fix-ci')
-  return fixCi ? repair.map((a) => (a === fixCi ? fire('address-review', { mode: 'repair-ci' }) : a)) : [fire('address-review')]
+  const i = repair.findIndex((a) => a.type === 'fire' && a.handler === 'fix-ci')
+  return i < 0 ? [fire('address-review')] : repair.with(i, fire('address-review', { mode: 'repair-ci' }))
 }
 
 /** The head the last `fix-ci` fire was about, or null. */
