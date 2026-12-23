@@ -21,7 +21,7 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 
 A choice is a trade-off, a side effect they may not expect, a change to stored data, or a second repo.
 
-- **One or more** → say in a few bullets what will change, then ask. Build on the answers.
+- **One or more** → say in a few bullets what will change, then ask.
 - **None** → build now. State what you assumed when you show the links.
 - **Larger than it looked** (several open decisions, or a design to agree) → say why, and suggest
   `/workflow:start-feature`. Carry on here if they prefer.
@@ -36,7 +36,7 @@ A choice is a trade-off, a side effect they may not expect, a change to stored d
 4. Write a test that fails because of it, then fix it.
 5. Look for the same mistake elsewhere, and fix those too.
 
-## 4. Build, show, adjust, push
+## 4. Build and ship
 
-Build it, run the checks for what you touched, and ship it as `/workflow:shared-local-session`'s *How
-it ships* says. **Nothing visible changed → `/workflow:finalize-pr` now, with no question.**
+Build it, run the checks for what you touched, then ship it as `/workflow:shared-local-session`'s
+*How it ships* says.

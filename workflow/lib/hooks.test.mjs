@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { branchStamps, worktreeStamp } from './stamps.mjs'
+import { branchStamps, git, worktreeStamp } from './stamps.mjs'
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks')
 
@@ -235,9 +235,10 @@ test('prettier-format and eslint-fix: unusable input passes silently', () => {
 // --- stamp-ownership --------------------------------------------------------
 
 /** A repo with one commit, so a worktree can be added to it. */
+const commitIn = (cwd, msg) => execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', msg], { cwd })
 function committedRepo(name) {
   const dir = makeRepo(name)
-  execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'x'], { cwd: dir })
+  commitIn(dir, 'x')
   return dir
 }
 const gitIn = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'ignore' })
@@ -326,9 +327,9 @@ test('ask-without-links: a question without one, and unusable input, pass', () =
 
 // --- pull-pushed-branch -------------------------------------------------------
 
-const commitIn = (cwd, msg) => execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', msg], { cwd })
 const prompt = (cwd) => run('pull-pushed-branch.mjs', { hook_event_name: 'UserPromptSubmit', prompt: 'change it', cwd }, cwd)
 const context = (r) => JSON.parse(r.out).hookSpecificOutput.additionalContext
+const behind = (cwd) => git(cwd, 'rev-list', '--count', 'HEAD..origin/claude/x')
 
 /** An origin, a clone on `branch` pushed to it, and a second clone that pushes `n` commits on top. */
 function pushedBranch(name, branch = 'claude/x') {
@@ -338,12 +339,18 @@ function pushedBranch(name, branch = 'claude/x') {
   gitIn(local, 'branch', '-M', 'main')
   gitIn(local, 'remote', 'add', 'origin', origin)
   gitIn(local, 'push', '-q', 'origin', 'main')
+  gitIn(local, 'remote', 'set-head', 'origin', 'main')
   gitIn(local, 'checkout', '-q', '-b', branch)
   gitIn(local, 'push', '-q', '-u', 'origin', branch)
   const other = join(tmp, `${name}-other`)
   execFileSync('git', ['clone', '-q', '-b', branch, origin, other])
-  const loopPushes = (n) => {
+  const loopPushes = (n, file) => {
     for (let i = 0; i < n; i++) commitIn(other, `loop commit ${i}`)
+    if (file) {
+      writeFileSync(join(other, file), 'theirs')
+      gitIn(other, 'add', file)
+      commitIn(other, `add ${file}`)
+    }
     gitIn(other, 'push', '-q', 'origin', branch)
   }
   return { local, loopPushes }
@@ -354,21 +361,27 @@ test('pull-pushed-branch: a clean copy that is only behind is fast-forwarded, an
   loopPushes(2)
   const r = prompt(local)
   assert.match(context(r), /Pulled 2 commit\(s\).*\n- loop commit 1\n- loop commit 0/)
-  assert.equal(execFileSync('git', ['rev-list', '--count', 'HEAD..origin/claude/x'], { cwd: local, encoding: 'utf-8' }).trim(), '0')
+  assert.equal(behind(local), '0')
 })
 
-test('pull-pushed-branch: a diverged or dirty copy is left alone, and the agent told to merge', () => {
+test('pull-pushed-branch: a diverged, dirty or blocked copy is left alone, and the agent told why and to merge', () => {
   const { local, loopPushes } = pushedBranch('diverged')
   loopPushes(1)
   commitIn(local, 'my own work')
-  assert.match(context(prompt(local)), /merge origin\/claude\/x before you change anything/)
+  assert.match(context(prompt(local)), /1 commit\(s\) of its own:[\s\S]*Merge origin\/claude\/x before you change anything/)
 
   const dirty = pushedBranch('dirty')
   dirty.loopPushes(1)
   writeFileSync(join(dirty.local, 'tracked'), 'a')
   gitIn(dirty.local, 'add', 'tracked')
-  assert.match(context(prompt(dirty.local)), /merge origin\/claude\/x/)
-  assert.equal(execFileSync('git', ['rev-list', '--count', 'HEAD..origin/claude/x'], { cwd: dirty.local, encoding: 'utf-8' }).trim(), '1')
+  assert.match(context(prompt(dirty.local)), /uncommitted changes/)
+  assert.equal(behind(dirty.local), '1')
+
+  const blocked = pushedBranch('blocked')
+  blocked.loopPushes(0, 'new.txt')
+  writeFileSync(join(blocked.local, 'new.txt'), 'mine')
+  assert.match(context(prompt(blocked.local)), /fast-forward failed/)
+  assert.equal(behind(blocked.local), '1')
 })
 
 test('pull-pushed-branch: up to date, the default branch, an unpushed branch or no repo say nothing', () => {

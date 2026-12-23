@@ -34,19 +34,18 @@ Then say what you found, where the idea is weak, and what simpler thing would gi
 - **Challenge an answer** that conflicts with the code or with an earlier one, and show the conflict.
 - **A question back is a fact to find**, then the same question again with what you learned.
 - **Keep going until nothing is open.** Never answer for them, and never take silence as a yes.
-- **The last round also asks where it is built** (step 4).
-- **No question to ask** → one `AskUserQuestion` instead: the plan's outline in a few lines, where
-  it is built, and yes or what to change.
+- **The last round also asks where it is built** (step 4). With nothing else to ask, that is one
+  question: the plan's outline in a few lines, where it is built, and yes or what to change.
 
 ## 3. Write the plan
 
 Save it under `.plans/` in the workspace folder, outside every repo: the outcome, what changes in each
 repo, the merge order, the decisions with their reasons, what is not included, and how it will be
-checked. Show a summary of ten lines at most, then go on to build. Never ask for a yes here.
+checked. Show a summary of ten lines at most, then build.
 
 ## 4. Where it is built
 
-Asked in the interview's last round. Recommend one by size and number of repos:
+Recommend one by size and number of repos:
 
 - **Here**, the default: they see it as it grows, and this session stays busy.
 - **By the loop**: run `/workflow:file-ticket` with the plan. Nothing is seen until the previews are up.

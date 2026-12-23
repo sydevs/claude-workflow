@@ -15,7 +15,7 @@ const LINK = /\bhttps?:\/\/|\blocalhost:\d|\b127\.0\.0\.1:\d/
 const input = readInput()
 if (input?.tool_input && LINK.test(JSON.stringify(input.tool_input))) {
   deny(
-    'A link in a question can be neither clicked nor copied. Put every link, in full, in your message ' +
+    'A URL in a question can be neither clicked nor copied. Put each one, in full, in your message ' +
       'text right before the question, then ask again without it.',
   )
 }

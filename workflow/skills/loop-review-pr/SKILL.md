@@ -136,46 +136,34 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 
 ## Make every new piece earn its place
 
-A fresh subagent justifies each new piece and streamlines each file the diff grows. Neither the
-builder's reasoning nor your own bug-hunt shapes what it finds.
-(why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece)
+Two fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
+file the diff grows. The edge-case hunter finds each case a redesign or an accepted difference in
+behaviour would remove. Neither the builder's reasoning nor your own bug-hunt shapes what they find.
+(why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece,
+docs/why.md#a-fresh-reader-hunts-edge-cases)
 
 1. **List the pieces** once you have the diff:
    `node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/main
    --head origin/<branch> --json --config <claude-workflow>/loop-config.json`, from the attached
-   checkout. On a bare `NONE`, skip the rest of this section, and say so in *What was checked*. A
+   checkout. On a bare `NONE`, start only the hunter, and say so in *What was checked*. A
    `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
    place.
-2. **Start the streamliner before gather step 4**, so it runs while you read. Use one `Task` with
-   `loop-review-pr/streamliner.md` as its brief. Give it the checkout path, the ticket body (a
-   ticketless PR's title), `review.profilePath`, the script's JSON and
-   `writing.budgets.reviewReply`. **Never give it the PR body, a thread or the change outline.**
-   When the JSON says `split`, start one per group of related files instead, grouped by import
-   and directory, each group under `review.streamline.splitLines`.
-3. **Check every finding against the code.** Drop a sketch that loses a caller, changes behaviour
-   a test pins, or cuts what the ladder's *Never remove* holds. Drop one the PR body's *Notes for
-   reviewer* already rejects with a fact the code confirms.
-4. **Post each finding that holds as a `should-fix`**, led by the word **Streamline**, on the
-   line it names, sketch included. A piece the streamliner kept gets no thread. *What was
-   checked* gives the two counts.
-
-## Hunt the edge cases
-
-Start one more `Task` beside the streamliner, before gather step 4, with
-`loop-review-pr/edge-cases.md` as its brief. Give it the checkout path, the ref and range, the
-ticket body and `review.profilePath`, and the same withholding: **never the PR body, a thread or the change outline.** On a `NONE` from
-`new-pieces.mjs` it still runs: an edge case hides in a grown function as well as a new one.
-(why: docs/why.md#a-fresh-reader-hunts-edge-cases)
-
-Check each finding against the code as the streamliner's are, and drop one the body's *Notes for
-reviewer* already rejects with a fact the code confirms. Then:
-
-- **Behavioural: no** → a `should-fix` led by **Simplify**, sketch included.
-- **Behavioural: yes** → a question thread, shaped as `/workflow:finalize-pr` step 7c says, with
-  the kept behaviour as option A and the simpler one as B. Recommend B only with evidence of how
-  rarely the difference shows. A behaviour change waits for a person's answer.
-
-*What was checked* gives the hunter's two counts.
+2. **Start both before gather step 4**, so they run while you read: one `Task` with
+   `loop-review-pr/streamliner.md` as its brief, and one with `loop-review-pr/edge-cases.md`.
+   Give each the checkout path, the ticket body (a ticketless PR's title), `review.profilePath`
+   and `writing.budgets.reviewReply`, the streamliner the script's JSON, and the hunter the range.
+   **Never give either the PR body, a thread or the change outline.** When the JSON says `split`,
+   start one streamliner per group of related files instead, grouped by import and directory,
+   each group under `review.streamline.splitLines`.
+3. **Check every finding against the code.** Drop a sketch that loses a caller or cuts what the
+   ladder's *Never remove* holds, and a streamliner sketch that changes behaviour a test pins.
+   Drop one the PR body's *Notes for reviewer* already rejects with a fact the code confirms.
+4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
+   a `should-fix` led by the word **Streamline**, and so is a hunter finding marked
+   **Behavioural: no**, led by **Simplify**. One marked **Behavioural: yes** is a question thread
+   shaped as `/workflow:finalize-pr` step 7c says: the kept behaviour as A, the simpler as B, and
+   B recommended only with evidence of how rarely the difference shows. A piece the streamliner
+   kept gets no thread. *What was checked* gives each one's two counts.
 
 ## Give a second opinion on each open question
 

@@ -22,10 +22,8 @@ error. Each person still runs `/plugin install` once.
 }
 ```
 
-The plugin also ships seven hooks: `block-generated-files`, `block-wrong-bash`, `prettier-format`,
-`eslint-fix`, `stamp-ownership`, which records the session that created each worktree and
-local branch for `/workflow:cleanup`, `ask-without-links`, which refuses a question holding a link,
-and `pull-pushed-branch`, which brings in what the loop pushed before each prompt. `status.ts` is a sixth, of another kind: it gathers the facts for the
+The plugin also ships the hooks `workflow/hooks/hooks.json` lists, each described in its file's
+header. `status.ts` is of another kind: it gathers the facts for the
 status row and the commands a new session is offered, answers `/workflow-help`, and sweeps what old sessions left. The second plugin,
 `sydevs-status`, draws that row. It is separate because Claude Code shows a row's plugin by name, and
 nothing else. It depends on `workflow`, never the other way, so a broken row cannot turn the commands off. Code review, security review and type-checking on edit come from

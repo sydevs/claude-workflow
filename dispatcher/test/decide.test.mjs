@@ -148,7 +148,7 @@ test('the unlock that ends a stood-down fix-ci does not fire it again on the sam
   assert.deepEqual(types(decide({ reason: 'unlock', facts: { handler: 'fix-ci' } }, pushed, config)), ['unlocked:fix-ci', 'bumpFixCi', 'fire:fix-ci'], 'a pass that pushed a new head that is still red is repaired again')
 })
 
-test('red CI fires fix-ci until the cap, then hands over to awaiting', () => {
+test('red CI fires fix-ci until the cap, then hands over to awaiting, ahead of an owed critic', () => {
   assert.deepEqual(types(evaluatePr(prSnap({ ci: red }), config)), ['bumpFixCi', 'fire:fix-ci'])
   const capped = evaluatePr(prSnap({ ci: red, record: { fixCi: 3 } }), config)
   assert.equal(capped[0].type, 'record')
@@ -166,10 +166,6 @@ test('a draft that owes its critic gets it while CI runs', () => {
   assert.deepEqual(types(evaluatePr(prSnap({ ci: running }), config)), ['fire:review-pr'])
 })
 
-test('red CI is repaired before the critic, so the critic reads during the re-run', () => {
-  assert.deepEqual(types(evaluatePr(prSnap({ ci: red }), config)), ['bumpFixCi', 'fire:fix-ci'])
-})
-
 test('a PR under review.skipWhen still waits on CI, with no critic', () => {
   const small = prSnap({ ci: running, pr: { ...prSnap().pr, additions: 1, deletions: 0, changed_files: 1 } })
   assert.deepEqual(types(evaluatePr(small, config)), ['note'])
@@ -183,8 +179,6 @@ test('a person-opened ready PR gets its critic while CI runs; an approved bot PR
 
 // ---- address-review repairs red CI (why: docs/why.md#address-review-repairs-red-ci)
 
-const owedThread = { isResolved: false, comments: [{ author: 'Ardnived', createdAt: '2026-10-09T11:00:00Z', body: 'Rename this.' }] }
-
 test('threads owed and CI red: one address-review repairs CI too, and spends a repair', () => {
   const plan = evaluatePr(prSnap({ ci: red, reviews: [criticReview], threads: [owedThread] }), config)
   assert.deepEqual(types(plan).slice(1), ['bumpFixCi', 'fire:address-review'])
@@ -194,7 +188,7 @@ test('threads owed and CI red: one address-review repairs CI too, and spends a r
 test('threads owed and CI red only on infrastructure, or past the repair cap: a plain address-review', () => {
   const infra = evaluatePr(prSnap({ ci: { ...red, infra: [{ name: 'CI', jobId: 42 }] }, reviews: [criticReview], threads: [owedThread] }), config)
   assert.deepEqual(infra.at(-1).flags, {})
-  const capped = evaluatePr(prSnap({ ci: red, reviews: [criticReview], threads: [owedThread], record: { fixCi: 3, dispatches: [{ handler: 'fix-ci', sha: 'abc', outcome: 'done' }] } }), config)
+  const capped = evaluatePr(prSnap({ ci: red, reviews: [criticReview], threads: [owedThread], record: { fixCi: 3 } }), config)
   assert.deepEqual(types(capped).slice(1), ['fire:address-review'])
   assert.deepEqual(capped.at(-1).flags, {})
 })
@@ -936,6 +930,7 @@ test('a code failure beside an infrastructure one still fires fix-ci', () => {
 // ---- a question the bot asked waits on the human -------------------------
 
 const criticReview = { user: { login: 'sydevs-bot' }, body: '## 🧐 Adversarial review\n…', state: 'COMMENTED', submitted_at: '2026-10-09T10:00:00Z' }
+const owedThread = { isResolved: false, comments: [{ author: 'Ardnived', createdAt: '2026-10-09T11:00:00Z', body: 'Rename this.' }] }
 const questionThread = (replies = []) => ({ isResolved: false, comments: [
   { author: 'sydevs-bot', createdAt: '2026-10-09T10:00:00Z', body: '<!-- sydevs-question -->\nShould the cache key include the locale?' },
   ...replies,
@@ -959,7 +954,7 @@ test('a human reply in a question thread fires address-review', () => {
 // A review whose only content is inline comments has an empty body: its thread is what asks.
 test('an inline-only review fires address-review through its thread', () => {
   const inline = { user: { login: 'Ardnived' }, state: 'COMMENTED', body: '', submitted_at: '2026-10-09T11:00:00Z' }
-  const s = prSnap({ reviews: [criticReview, inline], threads: [{ isResolved: false, comments: [{ author: 'Ardnived', createdAt: '2026-10-09T11:00:00Z', body: 'Rename this.' }] }] })
+  const s = prSnap({ reviews: [criticReview, inline], threads: [owedThread] })
   assert.deepEqual(types(evaluatePr(s, config)), ['note', 'fire:address-review'])
 })
 

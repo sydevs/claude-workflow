@@ -1,7 +1,5 @@
 {
-  "modules": [
-    "./status.ts"
-  ],
+  "modules": ["./status.ts"],
   "hooks": {
     "PreToolUse": [
       {
@@ -82,7 +80,7 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pull-pushed-branch.mjs",
-            "timeout": 15
+            "timeout": 10
           }
         ]
       }

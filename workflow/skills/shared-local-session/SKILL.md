@@ -19,9 +19,9 @@ session.
   twice. `loop-config.json` names the label.
 - Copy the env files `.claude/workflow.json`'s `worktreeNotes` names, then run its `worktreeSetup`.
 - **One PR per repo, the producer first.** Never base a PR on another PR's branch.
-- **A branch already pushed is fetched before each change.** The loop pushes to it between your
-  turns. The `pull-pushed-branch` hook fast-forwards a clean copy. Otherwise merge
-  `origin/<branch>` before you edit, and never force-push.
+- **A pushed branch moves under you**: the loop pushes to it between your turns. Before each
+  prompt the `pull-pushed-branch` hook fast-forwards a clean copy, or says why it could not: then
+  merge `origin/<branch>` before you edit. Never force-push.
 
 ## What you ask
 
@@ -32,9 +32,9 @@ session.
   Put the one you recommend first, marked `(Recommended)`.
 - **Production data is always asked about**, record by record: the field, its value now and the new
   one. Reading production, and how you lay out code, are not.
-- **A link in a question can be neither clicked nor copied**, and a hook refuses one. Put it in the
-  message text right before the question.
-- **Questions you asked are the approval.** Once they are answered, build. Never ask for a yes
+- **Never a link in a question**: it can be neither clicked nor copied, and a hook refuses one.
+  *How you show it* says where it goes.
+- **Answers are the approval.** Once your questions are answered, build. Never ask again for a yes
   to start.
 
 ## How you build
@@ -68,8 +68,8 @@ session.
 - **Nothing visible changed → run `/workflow:finalize-pr` at once.** Never ask whether to push.
 - **A visible change → links, then one question**: push as it is, or what to change. Their answer
   to push is the yes.
-- **Push only through `/workflow:finalize-pr`**. Running it is the signal to push. Tell it what the
-  person has already seen and accepted, and each choice they settled, with what it traded off.
+- **Push only through `/workflow:finalize-pr`**. Tell it what the person has already seen and
+  accepted, and each choice they settled, with what it traded off.
 - **Never watch CI, and never offer to.** The loop repairs, reviews and marks the PR ready.
 
 ## How you finish

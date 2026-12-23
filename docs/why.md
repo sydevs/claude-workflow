@@ -78,7 +78,7 @@ The critic waited for green CI. Across 253 PRs merged 2026-11-25 to 12-23, 42 we
 
 ## address-review repairs red CI
 
-With the critic reading beside CI, a PR is often red with threads owed. address-review pushing onto red CI spends a CI run that fails again, then fix-ci needs a second session and a second run. So when fix-ci would fire, address-review takes the repair in the same run, and the repair still counts toward `ceilings.ciFixIterations`.
+With the critic reading beside CI, a PR is often red with threads owed. address-review pushing onto red CI spends a CI run that fails again, then fix-ci needs a second session and a second run. So when fix-ci would fire, address-review takes the repair in the same run, and the repair still counts toward `ceilings.ciFixIterations`. Only a fix-ci session stands down on a head, so a repair address-review could not make gets one fix-ci pass on the same head, which then stands down as usual.
 
 ## A refactor where the diff works is in scope
 

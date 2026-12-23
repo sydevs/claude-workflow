@@ -38,10 +38,10 @@ the threads on the unmerged branch.
 
 ## Red CI too (`flags.mode: "repair-ci"`)
 
-The dispatcher found CI red as well, and gave the repair to this run, so one push carries both.
-Before the push, take the red checks through `loop-fix-ci/SKILL.md` *Reads* and *Do* steps 2 to 4,
-read by path, in their own `fix(ci):` commit. Cannot fix it → say so in the summary comment, and
-push the thread work anyway. (why: docs/why.md#address-review-repairs-red-ci)
+Before the push, fix CI by `loop-fix-ci/SKILL.md`, read by path: the failing log as its *Reads*
+say, then *Do* steps 2 to 4, in one `fix(ci):` commit. Its stop rules do not end this run: cannot
+fix it → say so in the summary comment, and push the thread work anyway.
+(why: docs/why.md#address-review-repairs-red-ci)
 
 ## What counts as a thread to address
 
