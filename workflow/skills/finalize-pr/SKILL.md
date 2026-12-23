@@ -434,7 +434,7 @@ and the reviewer request, approval → the merge. (why: docs/why.md#push-and-end
 ### 9. Show it, then report
 
 **Locally, something visible changed** (a component, a style, a story, a page, an admin view, an
-email), and the caller did not already show this diff and get a yes → show it now, as
+email), and no yes from the caller covers the diff **as it now stands** → show it now, as
 `/workflow:shared-local-session`'s *How you show it* says: every link in full in the message, then
 one AskUserQuestion: looks right, or what to change. A change they ask for is built and pushed
 through this skill again. (why: docs/why.md#finalize-pr-pushes-then-shows)
@@ -457,7 +457,7 @@ to memory.
 - **Always** open the PR as a draft, and **never** change the flag — the dispatcher clears it, once
   CI and the critic agree.
 - **Never** ask whether to push. Locally, the only question before the push is step 7c's round,
-  and a visible change the caller has not shown is shown after it (step 9).
+  and a visible change no yes covers is shown after it (step 9).
 - **Never** wait, for CI or for a deploy, and **never** merge. Push and end.
 - **Never** set an assignee, and **never** request a reviewer — the dispatcher requests
   `assignment.reviewer` once the PR is ready.
