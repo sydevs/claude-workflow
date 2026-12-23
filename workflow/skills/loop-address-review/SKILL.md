@@ -36,6 +36,13 @@ line per hunk whose choice was not obvious.
 the threads on the unmerged branch.
 (why: docs/why.md#every-revision-starts-from-the-current-base)
 
+## Red CI too (`flags.mode: "repair-ci"`)
+
+The dispatcher found CI red as well, and gave the repair to this run, so one push carries both.
+Before the push, take the red checks through `loop-fix-ci/SKILL.md` *Reads* and *Do* steps 2 to 4,
+read by path, in their own `fix(ci):` commit. Cannot fix it → say so in the summary comment, and
+push the thread work anyway. (why: docs/why.md#address-review-repairs-red-ci)
+
 ## What counts as a thread to address
 
 Any one of these, and nothing else:

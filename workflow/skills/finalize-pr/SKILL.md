@@ -435,8 +435,8 @@ their reply fires `address-review`. Name each question in the report.
 never offers to. Nothing in the loop
 merges: the dispatcher arms auto-merge once a PR is ready and GitHub's ruleset and queue do the rest. On a `mergePolicy.proxyApprove` author's own PR, the author arms it.
 CI completion is an event. The dispatcher reads it through `workflow/lib/merge-gate.mjs`, the one definition of
-"green": red → `fix-ci`, green on a draft → the adversarial review, then ready and the reviewer
-request, approval → the merge. (why: docs/why.md#push-and-end, docs/why.md#ci-truth-lives-in-check-runs)
+"green": the adversarial review beside CI, red → `fix-ci`, green with the threads answered → ready
+and the reviewer request, approval → the merge. (why: docs/why.md#push-and-end, docs/why.md#ci-truth-lives-in-check-runs)
 
 - **A conflicted PR schedules zero CI runs.** Merge `origin/<base>` in and resolve before you push,
   however small the conflict, so CI fires on the push. (why: docs/why.md#a-conflicted-pr-schedules-zero-ci-runs)

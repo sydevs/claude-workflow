@@ -72,6 +72,14 @@ In a month the reviewer wrote about fifty comments asking new code to justify it
 
 The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan, because a redesign needs intent, and leads with redesign. The critic's run does not, and leads with reachability, because a reader without the builder's reasons can only ask for evidence. A change a person would notice is a question, never a silent fix.
 
+## The critic starts before CI is green
+
+The critic waited for green CI. Across 253 PRs merged 2026-11-25 to 12-23, 42 were red before it, and the CI fixes it waited for were a median of about ten lines of budgets, fixtures and pins, while a red CI moved the critic from 17 to 100 minutes after the PR opened (medians). So the critic reads beside CI. Red CI already there is repaired first, because its push restarts CI and the critic then reads during that run. Ready still waits for green CI and answered threads.
+
+## address-review repairs red CI
+
+With the critic reading beside CI, a PR is often red with threads owed. address-review pushing onto red CI spends a CI run that fails again, then fix-ci needs a second session and a second run. So when fix-ci would fire, address-review takes the repair in the same run, and the repair still counts toward `ceilings.ciFixIterations`.
+
 ## A refactor where the diff works is in scope
 
 The reviewer keeps choosing "in this PR" over a follow-up ticket (SahajCloud#1102), and on 2026-11-20 asked the loop to favour refactoring over small PRs. So a refactor of the touched code, its callers or its siblings is in scope, and unrelated code is still scope creep.

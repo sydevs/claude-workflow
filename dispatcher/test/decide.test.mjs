@@ -156,8 +156,47 @@ test('red CI fires fix-ci until the cap, then hands over to awaiting', () => {
   assert.ok(capped.some((a) => a.type === 'anomaly'))
 })
 
-test('running CI waits', () => {
-  assert.deepEqual(types(evaluatePr(prSnap({ ci: running }), config)), ['note'])
+test('running CI waits once the critic has read', () => {
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: running, reviews: [criticReview] }), config)), ['note'])
+})
+
+// ---- the critic starts before CI is green (why: docs/why.md#the-critic-starts-before-ci-is-green)
+
+test('a draft that owes its critic gets it while CI runs', () => {
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: running }), config)), ['fire:review-pr'])
+})
+
+test('red CI is repaired before the critic, so the critic reads during the re-run', () => {
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: red }), config)), ['bumpFixCi', 'fire:fix-ci'])
+})
+
+test('a PR under review.skipWhen still waits on CI, with no critic', () => {
+  const small = prSnap({ ci: running, pr: { ...prSnap().pr, additions: 1, deletions: 0, changed_files: 1 } })
+  assert.deepEqual(types(evaluatePr(small, config)), ['note'])
+})
+
+test('a person-opened ready PR gets its critic while CI runs; an approved bot PR does not', () => {
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: running, pr: { ...prSnap().pr, draft: false, user: { login: 'Ardnived' } } }), config)), ['fire:review-pr'])
+  const approvedBot = prSnap({ ci: running, pr: { ...prSnap().pr, draft: false }, normalized: { reviewDecision: 'APPROVED' } })
+  assert.deepEqual(types(evaluatePr(approvedBot, config)), ['note'])
+})
+
+// ---- address-review repairs red CI (why: docs/why.md#address-review-repairs-red-ci)
+
+const owedThread = { isResolved: false, comments: [{ author: 'Ardnived', createdAt: '2026-10-09T11:00:00Z', body: 'Rename this.' }] }
+
+test('threads owed and CI red: one address-review repairs CI too, and spends a repair', () => {
+  const plan = evaluatePr(prSnap({ ci: red, reviews: [criticReview], threads: [owedThread] }), config)
+  assert.deepEqual(types(plan).slice(1), ['bumpFixCi', 'fire:address-review'])
+  assert.deepEqual(plan.at(-1).flags, { mode: 'repair-ci' })
+})
+
+test('threads owed and CI red only on infrastructure, or past the repair cap: a plain address-review', () => {
+  const infra = evaluatePr(prSnap({ ci: { ...red, infra: [{ name: 'CI', jobId: 42 }] }, reviews: [criticReview], threads: [owedThread] }), config)
+  assert.deepEqual(infra.at(-1).flags, {})
+  const capped = evaluatePr(prSnap({ ci: red, reviews: [criticReview], threads: [owedThread], record: { fixCi: 3, dispatches: [{ handler: 'fix-ci', sha: 'abc', outcome: 'done' }] } }), config)
+  assert.deepEqual(types(capped).slice(1), ['fire:address-review'])
+  assert.deepEqual(capped.at(-1).flags, {})
 })
 
 test('an approved conflicting PR resolves conflicts before it merges', () => {
@@ -781,7 +820,7 @@ test('a parenthesis in a link cannot close the Markdown link early', () => {
 })
 
 test('no advisory note while required CI is still running', () => {
-  const p = evaluatePr(prSnap({ ci: { ...running, advisory: [{ name: 'Cloudflare Pages: sahajatlas', kind: 'check', targetUrl: null }] } }), config)
+  const p = evaluatePr(prSnap({ ci: { ...running, advisory: [{ name: 'Cloudflare Pages: sahajatlas', kind: 'check', targetUrl: null }] }, reviews: [criticReview] }), config)
   assert.deepEqual(types(p), ['note'])
 })
 
@@ -838,7 +877,7 @@ test('no deploy pass without a railway key, an unlisted context, or a link that 
 })
 
 test('no deploy pass while required CI runs', () => {
-  assert.deepEqual(types(evaluatePr(prSnap({ ci: { ...running, advisory: [PREVIEW] } }), railwayCfg)), ['note'])
+  assert.deepEqual(types(evaluatePr(prSnap({ ci: { ...running, advisory: [PREVIEW] }, reviews: [criticReview] }), railwayCfg)), ['note'])
 })
 
 // ---- a push from a person resets the repair count
