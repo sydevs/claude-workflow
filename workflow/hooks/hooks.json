@@ -1,5 +1,7 @@
 {
-  "modules": ["./status.ts"],
+  "modules": [
+    "./status.ts"
+  ],
   "hooks": {
     "PreToolUse": [
       {
@@ -26,6 +28,15 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/stamp-ownership.mjs"
+          }
+        ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ask-without-links.mjs"
           }
         ]
       }
@@ -61,6 +72,17 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/stamp-ownership.mjs"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pull-pushed-branch.mjs",
+            "timeout": 15
           }
         ]
       }
