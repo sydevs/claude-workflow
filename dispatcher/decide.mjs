@@ -590,7 +590,8 @@ function evaluateGreenPr(s, config) {
       const waitsOn = refList(blockers, s.repo)
       plan.push(commentOnce(`waits-on ${blockers.map(refOf).join(', ')}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
     }
-    if (underThreshold(pr, config) && !ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
+    // Past `criticOwed` on a draft, `!ownReview` already means `underThreshold`.
+    if (!ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
     return plan
   }
 
