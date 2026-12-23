@@ -143,7 +143,7 @@ builder's reasoning nor your own bug-hunt shapes what it finds.
 1. **List the pieces** once you have the diff:
    `node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/main
    --head origin/<branch> --json --config <claude-workflow>/loop-config.json`, from the attached
-   checkout. On a bare `NONE`, skip to *Produce the review*, and say so in *What was checked*. A
+   checkout. On a bare `NONE`, skip the rest of this section, and say so in *What was checked*. A
    `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
    place.
 2. **Start the streamliner before gather step 4**, so it runs while you read. Use one `Task` with
@@ -158,6 +158,24 @@ builder's reasoning nor your own bug-hunt shapes what it finds.
 4. **Post each finding that holds as a `should-fix`**, led by the word **Streamline**, on the
    line it names, sketch included. A piece the streamliner kept gets no thread. *What was
    checked* gives the two counts.
+
+## Hunt the edge cases
+
+Start one more `Task` beside the streamliner, before gather step 4, with
+`loop-review-pr/edge-cases.md` as its brief. Give it the checkout path, the ref and range, the
+ticket body and `review.profilePath`, and the same withholding: **never the PR body, a thread or the change outline.** On a `NONE` from
+`new-pieces.mjs` it still runs: an edge case hides in a grown function as well as a new one.
+(why: docs/why.md#a-fresh-reader-hunts-edge-cases)
+
+Check each finding against the code as the streamliner's are, and drop one the body's *Notes for
+reviewer* already rejects with a fact the code confirms. Then:
+
+- **Behavioural: no** → a `should-fix` led by **Simplify**, sketch included.
+- **Behavioural: yes** → a question thread, shaped as `/workflow:finalize-pr` step 7c says, with
+  the kept behaviour as option A and the simpler one as B. Recommend B only with evidence of how
+  rarely the difference shows. A behaviour change waits for a person's answer.
+
+*What was checked* gives the hunter's two counts.
 
 ## Give a second opinion on each open question
 
@@ -203,7 +221,7 @@ assessment, which is where it reads better anyway.
 2. **Findings**, ranked `blocker` / `should-fix` / `consider`, one line each, pointing at its
    inline thread.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's
-   counts, the consumer sides followed, the queries run, with
+   and the edge-case hunter's counts, the consumer sides followed, the queries run, with
    enough evidence that a clean verdict is checkable. A clean report with no evidence of reading
    is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
@@ -239,7 +257,8 @@ the header is the idempotency key on this path only. Journal that you used the f
 - **One review per PR, ever**, unless `flags.onDemand`. An existing critic review on arrival —
   led by `review.bodyHeader` — means stop and report that nothing was posted.
 - **Starting review threads is this skill's exclusive channel**, except question threads, whose
-  root carries `review.questionMarker`. Answer those only with one second opinion each. Every
+  root carries `review.questionMarker`. Start one only for a behavioural edge case. Answer the
+  builder's only with one second opinion each. Every
   other reply belongs to `address-review`.
 - **Never wait.** Submit, journal, unlock, end. (why: docs/why.md#push-and-end)
 - **Every finding names a file and a line**, or it lives in the holistic assessment.

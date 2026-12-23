@@ -68,6 +68,10 @@ The reviewer profile records them deleting protections nobody had measured, and 
 
 In a month the reviewer wrote about fifty comments asking new code to justify itself, after the critic had cleared most of those files. So a subagent that never sees the builder's prose justifies each new piece from the code, the ticket and the profile, or returns a concrete sketch (SahajAtlasWeb#450).
 
+## A fresh reader hunts edge cases
+
+The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan, because a redesign needs intent, and leads with redesign. The critic's run does not, and leads with reachability, because a reader without the builder's reasons can only ask for evidence. A change a person would notice is a question, never a silent fix.
+
 ## A refactor where the diff works is in scope
 
 The reviewer keeps choosing "in this PR" over a follow-up ticket (SahajCloud#1102), and on 2026-11-20 asked the loop to favour refactoring over small PRs. So a refactor of the touched code, its callers or its siblings is in scope, and unrelated code is still scope creep.
