@@ -156,7 +156,8 @@ docs/why.md#a-fresh-reader-hunts-edge-cases)
    start one streamliner per group of related files instead, grouped by import and directory,
    each group under `review.streamline.splitLines`.
 3. **Check every finding against the code.** Drop a sketch that loses a caller or cuts what the
-   ladder's *Never remove* holds, and a streamliner sketch that changes behaviour a test pins.
+   ladder's *Never remove* holds, and a sketch or a **Behavioural: no** finding that changes
+   behaviour a test pins: the test is the cheapest detector of a mislabelled one.
    Drop one the PR body's *Notes for reviewer* already rejects with a fact the code confirms.
 4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
    a `should-fix` led by the word **Streamline**, and so is a hunter finding marked
