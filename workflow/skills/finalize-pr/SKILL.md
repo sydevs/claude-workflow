@@ -9,7 +9,7 @@ allowed-tools: Bash(*), Read, Edit, Write, Grep, Glob, Task
 
 The reusable **ship pipeline**: take the branch's accumulated local commits and ship them —
 simplify, streamline and hunt edge cases → review → conditional security review → lean gate →
-docs sync → push → open or refresh the PR, always a draft → show it (local only) → report.
+docs sync → push → open or refresh the PR, a draft where the loop works → show it (local only) → report.
 **Running it is the signal to push.** CI, the critic, the reviewer request, and the merge are
 events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
@@ -376,7 +376,7 @@ Create or refresh with MCP, which takes the body directly — no temp file, and 
 markdown-mangling that made `gh --body` unusable:
 
 ```
-mcp__github__create_pull_request   owner:$ORG repo:$REPO head:<branch> base:<base> draft:true title:"…" body:"…"
+mcp__github__create_pull_request   owner:$ORG repo:$REPO head:<branch> base:<base> draft:<by the rule below> title:"…" body:"…"
 mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"…" body:"…"
 ```
 
@@ -384,7 +384,7 @@ mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"�
   `author:<bot>`. The dispatcher requests `assignment.reviewer` when it marks the PR ready, after
   CI and the adversarial review — a request at open puts unfinished work in their queue.
 
-  **Every PR opens as a draft, whoever runs this.** A draft is the loop's turn: the dispatcher
+  **Every PR opens as a draft where the loop works, whoever runs this.** A draft is the loop's turn: the dispatcher
   repairs it, runs the critic, and marks it ready once CI is green and the threads are answered, or
   at once for a PR under `review.skipWhen`. Ready is a person's turn. A PR that should be left alone
   carries the `labels.paused` label, never the draft flag. (why: docs/why.md#draft-is-the-prs-baton,
