@@ -12,7 +12,7 @@ import { mkdtempSync, mkdirSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { branchStamps, worktreeStamp } from './stamps.mjs'
+import { branchStamps, git, worktreeStamp } from './stamps.mjs'
 
 const hooks = join(dirname(fileURLToPath(import.meta.url)), '..', 'hooks')
 
@@ -235,9 +235,10 @@ test('prettier-format and eslint-fix: unusable input passes silently', () => {
 // --- stamp-ownership --------------------------------------------------------
 
 /** A repo with one commit, so a worktree can be added to it. */
+const commitIn = (cwd, msg) => execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', msg], { cwd })
 function committedRepo(name) {
   const dir = makeRepo(name)
-  execFileSync('git', ['-c', 'user.email=t@example.com', '-c', 'user.name=t', 'commit', '-q', '--allow-empty', '-m', 'x'], { cwd: dir })
+  commitIn(dir, 'x')
   return dir
 }
 const gitIn = (cwd, ...args) => execFileSync('git', args, { cwd, stdio: 'ignore' })
@@ -307,4 +308,100 @@ test('stamp-ownership: unusable input, a call that creates nothing, and a call o
   // A post with no pre (the pre failed, or ran in an older plugin) does nothing.
   const post = { session_id: 's', tool_use_id: 'toolu_none', tool_name: 'Bash', tool_input: { command: 'git branch x' }, hook_event_name: 'PostToolUse', cwd: repo }
   assertAllowed(run('stamp-ownership.mjs', post))
+})
+
+// --- ask-without-links --------------------------------------------------------
+
+const ask = (text) => run('ask-without-links.mjs', { tool_name: 'AskUserQuestion', tool_input: { questions: [{ question: text, options: [] }] } })
+
+test('ask-without-links: a question holding a link is denied, and told where the link goes', () => {
+  for (const text of ['Open https://example.com/a first?', 'Looks right at http://localhost:5173/x?', 'See localhost:5186/__review', 'At 127.0.0.1:3000?']) {
+    assertDenied(ask(text), /message text right before the question/)
+  }
+})
+
+test('ask-without-links: a question without one, and unusable input, pass', () => {
+  for (const text of ['Push it?', 'The links are in the message above. Push?', 'Use the http client or localhost?']) assertAllowed(ask(text))
+  for (const stdin of ['', 'not json', {}]) assertAllowed(run('ask-without-links.mjs', stdin))
+})
+
+// --- pull-pushed-branch -------------------------------------------------------
+
+const prompt = (cwd) => run('pull-pushed-branch.mjs', { hook_event_name: 'UserPromptSubmit', prompt: 'change it', cwd }, cwd)
+const context = (r) => JSON.parse(r.out).hookSpecificOutput.additionalContext
+const behind = (cwd) => git(cwd, 'rev-list', '--count', 'HEAD..origin/claude/x')
+
+/** An origin, an onboarded clone on `branch` pushed to it, and a second clone that pushes on top. */
+function pushedBranch(name, branch = 'claude/x', config = { packageManager: 'pnpm' }) {
+  const origin = join(tmp, `${name}-origin.git`)
+  execFileSync('git', ['init', '-q', '--bare', '-b', 'main', origin])
+  const local = makeRepo(`${name}-local`, config || undefined)
+  commitIn(local, 'x')
+  gitIn(local, 'branch', '-M', 'main')
+  gitIn(local, 'remote', 'add', 'origin', origin)
+  gitIn(local, 'push', '-q', 'origin', 'main')
+  gitIn(local, 'remote', 'set-head', 'origin', 'main')
+  gitIn(local, 'checkout', '-q', '-b', branch)
+  gitIn(local, 'push', '-q', '-u', 'origin', branch)
+  const other = join(tmp, `${name}-other`)
+  execFileSync('git', ['clone', '-q', '-b', branch, origin, other])
+  const loopPushes = (n, file) => {
+    for (let i = 0; i < n; i++) commitIn(other, `loop commit ${i}`)
+    if (file) {
+      writeFileSync(join(other, file), 'theirs')
+      gitIn(other, 'add', file)
+      commitIn(other, `add ${file}`)
+    }
+    gitIn(other, 'push', '-q', 'origin', branch)
+  }
+  return { local, loopPushes }
+}
+
+test('pull-pushed-branch: a clean copy that is only behind is fast-forwarded, and the agent told', () => {
+  const { local, loopPushes } = pushedBranch('ff')
+  loopPushes(2)
+  const r = prompt(local)
+  assert.match(context(r), /Pulled 2 commit\(s\).*\n- loop commit 1\n- loop commit 0/)
+  const long = pushedBranch('long')
+  long.loopPushes(0, 'x'.repeat(150))
+  assert.ok(context(prompt(long.local)).split('\n').every((l) => l.length <= 100), 'each subject is cut short')
+  assert.equal(behind(local), '0')
+})
+
+test('pull-pushed-branch: a diverged, dirty or blocked copy is left alone, and the agent told why and to merge', () => {
+  const { local, loopPushes } = pushedBranch('diverged')
+  loopPushes(1)
+  commitIn(local, 'my own work')
+  assert.match(context(prompt(local)), /1 commit\(s\) of its own:[\s\S]*Merge origin\/claude\/x before you change anything/)
+
+  const dirty = pushedBranch('dirty')
+  dirty.loopPushes(1)
+  writeFileSync(join(dirty.local, 'tracked'), 'a')
+  gitIn(dirty.local, 'add', 'tracked')
+  assert.match(context(prompt(dirty.local)), /uncommitted changes/)
+  assert.equal(behind(dirty.local), '1')
+
+  const blocked = pushedBranch('blocked')
+  blocked.loopPushes(0, 'new.txt')
+  writeFileSync(join(blocked.local, 'new.txt'), 'mine')
+  assert.match(context(prompt(blocked.local)), /fast-forward failed/)
+  assert.equal(behind(blocked.local), '1')
+})
+
+test('pull-pushed-branch: a repo the workflow has not onboarded is left alone', () => {
+  const { local, loopPushes } = pushedBranch('foreign', 'claude/x', false)
+  loopPushes(1)
+  assertAllowed(prompt(local))
+  assert.equal(behind(local), '0', 'nothing fetched, so origin/claude/x is still where this clone last saw it')
+})
+
+test('pull-pushed-branch: up to date, the default branch, an unpushed branch or no repo say nothing', () => {
+  const { local } = pushedBranch('current')
+  assertAllowed(prompt(local))
+  gitIn(local, 'checkout', '-q', 'main')
+  assertAllowed(prompt(local))
+  gitIn(local, 'checkout', '-q', '-b', 'claude/never-pushed')
+  assertAllowed(prompt(local))
+  assertAllowed(prompt(plain))
+  for (const stdin of ['', 'not json', {}]) assertAllowed(run('pull-pushed-branch.mjs', stdin, plain))
 })

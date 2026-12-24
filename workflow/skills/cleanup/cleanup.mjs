@@ -44,7 +44,7 @@ import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { flag } from '../../lib/config.mjs'
 import { attempt, commandOf, listeners, lsof, parentOf, run, sessionsOf } from '../../lib/processes.mjs'
-import { SAFE, branchStamps, childRepos, inside, lines, listWorktrees, nearbyRepos, remoteSlug, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
+import { SAFE, branchStamps, childRepos, defaultBranch, inside, lines, listWorktrees, nearbyRepos, remoteSlug, repoOf, worktreeStamp } from '../../lib/stamps.mjs'
 
 const DEV_SERVER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'lib', 'dev-server.sh')
 const CONFIG_DIR = process.env.CLAUDE_CONFIG_DIR || join(homedir(), '.claude')
@@ -205,9 +205,6 @@ function discoverRepos(session) {
   }
   return [...repos].sort()
 }
-
-const defaultBranch = (repo) =>
-  git(repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD')?.replace(/^origin\//, '') ?? 'main'
 
 /**
  * Local branches, each with its owner and whether deleting it would lose a

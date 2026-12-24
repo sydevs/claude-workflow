@@ -29,7 +29,7 @@ rule exists is in [why.md](why.md), cited from the rule itself.
       │                                                    │
       └──────────────────────────┬─────────────────────────┘
                                  ▼
-     draft PR(s) ─► CI ─► review-pr ─► address-review ─► ready ─► you approve ─► GitHub merges
+     draft PR(s) ─► review-pr, beside CI ─► address-review ─► green ─► ready ─► you approve ─► GitHub merges
                                  │                         (a consumer merges after its producer)
                                  ▼
      a goal's last child closes ─► revise-roadmap verifies it ─► goal closed, or Awaiting
@@ -85,8 +85,8 @@ On a pull request from someone the loop does not work for, it answers when menti
 | `loop-implement-roadmap` | `implement` on a goal | one ticket per repo, in merge order |
 | `loop-write-ticket` | `revise` on a ticket, a hold with a reason | the ticket rewritten, or an answer from the code |
 | `loop-implement-ticket` | `implement`, or an approved ticket's blocker closing | a draft pull request |
-| `loop-review-pr` | a pull request going green, once, or `review` | one code review |
-| `loop-address-review` | a review, a thread reply, or `revise` | a commit per request, or a reply that disputes a fact |
+| `loop-review-pr` | a pull request opening, once, beside its CI, or `review` | one code review |
+| `loop-address-review` | a review, a thread reply, or `revise` | a commit per request, or a reply that disputes a fact, and a CI fix when CI is red too |
 | `loop-fix-ci` | a failed required check, up to three times | one fix, or a comment naming the log line |
 | `loop-resolve-conflicts` | a conflict, once per push | `main` merged in |
 | `loop-translate-sync` | a contract sync that owes translations | the machine translations |

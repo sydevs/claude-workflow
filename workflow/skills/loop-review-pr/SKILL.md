@@ -136,28 +136,35 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 
 ## Make every new piece earn its place
 
-A fresh subagent justifies each new piece and streamlines each file the diff grows. Neither the
-builder's reasoning nor your own bug-hunt shapes what it finds.
-(why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece)
+Two fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
+file the diff grows. The edge-case hunter finds each case a redesign or an accepted difference in
+behaviour would remove. Neither the builder's reasoning nor your own bug-hunt shapes what they find.
+(why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece,
+docs/why.md#a-fresh-reader-hunts-edge-cases)
 
 1. **List the pieces** once you have the diff:
    `node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/main
    --head origin/<branch> --json --config <claude-workflow>/loop-config.json`, from the attached
-   checkout. On a bare `NONE`, skip to *Produce the review*, and say so in *What was checked*. A
+   checkout. On a bare `NONE`, start only the hunter, and say so in *What was checked*. A
    `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
    place.
-2. **Start the streamliner before gather step 4**, so it runs while you read. Use one `Task` with
-   `loop-review-pr/streamliner.md` as its brief. Give it the checkout path, the ticket body (a
-   ticketless PR's title), `review.profilePath`, the script's JSON and
-   `writing.budgets.reviewReply`. **Never give it the PR body, a thread or the change outline.**
-   When the JSON says `split`, start one per group of related files instead, grouped by import
-   and directory, each group under `review.streamline.splitLines`.
-3. **Check every finding against the code.** Drop a sketch that loses a caller, changes behaviour
-   a test pins, or cuts what the ladder's *Never remove* holds. Drop one the PR body's *Notes for
-   reviewer* already rejects with a fact the code confirms.
-4. **Post each finding that holds as a `should-fix`**, led by the word **Streamline**, on the
-   line it names, sketch included. A piece the streamliner kept gets no thread. *What was
-   checked* gives the two counts.
+2. **Start both before gather step 4**, so they run while you read: one `Task` with
+   `loop-review-pr/streamliner.md` as its brief, and one with `loop-review-pr/edge-cases.md`.
+   Give each the checkout path, the ticket body (a ticketless PR's title), `review.profilePath`
+   and `writing.budgets.reviewReply`, the streamliner the script's JSON, and the hunter the range.
+   **Never give either the PR body, a thread or the change outline.** When the JSON says `split`,
+   start one streamliner per group of related files instead, grouped by import and directory,
+   each group under `review.streamline.splitLines`.
+3. **Check every finding against the code.** Drop a sketch that loses a caller or cuts what the
+   ladder's *Never remove* holds, and a sketch or a **Behavioural: no** finding that changes
+   behaviour a test pins: the test is the cheapest detector of a mislabelled one.
+   Drop one the PR body's *Notes for reviewer* already rejects with a fact the code confirms.
+4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
+   a `should-fix` led by the word **Streamline**, and so is a hunter finding marked
+   **Behavioural: no**, led by **Simplify**. One marked **Behavioural: yes** is a question thread
+   shaped as `/workflow:finalize-pr` step 7c says: the kept behaviour as A, the simpler as B, and
+   B recommended only with evidence of how rarely the difference shows. A piece the streamliner
+   kept gets no thread. *What was checked* gives each one's two counts.
 
 ## Give a second opinion on each open question
 
@@ -203,7 +210,7 @@ assessment, which is where it reads better anyway.
 2. **Findings**, ranked `blocker` / `should-fix` / `consider`, one line each, pointing at its
    inline thread.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's
-   counts, the consumer sides followed, the queries run, with
+   and the edge-case hunter's counts, the consumer sides followed, the queries run, with
    enough evidence that a clean verdict is checkable. A clean report with no evidence of reading
    is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
@@ -239,7 +246,8 @@ the header is the idempotency key on this path only. Journal that you used the f
 - **One review per PR, ever**, unless `flags.onDemand`. An existing critic review on arrival —
   led by `review.bodyHeader` — means stop and report that nothing was posted.
 - **Starting review threads is this skill's exclusive channel**, except question threads, whose
-  root carries `review.questionMarker`. Answer those only with one second opinion each. Every
+  root carries `review.questionMarker`. Start one only for a behavioural edge case. Answer the
+  builder's only with one second opinion each. Every
   other reply belongs to `address-review`.
 - **Never wait.** Submit, journal, unlock, end. (why: docs/why.md#push-and-end)
 - **Every finding names a file and a line**, or it lives in the holistic assessment.

@@ -28,6 +28,15 @@
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/stamp-ownership.mjs"
           }
         ]
+      },
+      {
+        "matcher": "AskUserQuestion",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/ask-without-links.mjs"
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -61,6 +70,17 @@
           {
             "type": "command",
             "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/stamp-ownership.mjs"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/pull-pushed-branch.mjs",
+            "timeout": 10
           }
         ]
       }

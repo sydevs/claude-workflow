@@ -35,6 +35,7 @@ when it is:
 | a draft, red, or in conflict | The loop, unless its comment says *handed back*. GitHub refuses auto-merge on a draft. |
 | with an open thread | A person where `identity.expectedLogin` spoke last, else the loop. Give its link. |
 | missing its approval | The person named. |
+| in a repo missing from `loop-config.json` → `repos` | A person, by hand: auto-merge is off there. |
 
 Then ask for one yes covering every PR that can go.
 

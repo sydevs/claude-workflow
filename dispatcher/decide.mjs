@@ -323,6 +323,26 @@ function repairPlan(s, config, reason, flags = {}) {
   ]
 }
 
+/**
+ * Red CI: re-run it when every red check is infrastructure, never spending a
+ * repair on it (why: docs/why.md#an-infrastructure-failure-is-re-run-not-repaired),
+ * and repair it otherwise.
+ */
+function redCiPlan(s, config) {
+  const infra = s.ci.infra || []
+  return infra.length === s.ci.failing.length ? infraPlan(s, config, infra) : repairPlan(s, config, s.ci.reason)
+}
+
+/**
+ * Answer the threads. When fix-ci would fire now, the same session repairs
+ * CI too, so one push carries both. (why: docs/why.md#address-review-repairs-red-ci)
+ */
+function addressPlan(s, config) {
+  const repair = s.ci.failing.length ? redCiPlan(s, config) : []
+  const i = repair.findIndex((a) => a.type === 'fire' && a.handler === 'fix-ci')
+  return i < 0 ? [fire('address-review')] : repair.with(i, fire('address-review', { mode: 'repair-ci' }))
+}
+
 /** The head the last `fix-ci` fire was about, or null. */
 function lastFixCiSha(record) {
   return [...(record?.dispatches || [])].reverse().find((d) => d.handler === 'fix-ci')?.sha || null
@@ -400,6 +420,19 @@ function underThreshold(pr, config) {
   return Boolean(pr.contractSyncOnly || pr.translationOnly) || ((pr.changed_files ?? Infinity) <= w.maxFiles && (pr.additions ?? 0) + (pr.deletions ?? 0) <= w.maxLines)
 }
 
+/**
+ * The critic reads each PR over `review.skipWhen` once: a draft, which
+ * implement opens only once the ticket is built, so it reads the whole of it
+ * (why: docs/why.md#a-feature-is-built-in-one-session), and a PR opened
+ * ready, by a person or by the bot until a person approves it
+ * (why: docs/why.md#a-members-pr-gets-the-loop).
+ */
+function criticOwed(s, config) {
+  const pr = s.pr
+  if (ownReview(s, config) || underThreshold(pr, config)) return false
+  return pr.draft || !isBot(pr.user?.login, config) || s.normalized?.reviewDecision !== 'APPROVED'
+}
+
 // The actions that move an item. Every other action — a label, a comment, a
 // status, an anomaly — only restates where it already is. Turning a merge off,
 // or dismissing the approval that would allow one, moves an item as surely as
@@ -470,7 +503,7 @@ function evaluateOpenPr(s, config) {
 
   const why = needsAddressReview(s, config)
   if (why === ASKED) return [note(why)]
-  if (why) return [note(why), fire('address-review')]
+  if (why) return [note(why), ...addressPlan(s, config)]
 
   if (s.mergeable === 'CONFLICTING') return conflictPlan(s, config)
   // Ahead of CI, whose machine-text check is only the backstop. Once per head
@@ -478,14 +511,14 @@ function evaluateOpenPr(s, config) {
   // (why: docs/why.md#a-schema-sync-is-translated-as-it-opens)
   if (pr.translationOwed) return [fire('translate')]
 
-  if (s.ci.failing.length) {
-    // Red only on infrastructure: re-run it, never spend a repair on it.
-    // (why: docs/why.md#an-infrastructure-failure-is-re-run-not-repaired)
-    const infra = s.ci.infra || []
-    if (infra.length && infra.length === s.ci.failing.length) return infraPlan(s, config, infra)
-    return repairPlan(s, config, s.ci.reason)
-  }
-  if (s.ci.running.length || !s.ci.green) return [note(`waiting on CI: ${s.ci.reason}`)]
+  if (s.ci.failing.length) return redCiPlan(s, config)
+  // A CI repair rarely moves what the critic judges, so it reads while CI
+  // runs. Red CI is repaired first, so it reads during the re-run. Only while
+  // checks actually run: not-green is also the no-check-runs state, which a
+  // conflicted or still-unknown PR sits in, and whose diff `resolve-conflicts`
+  // then rewrites. (why: docs/why.md#the-critic-starts-before-ci-is-green)
+  if (s.ci.running.length && criticOwed(s, config)) return [fire('review-pr')]
+  if (!s.ci.green) return [note(`waiting on CI: ${s.ci.reason}`)]
   // Green here and red in the queue: the PR breaks against the base it will
   // land on. Repaired like red CI, never re-armed into the same failure.
   // (why: docs/why.md#a-queue-failure-is-a-ci-failure)
@@ -523,6 +556,8 @@ function linkTarget(url) {
 
 function evaluateGreenPr(s, config) {
   const pr = s.pr
+  // Nothing is marked ready, or asks its reviewer, before the critic reads.
+  if (criticOwed(s, config)) return [fire('review-pr')]
   // A consumer built beside its producer is reviewed with it, and merges
   // after it. (why: docs/why.md#a-cross-repo-set-is-built-together)
   const blockers = s.linkedBlockedOpen?.length ? s.linkedBlockedOpen : null
@@ -533,10 +568,6 @@ function evaluateGreenPr(s, config) {
   const mayArm = !loopMayNotMerge(s, config) && !blockers && !stackedPr(s) && !proxyApproves(pr.user?.login, config)
 
   if (pr.draft) {
-    // implement opens the PR only once the ticket is built, so the critic
-    // reads the whole of it, once. (why: docs/why.md#a-feature-is-built-in-one-session)
-    const small = underThreshold(pr, config)
-    if (!ownReview(s, config) && !small) return [fire('review-pr')]
     // GitHub refuses auto-merge on a draft, so this is the first moment it can
     // be armed. From here the ruleset decides: approval, resolved threads and
     // green CI, then the queue. (why: docs/why.md#github-owns-the-merge)
@@ -559,21 +590,15 @@ function evaluateGreenPr(s, config) {
       const waitsOn = refList(blockers, s.repo)
       plan.push(commentOnce(`waits-on ${blockers.map(refOf).join(', ')}`, `Ready to review with ${waitsOn}. It merges after ${waitsOn} does: auto-merge is armed once that closes, after its contract re-sync lands here.`))
     }
-    if (small && !ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
+    // Past `criticOwed` on a draft, `!ownReview` already means `underThreshold`.
+    if (!ownReview(s, config)) plan.push(criticSkipped(pr, config, `critic-skipped ${pr.head?.sha}`))
     return plan
   }
 
-  // A PR a person opened ready, or marked ready early, skipped the draft pass,
-  // so it gets the critic here, once, and the reviewer request only after it:
-  // the same gates as markReady. CI is green (evaluatePr got here),
-  // address-review has answered the threads (it ran first), and the critic has
-  // run or the PR is under `review.skipWhen`.
+  // A PR a person opened ready, or marked ready early, skipped the draft pass.
+  // It gets the reviewer request only now, past the same gates as markReady.
   // (why: docs/why.md#a-members-pr-gets-the-loop)
-  // A bot PR opened ready gets the same critic, unless a person has already
-  // approved it.
   const member = !isBot(pr.user?.login, config)
-  const owed = member || s.normalized?.reviewDecision !== 'APPROVED'
-  if (owed && !ownReview(s, config) && !underThreshold(pr, config)) return [fire('review-pr')]
   // The owner's own PR has no one to ask: the bot approves it at this point
   // instead, and `mayArm` leaves the merge to the owner.
   // (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)

@@ -28,6 +28,10 @@ export const git = (cwd, ...args) => {
   }
 }
 
+/** The branch origin's HEAD names, or `main` when this clone has not recorded one. */
+export const defaultBranch = (repo) =>
+  git(repo, 'symbolic-ref', '--quiet', '--short', 'refs/remotes/origin/HEAD')?.replace(/^origin\//, '') ?? 'main'
+
 /** Non-empty lines of a command's output. Porcelain lines can start with a space. */
 export const lines = (s) => (s ? s.split('\n').filter(Boolean) : [])
 

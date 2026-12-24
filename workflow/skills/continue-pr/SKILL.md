@@ -13,9 +13,8 @@ Read `/workflow:shared-local-session` first. It says how you ask, build, show an
 ## 1. Get the current branch
 
 - **A PR carrying `labels.lock`** is being pushed to right now. Stop, and offer to show what is there.
-- **Fetch before anything else, and again before each push.** The loop pushes to PR branches, so a
-  local copy goes stale in minutes. Work in the branch's worktree, or make one from
-  `origin/<branch>`. Merge the remote in when it moved. Never force-push.
+- **Work in the branch's worktree, or make one from `origin/<branch>`.** It moves under you, as
+  *Where you work* says.
 - **Name what the loop added that nobody asked for.** Read its commits since the person last looked.
 - Read the PR body, its unresolved threads and the ticket it closes.
 
@@ -44,5 +43,5 @@ Start it and link to what the PR changes. Then say in a few lines: what it does,
 
 ## 4. Push
 
-`/workflow:finalize-pr` merges the base, shows a visible change again, pushes, and rewrites the title
-and body to match what the PR now does.
+`/workflow:finalize-pr` merges the base, pushes, and rewrites the title and body to match what the PR
+now does.
