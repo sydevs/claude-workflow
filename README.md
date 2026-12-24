@@ -43,8 +43,7 @@ commands above the prompt.
 | Finish for the day | `/workflow:cleanup` |
 
 You don't need to explain how to work. Each command already makes its own copy of the code, asks you
-only real decisions, shows you links to the running change, and waits for your yes before it pushes
-anything you can see.
+only real decisions, and shows you links to the running change.
 
 ### The status row
 
