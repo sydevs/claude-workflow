@@ -68,6 +68,18 @@ The reviewer profile records them deleting protections nobody had measured, and 
 
 In a month the reviewer wrote about fifty comments asking new code to justify itself, after the critic had cleared most of those files. So a subagent that never sees the builder's prose justifies each new piece from the code, the ticket and the profile, or returns a concrete sketch (SahajAtlasWeb#450).
 
+## A fresh reader hunts edge cases
+
+The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan, because a redesign needs intent, and leads with redesign. The critic's run does not, and leads with reachability, because a reader without the builder's reasons can only ask for evidence. A change a person would notice is a question, never a silent fix.
+
+## The critic starts before CI is green
+
+The critic waited for green CI. Across 253 PRs merged 2026-11-25 to 12-23, 42 were red before it, and the CI fixes it waited for were a median of about ten lines of budgets, fixtures and pins, while a red CI moved the critic from 17 to 100 minutes after the PR opened (medians). So the critic reads beside CI. Red CI already there is repaired first, because its push restarts CI and the critic then reads during that run. Ready still waits for green CI and answered threads.
+
+## address-review repairs red CI
+
+With the critic reading beside CI, a PR is often red with threads owed. address-review pushing onto red CI spends a CI run that fails again, then fix-ci needs a second session and a second run. So when fix-ci would fire, address-review takes the repair in the same run, and the repair still counts toward `ceilings.ciFixIterations`. Only a fix-ci session stands down on a head, so a repair address-review could not make gets one fix-ci pass on the same head, which then stands down as usual.
+
 ## A refactor where the diff works is in scope
 
 The reviewer keeps choosing "in this PR" over a follow-up ticket (SahajCloud#1102), and on 2026-11-20 asked the loop to favour refactoring over small PRs. So a refactor of the touched code, its callers or its siblings is in scope, and unrelated code is still scope creep.
@@ -227,6 +239,14 @@ The polling loop paid the same census on every fire, including four runs that st
 ## GitHub owns the merge
 
 The dispatcher's own merge verdict failed three ways: a stranger's `APPROVED` would have passed, it read 30 of 60 reviews, and "green" lived in two places. Each was a bug in re-deriving what GitHub's ruleset already computes. So the dispatcher only arms auto-merge at mark-ready, the first moment GitHub permits it, and the ruleset decides. Arming no longer skips an approval for `claude-workflow` (2026-11-17).
+
+## finalize-pr pushes, then shows
+
+finalize-pr once showed a visible change and asked before its reviews, then asked again about open decisions after the security review, so a person who had typed the verb to push waited through two stops while the loop waited on the push. On 2026-12-23 the owner made running it the signal to push: a visible change is shown after the push, and the one question before it is the edge-case and open-decision round, because its answers reshape what the critic reads.
+
+## The app has the commands, not the loop
+
+WeMeditateApp kept its own commands, so anyone working on both the app and the web repos had two ways of working to learn (#383). On 2026-12-23 the owner brought the app into the local commands only. The loop would also need the dispatcher, CI rules, branch rules and a cloud Flutter setup, on a private repository. So a repo missing from `repos` opens its PR ready, because no dispatcher would ever mark a draft ready, and a person reviews and merges it. The app has no page to link, so its `show` value names its own Simulator and Widgetbook commands, instead of teaching `dev-server.sh` a second kind of server. None of its 17 commands is replaced. The owner also dropped the app guides' "never commit without asking" rule, which would have overruled *How it ships* there.
 
 ## Push and end
 

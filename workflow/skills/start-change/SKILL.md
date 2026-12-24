@@ -36,7 +36,7 @@ A choice is a trade-off, a side effect they may not expect, a change to stored d
 4. Write a test that fails because of it, then fix it.
 5. Look for the same mistake elsewhere, and fix those too.
 
-## 4. Build, show, adjust, push
+## 4. Build and ship
 
-Build it, run the checks for what you touched, and show it. Change it until they are happy, then run
-`/workflow:finalize-pr`.
+Build it, run the checks for what you touched, then ship it as `/workflow:shared-local-session`'s
+*How it ships* says.

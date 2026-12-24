@@ -6,7 +6,7 @@ How a repo is configured for the `workflow` plugin, and how to work on the plugi
 `leanGate` test gate, `contractStep` (its optional `onExit124` says what to do when the command times out), `securityReview` patterns, `generatedFiles` (`"review": "skip"` on an entry also leaves it out of finalize-pr's review),
 `prAllowlistGlobs` (where any run's small ticketless fix may open; docs- and test-only fixes have their own route), `previewUrl`, `fixture` (`{ path, link, surfacePaths }`: the committed preview data a PR's links are built from, absent where a repo has none), `worktreeSetup`,
 `worktreeNotes`, `deployTarget`, and `devServer` and `componentLibrary`, whose keys are listed at the top of
-`workflow/lib/dev-server.sh`. Loop-wide
+`workflow/lib/dev-server.sh`, or `show` in their place: how a change is shown where no page serves it. Loop-wide
 values live in [`loop-config.json`](../loop-config.json).
 
 **Installing in a repo.** Each repo declares the marketplace in `.claude/settings.json`.
@@ -22,9 +22,8 @@ error. Each person still runs `/plugin install` once.
 }
 ```
 
-The plugin also ships five hooks: `block-generated-files`, `block-wrong-bash`, `prettier-format`,
-`eslint-fix`, and `stamp-ownership`, which records the session that created each worktree and
-local branch for `/workflow:cleanup`. `status.ts` is a sixth, of another kind: it gathers the facts for the
+The plugin also ships the hooks `workflow/hooks/hooks.json` lists, each described in its file's
+header. `status.ts` is of another kind: it gathers the facts for the
 status row and the commands a new session is offered, answers `/workflow-help`, and sweeps what old sessions left. The second plugin,
 `sydevs-status`, draws that row. It is separate because Claude Code shows a row's plugin by name, and
 nothing else. It depends on `workflow`, never the other way, so a broken row cannot turn the commands off. Code review, security review and type-checking on edit come from
