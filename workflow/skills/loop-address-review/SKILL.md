@@ -22,6 +22,12 @@ and the run ends. **Start with `/workflow:shared-start-run` and end with
 - `method:get_comments` — **the newest page only**, `perPage` small, the page computed from the
   `comments` count on `get`.
 - The linked ticket's body, for scope. Then `git fetch origin <base> <branch>` and the touched files.
+- **With no `mcp__github__*`, thread state and the resolve both live under `ccr/`.**
+  `gh api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` is the only read carrying
+  `resolved`. It gives each thread's `path` and `comment_ids`, and no thread id. Resolve on
+  the first of those: `gh api -X POST
+  repos/<org>/<repo>/pulls/<n>/ccr/comments/<that id>/resolve`. Without `ccr/` it 404s, and
+  `gh api` sends GET without `-X POST`.
 
 ## Merge the base first
 
