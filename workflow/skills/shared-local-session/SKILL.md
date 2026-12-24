@@ -56,6 +56,9 @@ session.
   `bash "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/dev-server.sh" start`, or
   `… start library` for the component library. Open each link yourself before you give it.
   A new story or route file needs `restart` first: the running server does not see it.
+- **A repo whose `.claude/workflow.json` has `show` in place of `devServer`** has no page to link.
+  Follow `show`, then name the screen or story and the steps that reach it, where the rules below
+  say link. (why: docs/why.md#the-app-has-the-commands-not-the-loop)
 - **Link straight to the change**: the record, the story, the page with its query. Include the empty,
   failed and edge states, and say in one line what each link shows.
 - **Every link again, in full, in the message right before each question about it**, even when an
@@ -71,6 +74,8 @@ session.
 - **Push only through `/workflow:finalize-pr`**. Tell it what the person has already seen and
   accepted, and each choice they settled, with what it traded off.
 - **Never watch CI, and never offer to.** The loop repairs, reviews and marks the PR ready.
+- **A repo missing from `loop-config.json` → `repos` has no loop.** A person reviews and merges its
+  PRs. Skip every step about the loop.
 
 ## How you finish
 

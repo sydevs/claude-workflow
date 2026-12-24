@@ -244,6 +244,10 @@ The dispatcher's own merge verdict failed three ways: a stranger's `APPROVED` wo
 
 finalize-pr once showed a visible change and asked before its reviews, then asked again about open decisions after the security review, so a person who had typed the verb to push waited through two stops while the loop waited on the push. On 2026-12-23 the owner made running it the signal to push: a visible change is shown after the push, and the one question before it is the edge-case and open-decision round, because its answers reshape what the critic reads.
 
+## The app has the commands, not the loop
+
+WeMeditateApp kept its own commands, so anyone working on both the app and the web repos had two ways of working to learn (#383). On 2026-12-23 the owner brought the app into the local commands only. The loop would also need the dispatcher, CI rules, branch rules and a cloud Flutter setup, on a private repository. So a repo missing from `repos` opens its PR ready, because no dispatcher would ever mark a draft ready, and a person reviews and merges it. The app has no page to link, so its `show` value names its own Simulator and Widgetbook commands, instead of teaching `dev-server.sh` a second kind of server. None of its 17 commands is replaced. The owner also dropped the app guides' "never commit without asking" rule, which would have overruled *How it ships* there.
+
 ## Push and end
 
 `finalize-pr` once polled CI for up to twenty rounds, and one run started five overlapping waiters and called `get_check_runs` eight times while holding the lock. CI completion is an event the dispatcher already acts on, so a session pushes and ends. There is no exception: a failed preview deploy goes to `fix-ci`, never to a session's wait.

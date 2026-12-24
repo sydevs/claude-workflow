@@ -380,6 +380,10 @@ mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"�
   at once for a PR under `review.skipWhen`. Ready is a person's turn. A PR that should be left alone
   carries the `labels.paused` label, never the draft flag. (why: docs/why.md#draft-is-the-prs-baton,
   docs/why.md#a-pr-is-paused-by-a-label, docs/why.md#the-critic-skips-small-prs)
+
+  **A repo missing from `loop-config.json` → `repos` is the exception**: nothing there marks a
+  draft ready, so open it ready. Say under *Notes for reviewer* that no automated review runs, and
+  that a person reviews and merges it. (why: docs/why.md#the-app-has-the-commands-not-the-loop)
 - **PR exists** → refresh **title and body** as `pr-template.md`'s *Refresh* says. **Leave the
   assignee and the draft flag alone**: the loop marks a PR ready once, and a ready one put back into
   draft drops out of the reviewer's queue.
@@ -454,8 +458,8 @@ to memory.
 - **Never** put an open decision in the PR body. It is a question thread, or locally a question to
   the person (step 7c).
 - **Always** run the docs sync before pushing.
-- **Always** open the PR as a draft, and **never** change the flag — the dispatcher clears it, once
-  CI and the critic agree.
+- **Always** open the PR as a draft where the loop works, and **never** change the flag — the
+  dispatcher clears it, once CI and the critic agree.
 - **Never** ask whether to push. Locally, the only question before the push is step 7c's round,
   and a visible change no yes covers is shown after it (step 9).
 - **Never** wait, for CI or for a deploy, and **never** merge. Push and end.

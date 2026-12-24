@@ -49,7 +49,8 @@ Recommend one by size and number of repos:
 
 - **Here**, the default: they see it as it grows, and this session stays busy.
 - **By the loop**: run `/workflow:file-ticket` with the plan. Nothing is seen until the previews are up.
-  Better for wide work with no look to settle.
+  Better for wide work with no look to settle. Never in a repo missing from `loop-config.json` →
+  `repos`.
 
 ## 5. Build here
 

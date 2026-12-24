@@ -6,7 +6,7 @@ How a repo is configured for the `workflow` plugin, and how to work on the plugi
 `leanGate` test gate, `contractStep` (its optional `onExit124` says what to do when the command times out), `securityReview` patterns, `generatedFiles` (`"review": "skip"` on an entry also leaves it out of finalize-pr's review),
 `prAllowlistGlobs` (where any run's small ticketless fix may open; docs- and test-only fixes have their own route), `previewUrl`, `fixture` (`{ path, link, surfacePaths }`: the committed preview data a PR's links are built from, absent where a repo has none), `worktreeSetup`,
 `worktreeNotes`, `deployTarget`, and `devServer` and `componentLibrary`, whose keys are listed at the top of
-`workflow/lib/dev-server.sh`. Loop-wide
+`workflow/lib/dev-server.sh`, or `show` in their place: how a change is shown where no page serves it. Loop-wide
 values live in [`loop-config.json`](../loop-config.json).
 
 **Installing in a repo.** Each repo declares the marketplace in `.claude/settings.json`.

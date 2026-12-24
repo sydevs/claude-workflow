@@ -8,7 +8,8 @@ How the [sydevs](https://github.com/sydevs) team works with
   requests while you do something else.
 
 It covers **SahajCloud**, **SahajAtlasWeb**, **WeMeditateWeb**, **SahajAtlasWordpress** and this repo.
-In WeMeditateApp the commands load, but nothing there is set up for them, and the loop does not run.
+In WeMeditateApp the commands work too, but the loop does not run there: a person reviews and merges
+each pull request, and a change is shown on the Simulator or in Widgetbook, not by a link.
 
 ## Set up your laptop
 
