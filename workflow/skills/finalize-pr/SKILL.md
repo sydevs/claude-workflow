@@ -92,8 +92,17 @@ git rev-list --count origin/<base>..HEAD
   If anything looks unrelated, stop and ask (or abort, non-interactively). Never commit secrets or
   `.env`.
 - **Nothing ahead of `origin/<base>`**, and the PR exists → say so and exit.
-- **Merge what moved**: `git fetch origin <base> <branch>`, then merge `origin/<branch>` when the
-  branch is on origin, since the loop pushes to it, and `origin/<base>`.
+- **Merge what moved**, since the loop pushes to `<branch>`:
+
+  ```bash
+  git fetch origin <base>
+  git ls-remote --exit-code --heads origin <branch> >/dev/null \
+    && git fetch origin <branch> && git merge origin/<branch>
+  git merge origin/<base>
+  ```
+
+  One fetch naming both refs exits 128 and fetches neither where origin has no `<branch>` — every
+  new branch's first push.
 
 ### Review scope
 
