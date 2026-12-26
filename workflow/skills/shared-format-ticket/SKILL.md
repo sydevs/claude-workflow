@@ -102,8 +102,10 @@ gh api -X POST repos/<org>/<repo>/issues/<n>/issue-field-values --silent --input
   '{"issue_field_values":[{"field_id":<issueFields.priority.fieldId>,"value":"High"}]}'
 ```
 
-`value` is the option **name**. Read values with `gh api repos/<org>/<repo>/issues/<n> --jq
-.issue_field_values`. ⚠ **Write with `POST` only.** `PUT` on the same path replaces the whole set
+`value` is the option **name** on a write, and the option **id** on a read. Read values with `gh
+api repos/<org>/<repo>/issues/<n> --jq '.issue_field_values[] | {issue_field_name, value:
+(.single_select_option.name // .value)}'`, which names a select and passes a date through. ⚠
+**Write with `POST` only.** `PUT` on the same path replaces the whole set
 and clears a Hold Until, and a `PATCH` on the issue ignores fields and still answers 200.
 
 ⚠ **Fields are readable and writable, but NOT searchable.** `field.<name>:<value>` returns zero
