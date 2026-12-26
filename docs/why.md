@@ -146,9 +146,9 @@ The proxy once blocked `gh` and `curl` by path whatever the credential, and deci
 
 Since 2026-11-30 routine sessions have no `mcp__github__*`. From then to 2026-12-01, 78 of 79 runs used `gh api` and logged the breach, while the runs that kept the old rule did nothing and held their locks to the deadline. The proxy scopes `gh api` to the session's repositories.
 
-The skills still named MCP calls for another month, beside a rule to translate each into REST. Runs re-derived the translation and got it wrong: the review-thread resolve alone cost 16 friction bullets on 5 days (claude-workflow#396), and the issue-field write was guessed as a `PATCH` that does nothing. Local sessions meanwhile reached GitHub through the remote Copilot MCP endpoint, which dropped its connection often enough to break sessions. So every skill names the `gh api` REST call itself, the one client that works in both places, and the workspace root's `.mcp.json` configures no GitHub MCP server.
+The skills still named MCP calls for another month, beside a rule to translate each into REST. Runs re-derived the translation and got it wrong. The review-thread resolve alone cost 16 friction bullets on 5 days (claude-workflow#396), and runs guessed the issue-field write as a `PATCH` that does nothing. Local sessions meanwhile reached GitHub through the remote Copilot MCP endpoint, which dropped its connection often enough to break sessions. So every skill names the `gh api` REST call itself, the one client that works in both places, and the workspace root's `.mcp.json` configures no GitHub MCP server.
 
-REST, not GraphQL or `gh pr`/`gh issue`, because the proxy refuses both. The one call with no shared path is review-thread state: `pulls/<n>/ccr/review_threads` and `ccr/comments/<id>/resolve` exist only behind the proxy and 404 against api.github.com, so a local session uses GraphQL for it.
+REST, not GraphQL or `gh pr`/`gh issue`, because the proxy refuses both. Review-thread state is the one call with no shared path. `pulls/<n>/ccr/review_threads` and `ccr/comments/<id>/resolve` exist only behind the proxy and 404 against api.github.com. A local session uses GraphQL for it.
 
 ## A body is read to disk before it is edited
 
@@ -196,7 +196,7 @@ The first derivation of approval counted every login except the bot's own. Four 
 
 ## A review list arrives one page at a time
 
-A review list returns 30 without `per_page`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). A list ending on a page boundary is refused, because truncation drops the newest rows, and a session pages every list to its end with `--paginate`.
+A review list returns 30 without `per_page`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). A list ending on a page boundary is refused, because truncation drops the newest rows. A session pages every list to its end with `--paginate`.
 
 ## A conflicted PR schedules zero CI runs
 
