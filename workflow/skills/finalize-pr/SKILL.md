@@ -315,11 +315,12 @@ first 28 characters would collide and serve the wrong branch. So the alias is re
 derived:
 
 ```bash
-# The Cloudflare bot's comment bodies and check-run summaries, piped straight in:
+# The Cloudflare app's comment bodies and check-run summaries, piped straight in. Match the
+# exact `[bot]` login: a person can register any bare name, so a lookalike would pass a prefix.
 { gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
-    --jq '[.[] | select(.user.login | test("cloudflare"; "i")) | .body]'
+    --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]'
   gh api --paginate "repos/<org>/<repo>/commits/<head sha>/check-runs?per_page=100" \
-    --jq '[.check_runs[] | select(.app.slug | test("cloudflare")) | .output.summary // empty]'
+    --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages") | .output.summary // empty]'
 } | jq -s --arg branch "<branch>" '{branch: $branch, bodies: map(.[])}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
