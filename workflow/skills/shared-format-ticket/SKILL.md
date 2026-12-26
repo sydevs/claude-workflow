@@ -17,12 +17,18 @@ string.
 jq -n --arg title "$(cat title.txt)" --rawfile body body.md '{title: $title, body: $body, type: "Bug",
   issue_field_values: [{field_id: <issueFields.priority.fieldId>, value: "Medium"}],
   parent_issue_id: <parent id>}' | gh api -X POST repos/<org>/<repo>/issues --input - \
-  --jq '{number, type: .type.name, fields: (.issue_field_values | length)}'
+  --jq '{number, type: .type.name, fields: (.issue_field_values | length),
+    parent: (.parent.number // null)}'
 ```
 
 `type` and an option `value` are **names**. `parent_issue_id` and `sub_issue_id` are the issue's
 `id`, never its `number`: read it with `--jq .id`. To attach an existing ticket, `gh api -X POST
 repos/<org>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<id> --silent`.
+
+⚠ **A null `parent` on a create you sent one for means the key was dropped.** Run the
+`sub_issues` attach above, then read the parent's children to confirm: `gh api
+repos/<org>/<repo>/issues/<parent>/sub_issues --jq '.[].number'`. An unparented child is
+invisible otherwise, and nothing else notices.
 
 The two attended local skills, `file-ticket` and `groom-roadmap`, also use `gh issue` for
 milestones, transfers and Relationships.
