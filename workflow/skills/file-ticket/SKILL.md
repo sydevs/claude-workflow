@@ -3,7 +3,7 @@ name: file-ticket
 description: Turn an idea, bug or goal into a well-formed ticket. Checks for duplicates, asks what is undecided, and files it on your yes.
 argument-hint: '[what you want, in your own words]'
 disable-model-invocation: true
-allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Read, Grep, Glob, AskUserQuestion
+allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Bash(jq:*), Read, Write, Grep, Glob, AskUserQuestion
 ---
 
 # File ticket
