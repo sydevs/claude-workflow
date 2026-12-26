@@ -32,9 +32,9 @@ With no previous reflection, say so in one line and continue.
 
 ## Evidence
 
-Read. Do not recall. Every run starts with no memory of the last. `$ORG`, `$JOURNAL_REPO`, `$BOT`
-and `$REVIEWER` come from `loop-config.json` (`org`, `journalRepo`, `identity.expectedLogin`,
-`assignment.reviewer`) — never typed literally.
+Read. Do not recall. Every run starts with no memory of the last. Fill `<org>`, `<journalRepo>`,
+`<bot>` and `<reviewer>` from `loop-config.json` (`org`, `journalRepo`, `identity.expectedLogin`,
+`assignment.reviewer`), never from memory.
 
 **A journal day is one issue: a title with the counts, a body with the usage tally, and one
 comment per session.** The week is seven titles and seven bodies. Open a day's comments only when
@@ -44,29 +44,29 @@ entry carries what the proposal ceiling refused, and no title ever flags it.
 ```
 # the week's journal issues — one per day, all still open
 # title: "<Day> — <n> dispatches · <n> failed · <n> anomalies". Body: the <!-- tally --> block.
-gh api -X GET search/issues -f q="repo:$ORG/$JOURNAL_REPO is:issue is:open label:<labels.journal>" \
+gh api -X GET search/issues -f q="repo:<org>/<journalRepo> is:issue is:open label:<labels.journal>" \
   --jq '.items[] | {number, title, comments, body}'
 # a flagged day only: one comment per session, newest first, small pages
-gh api "repos/$ORG/$JOURNAL_REPO/issues/<n>/comments?per_page=20&page=<from the comments count>" --jq '.[].body'
+gh api "repos/<org>/<journalRepo>/issues/<n>/comments?per_page=20&page=<from the comments count>" --jq '.[].body'
 # an audit night: page 1, where its entry sits — the audit fires at the top of the journal day
-gh api "repos/$ORG/$JOURNAL_REPO/issues/<n>/comments?per_page=20&page=1" --jq '.[].body'
+gh api "repos/<org>/<journalRepo>/issues/<n>/comments?per_page=20&page=1" --jq '.[].body'
 
-# what actually happened to the PRs
-gh api "repos/$ORG/$REPO/pulls?state=all&per_page=40" \
+# what actually happened to the PRs, in each repo of `repos`
+gh api "repos/<org>/<repo>/pulls?state=all&per_page=40" \
   --jq '.[] | {number, title, user: .user.login, merged_at, closed_at, draft}'
 
 # what the reviewer actually said — the loop's only window into their judgement
-# $SCOPE = repo: qualifiers built from `repos` — never a bare org:, which reaches retired repositories
-gh api -X GET search/issues -f q="$SCOPE is:pr author:$BOT reviewed-by:$REVIEWER updated:>$WINDOW" \
+# <repo qualifiers> = repo: qualifiers built from `repos` — never a bare org:, which reaches retired repositories
+gh api -X GET search/issues -f q="<repo qualifiers> is:pr author:<bot> reviewed-by:<reviewer> updated:><window>" \
   -f per_page=100 --jq '.items[].html_url'
 # per hit, --paginate with per_page=100: pulls/<n>/reviews (submitted_at) and pulls/<n>/comments
-# (created_at), --jq kept to .user.login == $REVIEWER inside the window — and READ THE TEXT, not the count
+# (created_at), --jq kept to .user.login == "<reviewer>" inside the window — and READ THE TEXT, not the count
 ```
 
 **`per_page` on a journal never exceeds 20.** One oversized reply once broke the run that read it.
 (why: docs/why.md#ground-from-the-body-never-the-thread)
 
-`$WINDOW` is the creation date of the oldest open journal issue: the journals are closed every
+`<window>` is the creation date of the oldest open journal issue: the journals are closed every
 week, so the open ones are exactly the unread week. With none open, use seven days.
 
 Each session comment starts with a `<!-- sydevs-dispatch-done v1 {…} -->` marker naming the
@@ -135,7 +135,7 @@ as a share of the first, by theme, beside last week's numbers.
 
 **Planning quality** needs reads the tally does not carry. Find the roadmap tickets with children
 active in the window,
-`gh api -X GET search/issues -f q="$SCOPE is:issue type:<roadmap.type> updated:>$WINDOW
+`gh api -X GET search/issues -f q="<repo qualifiers> is:issue type:<roadmap.type> updated:><window>
 -label:<labels.journal>" --jq '.items[].html_url'`, read each one's sub-issues (`gh api
 repos/<org>/<repo>/issues/<n>/sub_issues --jq '.[] | {number, state, title}'`), and count two things beside last week's numbers:
 
@@ -165,7 +165,7 @@ week, even when nothing else is.
 
 ## Refining the reviewer profile
 
-`review.profilePath` is the adversarial review's model of how $REVIEWER reviews. Refining it is
+`review.profilePath` is the adversarial review's model of how `<reviewer>` reviews. Refining it is
 this run's job, gated on recurrence: edit it only when **the same theme appears in the
 reviewer's comments on two or more distinct PRs in the window**, or **they caught something
 substantive the adversarial review had passed clean**. One comment is weather.

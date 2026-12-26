@@ -140,7 +140,7 @@ Never authorise work on your own initiative, and **never offer this to a login o
 
 Recommend `Hand it to the loop` only when the ticket has no open question, and `Leave it for
 review` otherwise. On a hand-over, post `@sydevs-bot implement` with
-`gh issue comment <n> --repo "$ORG/$REPO" --body '@sydevs-bot implement'`. That comment is the authorisation.
+`gh issue comment <n> --repo "$ORG/<repo>" --body '@sydevs-bot implement'`. That comment is the authorisation.
 A roadmap goal is never handed over here —
 its `implement` comes after its open questions are settled.
 
