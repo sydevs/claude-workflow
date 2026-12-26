@@ -24,9 +24,9 @@ One PR, one red run, one pass. Actions counts the passes and stops dispatching a
   **Fix only a check the record's `ci.reason` names.**
   Those are the ruleset's required checks. Any other red check is advisory, and not yours.
   (why: docs/why.md#only-required-checks-are-ci)
-- The failing job's log, to a file: `gh api --allow-escape-sequences
+- The failing job's log, to a file: `gh api
   repos/<org>/<repo>/actions/jobs/<check run id>/logs > job.log`. An Actions check run's id is its
-  job's, and without the flag `gh` refuses a coloured log. Read the failure, not the whole log:
+  job's. Read the failure, not the whole log:
   `grep -n '##\[error\]' job.log`, then the lines around it.
 - **A check the dispatcher counts as infrastructure is not yours.** Its job timed out, never
   started, or was cancelled, or it carries an error annotation titled `ci.infraLabel`. The
