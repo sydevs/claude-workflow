@@ -56,13 +56,13 @@ node <claude-workflow>/workflow/lib/budget.mjs --fit --kind journalEntry < entry
 
 The verdict prints to stderr. `OVER` → cut prose from Friction, and never a failure. Any other
 verdict → report it under `⚠️ Failed` and post unfitted. Post with
-`gh api -X POST repos/<org>/<journal.repo>/issues/<journal.issue>/comments -F body=@fitted.md
---jq .html_url`. Trust the 201. (why: docs/why.md#details-survives-the-write-path)
+`gh api -X POST repos/<journal.repo>/issues/<journal.issue>/comments -F body=@fitted.md --jq
+.html_url`.
 
 ## Release the lock — the last GitHub write
 
-`gh api -X DELETE repos/<org>/<repo>/issues/<number>/labels/<labels.lock>` — this works for a PR
-too, and touches no other label. That event tells Actions the item is free.
+`gh api -X DELETE repos/<org>/<repo>/issues/<number>/labels/<labels.lock> --silent`. That event
+tells Actions the item is free.
 
 **Past the record's `deadline`, leave the lock alone.** The dispatcher has already reclaimed it,
 and the label on the item now belongs to the next attempt. Post the journal entry and stop.

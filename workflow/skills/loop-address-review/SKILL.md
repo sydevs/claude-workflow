@@ -16,17 +16,16 @@ and the run ends. **Start with `/workflow:shared-start-run` and end with
 
 ## Reads
 
-- `gh api $R/pulls/<n>` — open, head branch, base, author, `mergeable`, `comments`.
-- `gh api $R/pulls/<n>/ccr/review_threads` — each thread's `resolved`, `path`, `line` and
-  `comment_ids`, and no thread id. It is the only read carrying `resolved`; without `ccr/` it
-  404s. `gh api "$R/pulls/<n>/comments?per_page=100"` gives each comment's `user.login` and body,
-  so a thread's root author is its first id's.
-- `gh api "$R/pulls/<n>/reviews?per_page=100"` — every review's **body** as well as its state.
-- `gh api "$R/issues/<n>/comments?per_page=<small>&page=<last>"` — **the newest page only**, the
-  page computed from `comments`.
-- **Resolve a thread** on its first comment id: `gh api -X POST
-  $R/pulls/<n>/ccr/comments/<id>/resolve`. Reply first:
-  `gh api -X POST $R/pulls/<n>/comments/<id>/replies -F body=@reply.md`.
+- The PR read (shared-start-run step 3) — open, head branch, base, author, `mergeable`, `comments`.
+- `gh api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` — each thread's `resolved`, `path`,
+  `line` and `comment_ids`. A thread's root is its first id in `gh api --paginate
+  "repos/<org>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] | {id, in_reply_to_id, login:
+  .user.login, path, line, body}'`.
+- `gh api --paginate "repos/<org>/<repo>/pulls/<n>/reviews?per_page=100" --jq '.[] | {login:
+  .user.login, state, submitted_at, body}'` — every review's **body** as well as its state.
+- `gh api "repos/<org>/<repo>/issues/<n>/comments?per_page=<small>&page=<last>" --jq '.[] |
+  {login: .user.login, created_at, body}'` — **the newest page only**, the page computed from
+  `comments`.
 - The linked ticket's body, for scope. Then `git fetch origin <base> <branch>` and the touched files.
 
 ## Merge the base first
@@ -106,6 +105,11 @@ defer an ask to a follow-up. (why: docs/why.md#the-reviewers-ask-is-the-spec)
 | **An answer to a question thread** | Build the chosen option in one commit, or keep the built one. Reply with the SHA, or that the built option stands. **Resolve the thread.** |
 | **An answer to a ticket proposal** | *A* → build it here, and add it to the ticket's criteria as a review line. *B* → file it through `/workflow:loop-write-ticket` in `create` mode, and link it under the PR's `## Notes for reviewer`. Reply with the SHA or the new ticket. **Resolve the thread.** |
 | **Ambiguous** | **Ask. Do not guess.** Reply with the question in shared-format-ticket's options shape: each option with what it implies, your recommendation first. Leave it open — on the critic's thread too, but only for a question the reviewer must answer, never for visibility. |
+
+Reply with `gh api -X POST repos/<org>/<repo>/pulls/<n>/comments/<root id>/replies -F
+body=@reply.md --jq .html_url`. Resolve with `gh api -X POST
+repos/<org>/<repo>/pulls/<n>/ccr/comments/<root id>/resolve --silent`.
+(why: docs/why.md#github-is-gh-api-rest)
 
 On a docs PR, every docs point in its repo is this PR's. Adopt it.
 (why: docs/why.md#a-docs-fix-is-a-pr-not-a-ticket)

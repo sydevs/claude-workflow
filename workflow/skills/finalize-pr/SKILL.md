@@ -269,10 +269,8 @@ Never force-push a shared branch. Never `--no-verify`.
 
 ### 7. Open or refresh the PR
 
-GitHub is `gh api` REST here, in a routine and locally alike, with `$R` for `repos/$ORG/$REPO`.
-
 ```bash
-gh api "$R/pulls?head=$ORG:<branch>&state=open" --jq '.[] | {number, draft, body}'
+gh api "repos/<org>/<repo>/pulls?head=<org>:<branch>&state=open" --jq '.[] | {number, draft}'
 ```
 
 **Read `pr-template.md` and follow its headings** as structure, not inspiration. Omit a section
@@ -317,10 +315,12 @@ first 28 characters would collide and serve the wrong branch. So the alias is re
 derived:
 
 ```bash
-# Gather, then pipe the text in:
-#   gh api "$R/issues/<n>/comments?per_page=100" --jq '.[].body'   → the Cloudflare bot's comments
-#   gh api "$R/commits/<head>/check-runs" --jq '.check_runs[].output.summary'
-echo '{"branch":"<branch>","bodies":["<comment body>","<check summary>"]}' \
+# The Cloudflare bot's comment bodies and check-run summaries, piped straight in:
+{ gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
+    --jq '[.[] | select(.user.login | test("cloudflare"; "i")) | .body]'
+  gh api --paginate "repos/<org>/<repo>/commits/<head sha>/check-runs?per_page=100" \
+    --jq '[.check_runs[] | select(.app.slug | test("cloudflare")) | .output.summary // empty]'
+} | jq -s --arg branch "<branch>" '{branch: $branch, bodies: map(.[])}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
 
@@ -374,13 +374,12 @@ touching any of them may not.** A link with no cited record is a `should-fix` in
 **Where there is no `fixture` block**, write plain links to the changed routes as above, and apply
 no data rule: the preview may be empty, and the body needs no line saying so.
 
-Write the body to `body.md`, then create or refresh from the file. `-F body=@` sends its bytes
-untouched, so nothing in the markdown is mangled:
+Write the body to `body.md`, then create or refresh from it:
 
 ```bash
-gh api -X POST $R/pulls -f head=<branch> -f base=<base> -F draft=<by the rule below> \
+gh api -X POST repos/<org>/<repo>/pulls -f head=<branch> -f base=<base> -F draft=<by the rule below> \
   -f title="…" -F body=@body.md --jq .html_url
-gh api -X PATCH $R/pulls/<n> -f title="…" -F body=@body.md --jq .html_url
+gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="…" -F body=@body.md --jq .html_url
 ```
 
 - **No PR** → **create it, drafted by the rule below. Set no assignee and request no reviewer.** A PR is ours by
@@ -396,7 +395,8 @@ gh api -X PATCH $R/pulls/<n> -f title="…" -F body=@body.md --jq .html_url
   **A repo missing from `loop-config.json` → `repos` is the exception**: nothing there marks a
   draft ready, so open it ready. Say under *Notes for reviewer* that no automated review runs, and
   that a person reviews and merges it. (why: docs/why.md#the-app-has-the-commands-not-the-loop)
-- **PR exists** → refresh **title and body** as `pr-template.md`'s *Refresh* says. **Leave the
+- **PR exists** → refresh **title and body** as `pr-template.md`'s *Refresh* says, starting from
+  `gh api repos/<org>/<repo>/pulls/<n> --jq .body > body.md`. **Leave the
   assignee and the draft flag alone**: the loop marks a PR ready once, and a ready one put back into
   draft drops out of the reviewer's queue.
 - **The person settled a choice in this session** → record it in the body as settled, with the
@@ -419,8 +419,8 @@ the bot's: one posted from a person's account reads as work for the loop.
    is then complete whatever the answer, and any other answer costs one commit.
 3. **Never ask twice.** A thread whose root carries `review.questionMarker` and asks the same
    thing already asks it.
-4. **Post every new question in one review**: `gh api -X POST $R/pulls/<n>/reviews --input
-   review.json`, with `event: "COMMENT"` and one `comments` entry `{path, line, side: "RIGHT",
+4. **Post every new question in one review**: `gh api -X POST
+   repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `event: "COMMENT"` and one `comments` entry `{path, line, side: "RIGHT",
    body}` per question, on the diff line the decision lands on. With no line inside a hunk, use
    the first changed line of the file it most concerns. The body is one line, `<n> question(s)
    for the reviewer, one per thread.`, plus `identity.commentMarker`. Never open it with
@@ -429,7 +429,7 @@ the bot's: one posted from a person's account reads as work for the loop.
    each with what it implies, the recommended one first and marked as built. End with `Reply
    with a letter, or your own answer.`, then `review.questionMarker`, then
    `identity.commentMarker`. Measure it with `--kind comment`.
-6. **If the review call is refused**, post the questions as one PR comment in the
+6. **If GitHub refuses the review call**, post the questions as one PR comment in the
    same shape. The reviewer answers it with a mention.
 
 The dispatcher never counts a question thread as the bot's turn. It waits on the person, and

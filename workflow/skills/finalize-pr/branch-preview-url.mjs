@@ -49,7 +49,7 @@
  * No script under `workflow/` fetches from GitHub
  * (why: docs/why.md#a-script-here-never-fetches). So the caller
  * gathers the Cloudflare bot's comment bodies and each Cloudflare check
- * run's `output.summary` (with `gh api`) and pipes
+ * run's `output.summary` and pipes
  * them in here. One code path runs identically everywhere.
  *
  * ## Usage

@@ -43,10 +43,9 @@ entry carries what the proposal ceiling refused, and no title ever flags it.
 
 ```
 # the week's journal issues — one per day, all still open
-gh api -X GET search/issues -f q="repo:$ORG/$JOURNAL_REPO is:issue is:open label:<labels.journal>" \
-  --jq '.items[] | {number, title, comments}'
 # title: "<Day> — <n> dispatches · <n> failed · <n> anomalies". Body: the <!-- tally --> block.
-gh api repos/$ORG/$JOURNAL_REPO/issues/<n> --jq .body
+gh api -X GET search/issues -f q="repo:$ORG/$JOURNAL_REPO is:issue is:open label:<labels.journal>" \
+  --jq '.items[] | {number, title, comments, body}'
 # a flagged day only: one comment per session, newest first, small pages
 gh api "repos/$ORG/$JOURNAL_REPO/issues/<n>/comments?per_page=20&page=<from the comments count>" --jq '.[].body'
 # an audit night: page 1, where its entry sits — the audit fires at the top of the journal day
@@ -59,9 +58,9 @@ gh api "repos/$ORG/$REPO/pulls?state=all&per_page=40" \
 # what the reviewer actually said — the loop's only window into their judgement
 # $SCOPE = repo: qualifiers built from `repos` — never a bare org:, which reaches retired repositories
 gh api -X GET search/issues -f q="$SCOPE is:pr author:$BOT reviewed-by:$REVIEWER updated:>$WINDOW" \
-  --jq '.items[].html_url'
-# per hit: pulls/<n>/reviews + pulls/<n>/comments, per_page=100,
-# keep author == $REVIEWER and created_at inside the window — and READ THE TEXT, not the count
+  -f per_page=100 --jq '.items[].html_url'
+# per hit, --paginate with per_page=100: pulls/<n>/reviews (submitted_at) and pulls/<n>/comments
+# (created_at), --jq kept to .user.login == $REVIEWER inside the window — and READ THE TEXT, not the count
 ```
 
 **`per_page` on a journal never exceeds 20.** One oversized reply once broke the run that read it.
@@ -136,8 +135,9 @@ as a share of the first, by theme, beside last week's numbers.
 
 **Planning quality** needs reads the tally does not carry. Find the roadmap tickets with children
 active in the window,
-`gh api -X GET search/issues -f q="$SCOPE is:issue type:<roadmap.type> updated:>$WINDOW -label:<labels.journal>"`, read
-each one's sub-issues, and count two things beside last week's numbers:
+`gh api -X GET search/issues -f q="$SCOPE is:issue type:<roadmap.type> updated:>$WINDOW
+-label:<labels.journal>" --jq '.items[].html_url'`, read each one's sub-issues (`gh api
+repos/<org>/<repo>/issues/<n>/sub_issues --jq '.[] | {number, state, title}'`), and count two things beside last week's numbers:
 
 - **escalations** — child comments carrying `<!-- sydevs-request {"escalated":true} -->`, each a
   decision the plan should have settled on the parent;

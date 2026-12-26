@@ -45,7 +45,8 @@ offer your best readings as the options.
 A ticket that duplicates one in flight, or quietly reverses a decision, costs more than it saves.
 Before you write anything, search:
 
-- open **and closed** tickets in the likely repos (`search/issues`), including ones closed as not
+- open **and closed** tickets in the likely repos (`search/issues`, projected to `{number, title,
+  state}`), including ones closed as not
   planned;
 - every open Roadmap ticket, and the `## Decisions` sections of all of them;
 - the repo's `AGENTS.md`, `docs/`, and `claude-workflow/docs/why.md` for a recorded position.
@@ -84,9 +85,8 @@ config is wrong or missing. Ask the same way. Branch `claude/test-<scope>-<slug>
    sections. If you gathered any, put them in the body's Technical notes block (shared-format-ticket).
 2. **Pick the repo.** A goal in a launch lives in that milestone's repo. Otherwise, the product
    repo whose users feel the outcome.
-3. **Run Ask** on the draft, below, then file on the yes:
-   with shared-format-ticket's one create call: `type: "Roadmap"`, Priority by consequence, and
-   the launch's `milestone: <its number>` where there is one.
+3. **Run Ask** on the draft, below, then file on the yes with shared-format-ticket's create call:
+   `type: "Roadmap"`, Priority by consequence, and `milestone: <its number>` for a launch.
 4. **Stop.** The dispatcher starts `revise-roadmap` on a member's goal within a minute. The review
    and its questions continue on GitHub.
 

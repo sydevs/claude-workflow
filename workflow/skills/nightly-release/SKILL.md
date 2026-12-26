@@ -54,13 +54,13 @@ that should not: nothing to do, and not a finding.
 ## Did the last bump publish?
 
 Check before deciding to cut. Read the `Version:` header of `sahaj-atlas.php` on `main`. If it is
-newer than the last semver tag, or `gh api $R/releases/tags/v<header> --jq '[.assets[].name]'` shows no
+newer than the last semver tag, or `gh api repos/<org>/SahajAtlasWordpress/releases/tags/v<header> --jq '[.assets[].name]'` shows no
 `sahaj-atlas-<header>.zip` asset, a bump merged and did not publish. A `Release` run still in
 progress is not a failure yet.
 
 - **Never** bump again over it. A second bump stacks another unreleased version on the first.
 - File one Bug ticket in SahajAtlasWordpress through `/workflow:loop-write-ticket` in `create` mode. Name the version,
-  the failed `Release` run where the Actions tools show it, and the fix: make that run pass, then
+  the failed `Release` run's link, and the fix: make that run pass, then
   re-run it. It is a defect you tripped over, so no proposal ceiling applies.
 - **Search first**, open and closed, for a ticket naming `v<header>`. Open: comment only when the
   evidence changed. Closed: reopen it with the new evidence. Never file a second.

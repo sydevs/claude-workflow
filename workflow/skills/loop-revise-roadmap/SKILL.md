@@ -86,7 +86,7 @@ it. (why: docs/why.md#experiments-answer-facts)
    post a notes comment. (why: docs/why.md#technical-notes-live-in-the-body)
 3. **Priority**, where none is set. A Priority the reviewer set stands.
 4. **Milestone.** Assign an existing open milestone only when the goal plainly belongs to that
-   launch. Same repo → `gh api -X PATCH $R/issues/<n> -F milestone=<its number>`. Another repo, and no children yet →
+   launch. Same repo → `gh api -X PATCH repos/<org>/<repo>/issues/<n> -F milestone=<its number> --jq .milestone.title`. Another repo, and no children yet →
    ask the dispatcher to move it:
 
    ```

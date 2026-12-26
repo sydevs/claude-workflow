@@ -20,13 +20,16 @@ ever, per PR**: make this one count. The one second
 look is `flags.onDemand` in the record — a human wrote `@sydevs-bot review`.
 
 **Start with `/workflow:shared-start-run` and end with `/workflow:shared-finish-run`.** On
-arrival, `gh api $R/pulls/<n>` (still open) and `gh api "$R/pulls/<n>/reviews?per_page=100"`: an own-login
-review led by `review.bodyHeader` already exists, or a fallback comment led by it, and
-`flags.onDemand` is false → post nothing, journal that, and end. A question review is not yours,
+arrival, the PR read (still open), then your reviews and any fallback comment: `gh api --paginate
+"repos/<org>/<repo>/pulls/<n>/reviews?per_page=100" --jq '.[] | select(.user.login ==
+"<identity.expectedLogin>") | .body[0:40]'` and `gh api --paginate
+"repos/<org>/<repo>/issues/<n>/comments?per_page=100" --jq '.[] | select(.body |
+startswith("<review.bodyHeader>")) | .id'`. An own-login review led by `review.bodyHeader`
+already exists, or a fallback comment led by it, and `flags.onDemand` is false → post nothing,
+journal that, and end. A question review is not yours,
 and never stops you.
 
-GitHub access is `gh api` REST, as `shared-start-run` says, in a routine and locally alike, with
-`$R` for `repos/<org>/<repo>`. Names and values below come from `loop-config.json` — read it first.
+Names and values below come from `loop-config.json` — read it first.
 
 ## Stance
 
@@ -93,7 +96,7 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 
 ## Gather context, in this order
 
-1. **The linked ticket** (`gh api $R/issues/<m>`) — the problem statement the diff must be no bigger than.
+1. **The linked ticket** (`gh api repos/<org>/<repo>/issues/<m> --jq .body`) — the problem statement the diff must be no bigger than.
    Judge a ticketless PR against its own body.
 2. **The PR body** — what the author claims the change is. Check its `## Change outline` against
    the diff. A view the diff contradicts is a `should-fix` finding, because the reviewer reads it
@@ -123,7 +126,7 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
    origin/main...origin/<branch>`. Never `FETCH_HEAD`: shared-start-run's fetch of the default
    branch overwrites it, so the diff comes back empty. With no checkout, use
-   `gh api $R/pulls/<n> -H 'Accept: application/vnd.github.diff'`.
+   `gh api repos/<org>/<repo>/pulls/<n> -H 'Accept: application/vnd.github.diff'`.
 4. **The surrounding code** — Read/Grep the touched files whole, and the consumer side of any
    contract surface. The diff alone cannot answer either heavy lens. **Read a file as the branch
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
@@ -170,26 +173,30 @@ docs/why.md#a-fresh-reader-hunts-edge-cases)
 
 The builder recommends the option it built, and the reviewer picks a different one more often
 than not. (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) Take each
-unresolved thread whose root carries `review.questionMarker` and has no reply from a person:
+unresolved thread whose root carries `review.questionMarker` and has no reply from a person. `gh
+api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` gives each thread's `resolved` and
+`comment_ids`, and its root is the first id in `gh api --paginate
+"repos/<org>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] | {id, in_reply_to_id, login:
+.user.login, body}'`:
 
 - **Judge the options on the code and the ticket.** Which option the builder built is not evidence. Prefer
   the one that leaves less to maintain, even when it makes this PR bigger.
 - **Your pick is the built option** → reply `Second opinion: <letter>` with one line of reason,
-  then resolve the thread: `gh api -X POST $R/pulls/<n>/ccr/comments/<root id>/resolve` in a
-  routine. That path exists only behind its proxy, so locally use `gh api graphql`'s
-  `resolveReviewThread`. The review body names each one you settled.
+  then resolve the thread. The review body names each one you settled.
 - **Any other pick** → reply with your pick and what each option costs, and leave the thread open
   for the person.
 
-Measure each reply with `--kind reviewReply`, and end it with `identity.commentMarker`.
+Reply with `gh api -X POST repos/<org>/<repo>/pulls/<n>/comments/<root id>/replies -F
+body=@reply.md --jq .html_url`, and resolve with `gh api -X POST
+repos/<org>/<repo>/pulls/<n>/ccr/comments/<root id>/resolve --silent`. Measure each reply with
+`--kind reviewReply`, and end it with `identity.commentMarker`.
 
 ## Produce the review
 
-Post one review, submitted as `COMMENT` — a session can neither approve nor request
-changes on its own PR, and this review should not want to: approval is the reviewer's.
-(why: docs/why.md#reviews-are-comment-only)
-
-One call posts it: `gh api -X POST $R/pulls/<n>/reviews --input review.json`, carrying `event:
+Post one review, in one call — a session can neither approve nor request changes on its own PR,
+and this review should not want to: approval is the reviewer's.
+(why: docs/why.md#reviews-are-comment-only) `gh api -X POST
+repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `event:
 "COMMENT"`, the body, and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
 
 End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`. Anchor every finding to a line **inside a
@@ -226,7 +233,7 @@ budget does not charge the marker, so dropping it buys no room and `budget.mjs` 
 own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks the merge.
 (why: docs/why.md#reviews-are-comment-only)
 
-## If no review call resolves
+## If GitHub refuses the review call
 
 Fall back to **one PR issue comment** carrying the identical body, findings referenced as
 `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not

@@ -28,7 +28,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    ```bash
    git ls-remote --heads origin 'claude/*-<number>-*'
    ```
-   and `gh api "$R/pulls?head=<org>:<branch>&state=open" --jq '.[].number'`. An existing branch is
+   and `gh api "repos/<org>/<repo>/pulls?head=<org>:<branch>&state=open" --jq '.[].number'`. An existing branch is
    continued. An existing PR is refreshed. Never open a second one.
    (why: docs/why.md#push-and-end)
 

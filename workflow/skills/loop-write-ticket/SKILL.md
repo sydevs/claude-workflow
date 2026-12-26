@@ -23,7 +23,7 @@ job is `create`, or `update` for a ticket that skill must reshape. Neither has a
 
 The same reads serve every mode:
 
-- **The body** (`gh api $R/issues/<n> --jq .body`) — it is state. For `create`, the intent the
+- **The body** (`gh api repos/<org>/<repo>/issues/<n> --jq .body`) — it is state. For `create`, the intent the
   caller gave you is the body-to-be.
 - **The comments newer than the body's last edit.** This is the one handler that reads the
   thread on purpose: when the body lacks what the thread settled, the body is the bug.
@@ -124,7 +124,7 @@ Never promote a `Bug`, and never promote a roadmap child — escalate instead.
    (shared-format-ticket).
 2. Rewrite the body in the roadmap template, in plain language, with each decision as options and
    a recommendation.
-3. Set type `Roadmap` with `gh api -X PATCH $R/issues/<n> -f type=Roadmap`, and say so in your summary comment.
+3. Set type `Roadmap` with `gh api -X PATCH repos/<org>/<repo>/issues/<n> -f type=Roadmap --jq .type.name`, and say so in your summary comment.
 
 The dispatcher then routes the ticket to `revise-roadmap`.
 

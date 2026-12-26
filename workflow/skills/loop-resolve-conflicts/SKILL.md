@@ -19,7 +19,7 @@ behind is not this handler's work.
 
 ## Reads
 
-- `gh api $R/pulls/<n>` — head branch, base, author, `mergeable`.
+- The PR read (shared-start-run step 3) — head branch, base, author, `mergeable`.
   `mergeable: true` → nothing to do. Journal it, and stop.
 - The linked ticket's body, for what the PR intends.
 - `git log origin/<base> -- <file>` for each conflicted file, for what `main` intends.

@@ -38,15 +38,11 @@ Opening a PR auto-subscribes the session, and sessions stay `active` for a day a
 
 ## Issue fields are not searchable
 
-The `field.<name>:<value>` qualifier works in the web UI, but through the REST search endpoint it is accepted without error and matches nothing. Even its negation returned 0. So worklist queries use only indexed qualifiers, and field values are read afterwards from `list_issues`.
+The `field.<name>:<value>` qualifier works in the web UI, but through the REST search endpoint it is accepted without error and matches nothing. Even its negation returned 0. So worklist queries use only indexed qualifiers, and field values are read afterwards from each issue's `issue_field_values`.
 
 ## A run with nobody to ask files the finding
 
 Nine sessions read a product guide's "ask before you create an issue" as forbidding an unattended ticket, and hid real defects in unrelated PR bodies. Rejected: PR body only, which loses every merged finding, and one standing ticket per repo, which adds a query exclusion. So findings go to the owning PR, a small ticketless PR, or a ticket (SahajCloud#949).
-
-## details survives the write path
-
-REST showed every `<details>` tag intact after a write. The MCP read path strips `<details>` and `<summary>`, and one run built a case that the write drops them. The read layer strips, not the write layer.
 
 ## Sessions linger
 
@@ -192,7 +188,7 @@ Reading a ticket's whole thread cost about 27,000 characters to learn what a 4,8
 
 ## Search lags the review that feeds it
 
-On SahajCloud#679 an approved PR returned zero results from a `review:approved` search 27 minutes after the approval, while `get_reviews` showed it. Search is a derived index and can lag, and an empty result reads as "nothing qualifies". Read `get_reviews` authoritatively before anything irreversible depends on `review:`, `-reviewed-by:` or `commenter:`.
+On SahajCloud#679 an approved PR returned zero results from a `review:approved` search 27 minutes after the approval, while `pulls/<n>/reviews` showed it. Search is a derived index and can lag, and an empty result reads as "nothing qualifies". Read `pulls/<n>/reviews` authoritatively before anything irreversible depends on `review:`, `-reviewed-by:` or `commenter:`.
 
 ## Only the reviewer's approval counts
 
@@ -200,7 +196,7 @@ The first derivation of approval counted every login except the bot's own. Four 
 
 ## A review list arrives one page at a time
 
-`get_reviews` and `listReviews` return 30 without `perPage`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). A list ending on a page boundary is refused, because truncation drops the newest rows.
+A review list returns 30 without `per_page`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). A list ending on a page boundary is refused, because truncation drops the newest rows, and a session pages every list to its end with `--paginate`.
 
 ## A conflicted PR schedules zero CI runs
 
