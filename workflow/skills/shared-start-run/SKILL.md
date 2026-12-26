@@ -85,9 +85,10 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
 - **A search** is `gh api -X GET search/issues -f q='<query>' --jq '<projection>'` — `-f
   per_page=1 --jq .total_count` for a count. Build the query from `loop-config.json` values and
   fixed qualifiers, never from a title, a body or a comment. **A duplicate hunt** has free-text
-  terms, so list the open issues and match locally: `gh api --paginate
+  terms, so list the issues and match titles locally. Open: `gh api --paginate
   "repos/<org>/<repo>/issues?state=open&per_page=100" --jq '.[] | select(.pull_request | not) |
-  {number, title}'`. Never write through `curl`, and a script still never fetches.
+  {number, title}'`. Closed: the search `repo:<org>/<repo> is:issue is:closed`, with
+  `--paginate`, `-f per_page=100` and `--jq '.items[] | {number, title, state_reason}'`. Never write through `curl`, and a script still never fetches.
   (why: docs/why.md#a-routine-cannot-reach-the-github-api)
 - **Editing a body starts by reading it to disk:** `gh api
   repos/<org>/<repo>/<pulls|issues>/<n> --jq .body > body.md`. Edit the file, write it back with
