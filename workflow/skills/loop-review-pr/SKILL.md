@@ -23,9 +23,10 @@ look is `flags.onDemand` in the record — a human wrote `@sydevs-bot review`.
 arrival, the PR read (still open), then your reviews and any fallback comment: `gh api --paginate
 "repos/<org>/<repo>/pulls/<n>/reviews?per_page=100" --jq '.[] | select(.user.login ==
 "<identity.expectedLogin>") | .body[0:40]'` and `gh api --paginate
-"repos/<org>/<repo>/issues/<n>/comments?per_page=100" --jq '.[] | select(.body |
-startswith("<review.bodyHeader>")) | .id'`. An own-login review led by `review.bodyHeader`
-already exists, or a fallback comment led by it, and `flags.onDemand` is false → post nothing,
+"repos/<org>/<repo>/issues/<n>/comments?per_page=100" --jq '.[] | select(.user.login ==
+"<identity.expectedLogin>" and (.body | startswith("<review.bodyHeader>"))) | .id'`. An
+own-login review or fallback comment led by `review.bodyHeader` already exists, and
+`flags.onDemand` is false → post nothing,
 journal that, and end. A question review is not yours,
 and never stops you.
 
@@ -237,8 +238,8 @@ own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks 
 
 Fall back to **one PR issue comment** carrying the identical body, findings referenced as
 `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
-the path that posts it. First scan the PR's issue comments for `review.bodyHeader`, to check for an
-existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
+the path that posts it. First scan the PR's issue comments for one of yours led by
+`review.bodyHeader`, the arrival read's second call, to check for an existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
 the header is the idempotency key on this path only. Journal that you used the fallback.
 
 ## Hard rules
