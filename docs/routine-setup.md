@@ -120,7 +120,8 @@ gh api -X POST repos/OWNER/REPO/issues/N/issue-field-values --input - <<< \
   '{"issue_field_values":[{"field_id":14337938,"value":"High"}]}'
 ```
 
-- The `value` must be the option **name**, not its id.
+- On a **write** the `value` must be the option **name**, not its id. A **read** returns the id,
+  with the name under `single_select_option.name`.
 - The endpoint is `issue-field-values` (hyphens). `POST` merges into the issue's values. A `PATCH` on the issue with a `fields` key returns 200 and does nothing.
 - **`PUT` replaces the issue's whole field-value set.** A PUT with only Priority clears Hold Until. Use `POST`, and `DELETE .../issue-field-values/<field_id>` to clear one.
 
