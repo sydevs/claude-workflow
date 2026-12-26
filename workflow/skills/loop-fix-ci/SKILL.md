@@ -16,12 +16,12 @@ One PR, one red run, one pass. Actions counts the passes and stops dispatching a
 
 ## Reads
 
-- `mcp__github__pull_request_read method:get` — **if the PR's `head.sha` differs from the
+- `gh api $R/pulls/<n>` — **if the PR's `head.sha` differs from the
   record's `head.sha`, the failure is stale.** Stop, and journal it.
-- `method:get_check_runs` — which check failed. **Fix only a check the record's `ci.reason` names.**
+- `gh api "$R/commits/<head.sha>/check-runs?per_page=100"` — which check failed. **Fix only a check the record's `ci.reason` names.**
   Those are the ruleset's required checks. Any other red check is advisory, and not yours.
   (why: docs/why.md#only-required-checks-are-ci)
-- `mcp__github__actions_get` — the failing job's log. Read the failure, not the whole log.
+- `gh api $R/actions/jobs/<job id>/logs` — the failing job's log. Read the failure, not the whole log.
 - **A check the dispatcher counts as infrastructure is not yours.** Its job timed out, never
   started, or was cancelled, or it carries an error annotation titled `ci.infraLabel`. The
   dispatcher re-runs those itself, so fix only the others.
@@ -54,7 +54,7 @@ dispatcher cannot re-run it. The stale-head check still applies.
 (why: docs/why.md#a-failed-preview-is-read-from-its-log)
 
 1. `node <claude-workflow>/workflow/lib/railway.mjs < record.json > railway.json`. Keep only a
-   `deployments` entry whose `targetUrl` a failing status in `pull_request_read method:get_status`
+   `deployments` entry whose `targetUrl` a failing status in `gh api $R/commits/<head.sha>/status`
    also carries. None left → journal it, and stop.
 2. Read each one's logs with `curl`. **Never print the token**: no `-v`, no `--trace`, and never
    echo the command. Read the errors and the last lines, not the whole file.

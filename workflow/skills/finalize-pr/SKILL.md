@@ -269,8 +269,10 @@ Never force-push a shared branch. Never `--no-verify`.
 
 ### 7. Open or refresh the PR
 
-```
-mcp__github__list_pull_requests  owner:$ORG repo:$REPO  head:<branch>  state:open
+GitHub is `gh api` REST here, in a routine and locally alike, with `$R` for `repos/$ORG/$REPO`.
+
+```bash
+gh api "$R/pulls?head=$ORG:<branch>&state=open" --jq '.[] | {number, draft, body}'
 ```
 
 **Read `pr-template.md` and follow its headings** as structure, not inspiration. Omit a section
@@ -315,9 +317,9 @@ first 28 characters would collide and serve the wrong branch. So the alias is re
 derived:
 
 ```bash
-# Gather with MCP, then pipe the text in:
-#   mcp__github__get_comments   → the Cloudflare bot's comment bodies
-#   the PR's Cloudflare check runs → each output.summary
+# Gather, then pipe the text in:
+#   gh api "$R/issues/<n>/comments?per_page=100" --jq '.[].body'   → the Cloudflare bot's comments
+#   gh api "$R/commits/<head>/check-runs" --jq '.check_runs[].output.summary'
 echo '{"branch":"<branch>","bodies":["<comment body>","<check summary>"]}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
@@ -372,12 +374,13 @@ touching any of them may not.** A link with no cited record is a `should-fix` in
 **Where there is no `fixture` block**, write plain links to the changed routes as above, and apply
 no data rule: the preview may be empty, and the body needs no line saying so.
 
-Create or refresh with MCP, which takes the body directly — no temp file, and none of the
-markdown-mangling that made `gh --body` unusable:
+Write the body to `body.md`, then create or refresh from the file. `-F body=@` sends its bytes
+untouched, so nothing in the markdown is mangled:
 
-```
-mcp__github__create_pull_request   owner:$ORG repo:$REPO head:<branch> base:<base> draft:<by the rule below> title:"…" body:"…"
-mcp__github__update_pull_request   owner:$ORG repo:$REPO pullNumber:<n> title:"…" body:"…"
+```bash
+gh api -X POST $R/pulls -f head=<branch> -f base=<base> -F draft=<by the rule below> \
+  -f title="…" -F body=@body.md --jq .html_url
+gh api -X PATCH $R/pulls/<n> -f title="…" -F body=@body.md --jq .html_url
 ```
 
 - **No PR** → **create it, drafted by the rule below. Set no assignee and request no reviewer.** A PR is ours by
@@ -416,17 +419,17 @@ the bot's: one posted from a person's account reads as work for the loop.
    is then complete whatever the answer, and any other answer costs one commit.
 3. **Never ask twice.** A thread whose root carries `review.questionMarker` and asks the same
    thing already asks it.
-4. **Post every new question in one review.** `pull_request_review_write method:create`, then
-   one `add_comment_to_pending_review` per question, on the diff line the decision lands on.
-   With no line inside a hunk, use the first changed line of the file it most concerns. Submit
-   with `method:"submit_pending"` and `event:"COMMENT"`. The body is one line, `<n> question(s)
+4. **Post every new question in one review**: `gh api -X POST $R/pulls/<n>/reviews --input
+   review.json`, with `event: "COMMENT"` and one `comments` entry `{path, line, side: "RIGHT",
+   body}` per question, on the diff line the decision lands on. With no line inside a hunk, use
+   the first changed line of the file it most concerns. The body is one line, `<n> question(s)
    for the reviewer, one per thread.`, plus `identity.commentMarker`. Never open it with
    `review.bodyHeader`, which marks the critic's review.
 5. **Shape each question as shared-format-ticket's options:** the question in bold, then options A, B…,
    each with what it implies, the recommended one first and marked as built. End with `Reply
    with a letter, or your own answer.`, then `review.questionMarker`, then
    `identity.commentMarker`. Measure it with `--kind comment`.
-6. **If the pending-review tools do not resolve**, post the questions as one PR comment in the
+6. **If the review call is refused**, post the questions as one PR comment in the
    same shape. The reviewer answers it with a mention.
 
 The dispatcher never counts a question thread as the bot's turn. It waits on the person, and

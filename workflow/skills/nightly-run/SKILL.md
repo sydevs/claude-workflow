@@ -43,8 +43,8 @@ and assign nobody** — a proposal exists to be judged, and Awaiting says so.
 
 Before filing, check the standing proposal ceiling with one indexed search:
 
-```
-mcp__github__search_issues  query:"$SCOPE is:issue is:open label:proposal"
+```bash
+gh api -X GET search/issues -f q="$SCOPE is:issue is:open label:proposal" -f per_page=1 --jq .total_count
 ```
 
 The dispatcher applies `proposal` only to bot-filed tickets, and removes it on the first human

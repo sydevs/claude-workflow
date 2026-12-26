@@ -56,8 +56,8 @@ priority by consequence, honestly: most findings are `Medium` or `Low`, and infl
 the field useless.
 
 **Attach to the roadmap.** When a finding clearly serves an open ticket of type `roadmap.type`
-(`search_issues "$SCOPE is:issue is:open type:<roadmap.type> -label:<labels.journal>"`), pass it to
-`loop-write-ticket` as the parent, which links a native sub-issue (`mcp__github__sub_issue_write`),
+(`search/issues`, `q="$SCOPE is:issue is:open type:<roadmap.type> -label:<labels.journal>"`), pass it to
+`loop-write-ticket` as the parent, which links a native sub-issue (`parent_issue_id`),
 under shared-format-ticket's attach rule. Never file a roadmap ticket from an audit: shared-format-ticket says
 what to do with roadmap-sized work.
 

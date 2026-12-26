@@ -146,13 +146,17 @@ SahajCloud#874 linked three admin pages for eighteen phases, and no one opened t
 
 The proxy once blocked `gh` and `curl` by path whatever the credential, and decided on 2026-09-02 against a self-hosted relay. Re-measured on 2026-11-08, `gh` works. A script still never fetches, because it passes on a laptop and fails silently in a routine. The saved search fallback is projected, because the bare command returned 195,787 bytes where `--jq .total_count` returned 2.
 
-## A run without the GitHub MCP server uses `gh api`
+## GitHub is `gh api` REST
 
-Since 2026-11-30 routine sessions have no `mcp__github__*`. From then to 2026-12-01, 78 of 79 runs used `gh api` and logged the breach, while the runs that kept the old rule did nothing and held their locks to the deadline. The proxy now scopes `gh api` to the session's repositories too, so it is the rule wherever MCP is absent.
+Since 2026-11-30 routine sessions have no `mcp__github__*`. From then to 2026-12-01, 78 of 79 runs used `gh api` and logged the breach, while the runs that kept the old rule did nothing and held their locks to the deadline. The proxy scopes `gh api` to the session's repositories.
+
+The skills still named MCP calls for another month, beside a rule to translate each into REST. Runs re-derived the translation and got it wrong: the review-thread resolve alone cost 16 friction bullets on 5 days (claude-workflow#396), and the issue-field write was guessed as a `PATCH` that does nothing. Local sessions meanwhile reached GitHub through the remote Copilot MCP endpoint, which dropped its connection often enough to break sessions. So every skill names the `gh api` REST call itself, the one client that works in both places, and the workspace configures no GitHub MCP server.
+
+REST, not GraphQL or `gh pr`/`gh issue`, because the proxy refuses both. The one call with no shared path is review-thread state: `pulls/<n>/ccr/review_threads` and `ccr/comments/<id>/resolve` exist only behind the proxy and 404 against api.github.com, so a local session uses GraphQL for it.
 
 ## A body is read to disk before it is edited
 
-Neither `update_pull_request` nor `issue_write` takes a patch, and no MCP read puts a body in a file. Runs avoided a 20 KB retype and left known-stale bodies on PRs. So the body is read with `gh api`, edited on disk, written back through MCP, and the readback diffed. The server rewrites the trailing attribution block, and that is not corruption.
+Neither `update_pull_request` nor `issue_write` takes a patch, and no MCP read puts a body in a file. Runs avoided a 20 KB retype and left known-stale bodies on PRs. So the body is read with `gh api`, edited on disk, written back from the file with `-F body=@`, and the readback diffed. The server rewrites the trailing attribution block, and that is not corruption.
 
 ## A routine cannot send SMTP
 

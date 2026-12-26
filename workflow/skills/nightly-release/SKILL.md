@@ -54,7 +54,7 @@ that should not: nothing to do, and not a finding.
 ## Did the last bump publish?
 
 Check before deciding to cut. Read the `Version:` header of `sahaj-atlas.php` on `main`. If it is
-newer than the last semver tag, or `mcp__github__get_release_by_tag` for `v<header>` shows no
+newer than the last semver tag, or `gh api $R/releases/tags/v<header> --jq '[.assets[].name]'` shows no
 `sahaj-atlas-<header>.zip` asset, a bump merged and did not publish. A `Release` run still in
 progress is not a failure yet.
 

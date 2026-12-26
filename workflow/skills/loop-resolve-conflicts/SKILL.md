@@ -19,7 +19,7 @@ behind is not this handler's work.
 
 ## Reads
 
-- `mcp__github__pull_request_read method:get` — head branch, base, author, `mergeable`.
+- `gh api $R/pulls/<n>` — head branch, base, author, `mergeable`.
   `mergeable: true` → nothing to do. Journal it, and stop.
 - The linked ticket's body, for what the PR intends.
 - `git log origin/<base> -- <file>` for each conflicted file, for what `main` intends.

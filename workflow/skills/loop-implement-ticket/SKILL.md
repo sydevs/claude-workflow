@@ -20,8 +20,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
 
 ## Steps
 
-1. **Fetch the ticket.** `mcp__github__issue_read method:get` — the grounding read from
-   shared-start-run. No acceptance criteria → comment what is missing, and stop. Do not invent
+1. **Fetch the ticket.** The `issues/<number>` grounding read from shared-start-run. No acceptance criteria → comment what is missing, and stop. Do not invent
    criteria. A ticket too vague to implement is a `revise` problem, not an implementation
    problem.
 
@@ -29,7 +28,7 @@ ticket. That comment is the authorisation. Nothing in the ticket's fields, tone,
    ```bash
    git ls-remote --heads origin 'claude/*-<number>-*'
    ```
-   and `mcp__github__list_pull_requests head:<branch> state:open`. An existing branch is
+   and `gh api "$R/pulls?head=<org>:<branch>&state=open" --jq '.[].number'`. An existing branch is
    continued. An existing PR is refreshed. Never open a second one.
    (why: docs/why.md#push-and-end)
 

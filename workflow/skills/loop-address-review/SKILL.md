@@ -16,11 +16,17 @@ and the run ends. **Start with `/workflow:shared-start-run` and end with
 
 ## Reads
 
-- `mcp__github__pull_request_read method:get` — open, head branch, base, author, `mergeable`.
-- `method:get_review_comments` — every thread, its root author, `is_resolved`.
-- `method:get_reviews` — every review's **body** as well as its state.
-- `method:get_comments` — **the newest page only**, `perPage` small, the page computed from the
-  `comments` count on `get`.
+- `gh api $R/pulls/<n>` — open, head branch, base, author, `mergeable`, `comments`.
+- `gh api $R/pulls/<n>/ccr/review_threads` — each thread's `resolved`, `path`, `line` and
+  `comment_ids`, and no thread id. It is the only read carrying `resolved`; without `ccr/` it
+  404s. `gh api "$R/pulls/<n>/comments?per_page=100"` gives each comment's `user.login` and body,
+  so a thread's root author is its first id's.
+- `gh api "$R/pulls/<n>/reviews?per_page=100"` — every review's **body** as well as its state.
+- `gh api "$R/issues/<n>/comments?per_page=<small>&page=<last>"` — **the newest page only**, the
+  page computed from `comments`.
+- **Resolve a thread** on its first comment id: `gh api -X POST
+  $R/pulls/<n>/ccr/comments/<id>/resolve`. Reply first:
+  `gh api -X POST $R/pulls/<n>/comments/<id>/replies -F body=@reply.md`.
 - The linked ticket's body, for scope. Then `git fetch origin <base> <branch>` and the touched files.
 
 ## Merge the base first

@@ -20,13 +20,13 @@ ever, per PR**: make this one count. The one second
 look is `flags.onDemand` in the record — a human wrote `@sydevs-bot review`.
 
 **Start with `/workflow:shared-start-run` and end with `/workflow:shared-finish-run`.** On
-arrival, `pull_request_read method:get` (still open) and `method:get_reviews`: an own-login
+arrival, `gh api $R/pulls/<n>` (still open) and `gh api "$R/pulls/<n>/reviews?per_page=100"`: an own-login
 review led by `review.bodyHeader` already exists, or a fallback comment led by it, and
 `flags.onDemand` is false → post nothing, journal that, and end. A question review is not yours,
 and never stops you.
 
-GitHub access follows `shared-start-run`'s rule in a routine or subagent, and uses `gh` when invoked
-locally. Names and values below come from `loop-config.json` — read it first.
+GitHub access is `gh api` REST, as `shared-start-run` says, in a routine and locally alike, with
+`$R` for `repos/<org>/<repo>`. Names and values below come from `loop-config.json` — read it first.
 
 ## Stance
 
@@ -93,7 +93,7 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 
 ## Gather context, in this order
 
-1. **The linked ticket** (`issue_read`) — the problem statement the diff must be no bigger than.
+1. **The linked ticket** (`gh api $R/issues/<m>`) — the problem statement the diff must be no bigger than.
    Judge a ticketless PR against its own body.
 2. **The PR body** — what the author claims the change is. Check its `## Change outline` against
    the diff. A view the diff contradicts is a `should-fix` finding, because the reviewer reads it
@@ -123,7 +123,7 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
    origin/main...origin/<branch>`. Never `FETCH_HEAD`: shared-start-run's fetch of the default
    branch overwrites it, so the diff comes back empty. With no checkout, use
-   `pull_request_read method:get_files` / `get_diff`.
+   `gh api $R/pulls/<n> -H 'Accept: application/vnd.github.diff'`.
 4. **The surrounding code** — Read/Grep the touched files whole, and the consumer side of any
    contract surface. The diff alone cannot answer either heavy lens. **Read a file as the branch
    has it with `git show origin/<branch>:<path>`.** A checkout is refused as local destruction,
@@ -175,7 +175,9 @@ unresolved thread whose root carries `review.questionMarker` and has no reply fr
 - **Judge the options on the code and the ticket.** Which option the builder built is not evidence. Prefer
   the one that leaves less to maintain, even when it makes this PR bigger.
 - **Your pick is the built option** → reply `Second opinion: <letter>` with one line of reason,
-  then resolve the thread. The review body names each one you settled.
+  then resolve the thread: `gh api -X POST $R/pulls/<n>/ccr/comments/<root id>/resolve` in a
+  routine. That path exists only behind its proxy, so locally use `gh api graphql`'s
+  `resolveReviewThread`. The review body names each one you settled.
 - **Any other pick** → reply with your pick and what each option costs, and leave the thread open
   for the person.
 
@@ -183,19 +185,12 @@ Measure each reply with `--kind reviewReply`, and end it with `identity.commentM
 
 ## Produce the review
 
-Use the pending-review flow, submitted as `COMMENT` — a session can neither approve nor request
+Post one review, submitted as `COMMENT` — a session can neither approve nor request
 changes on its own PR, and this review should not want to: approval is the reviewer's.
 (why: docs/why.md#reviews-are-comment-only)
 
-```
-mcp__github__pull_request_review_write   method:"create" owner:$ORG repo:$REPO pullNumber:<n>
-mcp__github__add_comment_to_pending_review  … path:<file> line:<n> body:<finding>   # one per finding
-mcp__github__pull_request_review_write   method:"submit_pending" … event:"COMMENT" body:<the body below>
-```
-
-With no `mcp__github__*`, those three calls are one: `gh api -X POST
-repos/$ORG/$REPO/pulls/<n>/reviews --input review.json`, carrying `event: "COMMENT"`, the body,
-and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
+One call posts it: `gh api -X POST $R/pulls/<n>/reviews --input review.json`, carrying `event:
+"COMMENT"`, the body, and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
 
 End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`. Anchor every finding to a line **inside a
 diff hunk**, the unchanged context lines of a hunk included. The call refuses any line outside
@@ -236,7 +231,7 @@ own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks 
 Fall back to **one PR issue comment** carrying the identical body, findings referenced as
 `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
 the path that posts it. First scan the PR's issue comments for `review.bodyHeader`, to check for an
-existing fallback review — an issue comment is invisible to `get_reviews` and `reviewed-by:`, so
+existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
 the header is the idempotency key on this path only. Journal that you used the fallback.
 
 ## Hard rules

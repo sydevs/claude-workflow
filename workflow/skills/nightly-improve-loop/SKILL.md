@@ -43,25 +43,28 @@ entry carries what the proposal ceiling refused, and no title ever flags it.
 
 ```
 # the week's journal issues — one per day, all still open
-mcp__github__search_issues  query:"repo:$ORG/$JOURNAL_REPO is:issue is:open label:<labels.journal>"
+gh api -X GET search/issues -f q="repo:$ORG/$JOURNAL_REPO is:issue is:open label:<labels.journal>" \
+  --jq '.items[] | {number, title, comments}'
 # title: "<Day> — <n> dispatches · <n> failed · <n> anomalies". Body: the <!-- tally --> block.
-mcp__github__issue_read  method:get  owner:$ORG repo:$JOURNAL_REPO issue_number:<n>
+gh api repos/$ORG/$JOURNAL_REPO/issues/<n> --jq .body
 # a flagged day only: one comment per session, newest first, small pages
-mcp__github__issue_read  method:get_comments  issue_number:<n>  perPage:20  page:<from the comments count>
+gh api "repos/$ORG/$JOURNAL_REPO/issues/<n>/comments?per_page=20&page=<from the comments count>" --jq '.[].body'
 # an audit night: page 1, where its entry sits — the audit fires at the top of the journal day
-mcp__github__issue_read  method:get_comments  issue_number:<n>  perPage:20  page:1
+gh api "repos/$ORG/$JOURNAL_REPO/issues/<n>/comments?per_page=20&page=1" --jq '.[].body'
 
 # what actually happened to the PRs
-mcp__github__list_pull_requests  owner:$ORG repo:$REPO  state:all  perPage:40
+gh api "repos/$ORG/$REPO/pulls?state=all&per_page=40" \
+  --jq '.[] | {number, title, user: .user.login, merged_at, closed_at, draft}'
 
 # what the reviewer actually said — the loop's only window into their judgement
 # $SCOPE = repo: qualifiers built from `repos` — never a bare org:, which reaches retired repositories
-mcp__github__search_issues  query:"$SCOPE is:pr author:$BOT reviewed-by:$REVIEWER updated:>$WINDOW"
-# per hit: pull_request_read method:get_reviews + method:get_review_comments,
+gh api -X GET search/issues -f q="$SCOPE is:pr author:$BOT reviewed-by:$REVIEWER updated:>$WINDOW" \
+  --jq '.items[].html_url'
+# per hit: pulls/<n>/reviews + pulls/<n>/comments, per_page=100,
 # keep author == $REVIEWER and created_at inside the window — and READ THE TEXT, not the count
 ```
 
-**`perPage` on a journal never exceeds 20.** One oversized reply once broke the run that read it.
+**`per_page` on a journal never exceeds 20.** One oversized reply once broke the run that read it.
 (why: docs/why.md#ground-from-the-body-never-the-thread)
 
 `$WINDOW` is the creation date of the oldest open journal issue: the journals are closed every
@@ -133,7 +136,7 @@ as a share of the first, by theme, beside last week's numbers.
 
 **Planning quality** needs reads the tally does not carry. Find the roadmap tickets with children
 active in the window,
-`search_issues "$SCOPE is:issue type:<roadmap.type> updated:>$WINDOW -label:<labels.journal>"`, read
+`gh api -X GET search/issues -f q="$SCOPE is:issue type:<roadmap.type> updated:>$WINDOW -label:<labels.journal>"`, read
 each one's sub-issues, and count two things beside last week's numbers:
 
 - **escalations** — child comments carrying `<!-- sydevs-request {"escalated":true} -->`, each a
@@ -237,4 +240,4 @@ goes on it.
 - **Never** open the reflection PR without `## Grading last week` filled.
 - **Never** ship a skill change and a ceiling change in one PR — split across weeks if both apply.
 - **Never** turn the usage report into a rule or a cap. It is feedback to people.
-- **Never** read a journal's comments with `perPage` above 20.
+- **Never** read a journal's comments with `per_page` above 20.
