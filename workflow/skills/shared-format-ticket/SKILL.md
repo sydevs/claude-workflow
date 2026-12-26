@@ -433,6 +433,15 @@ limitation.
 If a call genuinely fails, **journal the failure and file nothing.** An unfiled finding can be
 re-derived next run. A malformed backlog must be cleaned up by hand.
 
+## The duplicate hunt
+
+Its terms are free text, which `shared-start-run` forbids in a search, so list the issues and match
+titles yourself. Open: `gh api --paginate
+"repos/<org>/<repo>/issues?state=open&per_page=100" --jq '.[] | select(.pull_request | not) |
+{number, title}'`. Closed: `gh api --paginate -X GET search/issues -f q='repo:<org>/<repo>
+is:issue is:closed' -f per_page=100 --jq '.items[] | {number, title, state_reason}'`. Read the
+bodies of the close matches.
+
 ## Filing checklist
 
 - [ ] Searched for a duplicate first, including closed ones and roadmap
