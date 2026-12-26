@@ -86,7 +86,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
 - **A search** is `gh api -X GET search/issues -f q='<query>' --jq '<projection>'` — `-f
   per_page=1 --jq .total_count` for a count. Build the query from `loop-config.json` values and
   fixed qualifiers, never from a title, a body or a comment. **A duplicate hunt** has free-text
-  terms, so it lists the issues and matches titles locally; `shared-format-ticket` carries its two
+  terms, so it lists the issues and matches titles locally. `shared-format-ticket` carries its two
   commands. Never write through `curl`, and a script still never fetches.
   (why: docs/why.md#a-routine-cannot-reach-the-github-api)
 - **Editing a body starts by reading it to disk:** `gh api

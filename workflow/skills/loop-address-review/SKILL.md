@@ -20,7 +20,7 @@ and the run ends. **Start with `/workflow:shared-start-run` and end with
 - `gh api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` — each thread's `resolved`, `path`,
   `line` and `comment_ids`. A root is a comment with `in_reply_to_id == null` in `gh api
   --paginate "repos/<org>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] |
-  {id, in_reply_to_id, login: .user.login, path, line, body}'`; `comment_ids` says which thread
+  {id, in_reply_to_id, login: .user.login, path, line, body}'`. `comment_ids` says which thread
   it belongs to.
 - `gh api --paginate "repos/<org>/<repo>/pulls/<n>/reviews?per_page=100" --jq '.[] | {login:
   .user.login, state, submitted_at, body}'` — every review's **body** as well as its state.
