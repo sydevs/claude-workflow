@@ -37,7 +37,7 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
    `<org>/<repo>` the record's `repo`. A PR's carries everything both once did:
    `gh api repos/<org>/<repo>/pulls/<number> --jq '{labels: [.labels[].name], body, state, draft,
    mergeable, comments, sha: .head.sha, head: .head.ref, base: .base.ref, author: .user.login}'`.
-   An issue's takes `{labels, body}`. `labels.lock` absent, or `deadline` passed → stop. One
+   An issue's takes `'{labels: [.labels[].name], body}'`. `labels.lock` absent, or `deadline` passed → stop. One
    journal line is allowed.
 4. **Ground from the body.** That one read is your grounding. Titles yes, bodies no, for anything
    else.

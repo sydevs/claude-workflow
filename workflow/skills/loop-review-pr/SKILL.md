@@ -176,9 +176,11 @@ The builder recommends the option it built, and the reviewer picks a different o
 than not. (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) Take each
 unresolved thread whose root carries `review.questionMarker` and has no reply from a person. `gh
 api repos/<org>/<repo>/pulls/<n>/ccr/review_threads` gives each thread's `resolved` and
-`comment_ids`, and a root is a comment with `in_reply_to_id == null` in `gh api --paginate
-"repos/<org>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] | select(.in_reply_to_id == null)
-| {id, login: .user.login, body}'`. `comment_ids` says which thread it belongs to:
+`comment_ids`, and `gh api --paginate
+"repos/<org>/<repo>/pulls/<n>/comments?per_page=100" --jq '.[] | {id, in_reply_to_id, login:
+.user.login, body}'` gives every comment. A root is one with `in_reply_to_id == null`, and
+`comment_ids` says which thread it belongs to. **List the replies, never only the roots**: a
+person's reply is what the gate above reads:
 
 - **Judge the options on the code and the ticket.** Which option the builder built is not evidence. Prefer
   the one that leaves less to maintain, even when it makes this PR bigger.
