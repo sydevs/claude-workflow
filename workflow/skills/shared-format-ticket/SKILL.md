@@ -10,10 +10,11 @@ allowed-tools: Bash(gh issue:*), Bash(gh api:*), Read, Grep
 ## Tooling: `gh api` REST
 
 Every call here is `gh api` REST. **One call files a whole ticket**: type, fields and parent go
-with the create, as JSON built with `jq -n`, so no body is retyped into a quoted string.
+with the create, as JSON built with `jq -n` from `title.txt` and `body.md`, so neither is retyped into a quoted
+string.
 
 ```bash
-jq -n --rawfile body body.md '{title: "…", body: $body, type: "Bug",
+jq -n --arg title "$(cat title.txt)" --rawfile body body.md '{title: $title, body: $body, type: "Bug",
   issue_field_values: [{field_id: <issueFields.priority.fieldId>, value: "Medium"}],
   parent_issue_id: <parent id>}' | gh api -X POST repos/<org>/<repo>/issues --input - \
   --jq '{number, type: .type.name, fields: (.issue_field_values | length)}'

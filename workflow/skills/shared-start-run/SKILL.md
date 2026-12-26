@@ -71,8 +71,10 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   reviewer request, the draft flag. Status is derived from what you leave, never set.
   Never add `labels.lock`. Only `shared-finish-run` removes it. Fields, body markers and a milestone are
   not state: set them where your skill says. (why: docs/why.md#status-is-derived-never-read)
-- **GitHub is `gh api` REST, and nothing else.** Your skill names each call. Send a body, a
-  comment's included, from its file: `-F body=@<file>`. A field flag (`-f`, `-F`) makes the
+- **GitHub is `gh api` REST, and nothing else.** Your skill names each call. Send a title or a
+  body, a comment's included, from a file you wrote with the Write tool: `-F body=@<file>`,
+  `-f title="$(cat title.txt)"`. Typed into a quoted string, a backtick runs and an apostrophe
+  ends the string. A field flag (`-f`, `-F`) makes the
   default method POST, so a read that carries one says `-X GET`. The proxy refuses GraphQL and
   `gh pr`/`gh issue`: an operation with no REST path is a missing tool.
   (why: docs/why.md#github-is-gh-api-rest)

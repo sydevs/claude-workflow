@@ -375,12 +375,12 @@ touching any of them may not.** A link with no cited record is a `should-fix` in
 **Where there is no `fixture` block**, write plain links to the changed routes as above, and apply
 no data rule: the preview may be empty, and the body needs no line saying so.
 
-Write the body to `body.md`, then create or refresh from it:
+Write the title to `title.txt` and the body to `body.md`, then create or refresh from them:
 
 ```bash
 gh api -X POST repos/<org>/<repo>/pulls -f head=<branch> -f base=<base> -F draft=<by the rule below> \
-  -f title="…" -F body=@body.md --jq .html_url
-gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="…" -F body=@body.md --jq .html_url
+  -f title="$(cat title.txt)" -F body=@body.md --jq .html_url
+gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="$(cat title.txt)" -F body=@body.md --jq .html_url
 ```
 
 - **No PR** → **create it, drafted by the rule below. Set no assignee and request no reviewer.** A PR is ours by
