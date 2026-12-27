@@ -17,7 +17,7 @@ exception is the repo that matters most to end users.
 | **SahajAtlasWordpress** | **Yes** — a GitHub Releases zip is the only way 13 volunteer-run sites get the plugin. The Plugin Update Checker reads Releases. **Merging a version bump is the release:** its `release.yml` tags, builds and publishes. |
 | SahajCloud | No — Railway deploys on merge. |
 | WeMeditateWeb | No — Cloudflare Workers deploys on merge. |
-| SahajAtlasWeb | No — Cloudflare Pages deploys on merge. But `CHANGELOG.md` is a published contract: see `nightly-audit-contracts`. |
+| SahajAtlasWeb | No — Cloudflare Workers Builds deploys on merge. But `CHANGELOG.md` is a published contract: see `nightly-audit-contracts`. |
 | **claude-workflow** | **No tag, but yes a version** — see below. |
 
 ### claude-workflow — bump the manifest, never tag

@@ -354,7 +354,7 @@ curl -s https://backboard.railway.com/graphql/v2 -H "Authorization: Bearer $TOKE
 
 **Read-only keys for experiments.** `revise-roadmap` and `loop-write-ticket` make read-only calls to production SahajCloud and vendor APIs. They use only the variables named in `roadmap.readOnlyKeys`, today `SAHAJCLOUD_API_KEY`. Add a vendor's read-only key to the environment and to that list together. (why: docs/why.md#experiments-answer-facts)
 
-**Spike previews.** A review session may push a throwaway `claude/spike-*` branch or draft PR for a preview URL (`roadmap.spikeBranchPrefix`). Confirm each host builds one: SahajCloud on Railway (needs the draft PR), WeMeditateWeb on Workers Builds and Pages, SahajAtlasWeb on Pages.
+**Spike previews.** A review session may push a throwaway `claude/spike-*` branch or draft PR for a preview URL (`roadmap.spikeBranchPrefix`). Confirm each host builds one: SahajCloud on Railway (needs the draft PR), WeMeditateWeb on Workers Builds, SahajAtlasWeb on Workers Builds for the component library and on its CI's `pr-<n>` alias for the app (needs the draft PR).
 
 **Setup script** (runs as root, must exit 0, about 5 minutes limit):
 
@@ -393,7 +393,7 @@ Keep the database block best-effort. Never add `set -e` around it.
 
 Installing the Claude GitHub App **on the organization** does not fix the 403. Whichever method you use sets **which GitHub account the loop acts as**, which must be the bot from §0b. Check with `gh api user --jq .login`.
 
-**Network access:** set `Full`. If you curate an allowlist, `raw.githubusercontent.com`, the Sentry regional host, the Mailpit host, and `*.up.railway.app`, `*.pages.dev` and `*.workers.dev` are load-bearing.
+**Network access:** set `Full`. If you curate an allowlist, `raw.githubusercontent.com`, the Sentry regional host, the Mailpit host, and `*.up.railway.app` and `*.workers.dev` are load-bearing.
 
 ---
 
