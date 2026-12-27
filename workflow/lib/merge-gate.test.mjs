@@ -10,7 +10,7 @@ import {
   checksOf,
   latestPerName,
   mergeVerdict,
-  normalizeMcp,
+  normalizeRest,
   repoHasWorkflows,
   requiredOnly,
   reviewDecisionFrom,
@@ -22,13 +22,13 @@ const run = (name, conclusion, extra = {}) => ({ name, status: conclusion ? 'com
 const review = (login, state, at) => ({ user: { login }, state, submitted_at: at })
 const reviews = (n) => Array.from({ length: n }, (_, i) => review('someone', 'COMMENTED', `2026-01-01T00:00:${String(i % 60).padStart(2, '0')}Z`))
 
-/** An MCP-shaped snapshot that is mergeable, with every field overridable. */
+/** A REST-shaped snapshot that is mergeable, with every field overridable. */
 function snapshot(over = {}) {
   return {
     pr: { number: 7, draft: false, mergeable: true, mergeable_state: 'clean' },
     checkRuns: { check_runs: [run('test', 'success')] },
     statuses: { statuses: [] },
-    reviewThreads: { review_threads: [] },
+    threads: [],
     reviews: [review('boss', 'APPROVED', '2026-01-01T00:00:00Z')],
     reviewAuthority: ['boss'],
     ...over,
@@ -37,7 +37,7 @@ function snapshot(over = {}) {
 const verdict = (over, repo = 'sydevs/SahajCloud', policy = {}) => {
   setRepoWorkflows(repo, over?.__hasWorkflows ?? true)
   const { __hasWorkflows, ...rest } = over || {}
-  return mergeVerdict(normalizeMcp(snapshot(rest)), repo, policy)
+  return mergeVerdict(normalizeRest(snapshot(rest)), repo, policy)
 }
 
 test('mergeVerdict: each wall reports its own reason, first wall first', () => {
@@ -46,9 +46,9 @@ test('mergeVerdict: each wall reports its own reason, first wall first', () => {
     ['draft', { pr: { draft: true, mergeable: true } }, 'HOLD', /draft/],
     ['no approval', { reviews: [] }, 'HOLD', /no approving review \(NONE\)/],
     ['changes requested', { reviews: [review('boss', 'CHANGES_REQUESTED', '2026-01-01T00:00:00Z')] }, 'HOLD', /CHANGES_REQUESTED/],
-    ['unresolved thread', { reviewThreads: { review_threads: [{ is_resolved: true }, { is_resolved: false }] } }, 'HOLD', /1 unresolved/],
-    ['thread with neither spelling counts as unresolved', { reviewThreads: { review_threads: [{}] } }, 'HOLD', /1 unresolved/],
-    ['camelCase resolved thread', { reviewThreads: { review_threads: [{ isResolved: true }] } }, 'MERGE', /green/],
+    ['unresolved thread', { threads: [{ isResolved: true }, { isResolved: false }] }, 'HOLD', /1 unresolved/],
+    ['thread with no isResolved counts as unresolved', { threads: [{}] }, 'HOLD', /1 unresolved/],
+    ['resolved thread', { threads: [{ isResolved: true }] }, 'MERGE', /green/],
     ['conflicting', { pr: { draft: false, mergeable: false } }, 'HOLD', /conflicts/],
     ['dirty state', { pr: { draft: false, mergeable: null, mergeable_state: 'dirty' } }, 'HOLD', /conflicts/],
     ['failing check', { checkRuns: { check_runs: [run('test', 'failure')] } }, 'HOLD', /failing: test/],
@@ -87,7 +87,7 @@ test('ciVerdict: no CI configured is green only when the repo really has none', 
 
 test('ciVerdict: a commit status alone never stands in for a check run', () => {
   setRepoWorkflows('t/status-only', true)
-  const pr = normalizeMcp(snapshot({ checkRuns: { check_runs: [] }, statuses: { statuses: [{ context: 'railway', state: 'success' }] } }))
+  const pr = normalizeRest(snapshot({ checkRuns: { check_runs: [] }, statuses: { statuses: [{ context: 'railway', state: 'success' }] } }))
   const v = ciVerdict(pr, 't/status-only')
   assert.equal(v.green, false)
   assert.match(v.reason, /no check runs/)
@@ -107,12 +107,12 @@ test('ciVerdict: conclusions map to green, failing or running', () => {
     [null, false],
   ]
   for (const [conclusion, green] of rows) {
-    const v = ciVerdict(normalizeMcp(snapshot({ checkRuns: { check_runs: [run('x', conclusion)] } })), 't/c')
+    const v = ciVerdict(normalizeRest(snapshot({ checkRuns: { check_runs: [run('x', conclusion)] } })), 't/c')
     assert.equal(v.green, green, String(conclusion))
   }
-  const pendingStatus = normalizeMcp(snapshot({ statuses: { statuses: [{ context: 'deploy', state: 'pending' }] } }))
+  const pendingStatus = normalizeRest(snapshot({ statuses: { statuses: [{ context: 'deploy', state: 'pending' }] } }))
   assert.match(ciVerdict(pendingStatus, 't/c').reason, /still running: deploy/)
-  const failedStatus = normalizeMcp(snapshot({ statuses: { statuses: [{ context: 'deploy', state: 'error' }] } }))
+  const failedStatus = normalizeRest(snapshot({ statuses: { statuses: [{ context: 'deploy', state: 'error' }] } }))
   assert.match(ciVerdict(failedStatus, 't/c').reason, /failing: deploy/)
 })
 
@@ -148,7 +148,7 @@ test('requiredOnly: keeps required contexts, lists red others as advisory, queue
 
 test('checksOf: flattens a rollup, and tolerates a PR without one', () => {
   assert.deepEqual(checksOf({}), [])
-  const pr = normalizeMcp(snapshot({ statuses: { statuses: [{ context: 'ctx', state: 'success' }] } }))
+  const pr = normalizeRest(snapshot({ statuses: { statuses: [{ context: 'ctx', state: 'success' }] } }))
   assert.deepEqual(checksOf(pr), [
     { name: 'test', kind: 'check', state: 'SUCCESS' },
     { name: 'ctx', kind: 'status', state: 'SUCCESS' },
@@ -179,11 +179,11 @@ test('reviewDecisionFrom: an allowlist decides, and only the latest state-bearin
   for (const [name, list, authorized, want] of rows) assert.equal(reviewDecisionFrom(list, { authorized }), want, name)
 })
 
-test('normalizeMcp: an explicit reviewDecision wins, and a snapshot cannot invent an approval', () => {
-  const real = normalizeMcp(snapshot({ reviews: [], reviewDecision: 'APPROVED' }))
+test('normalizeRest: an explicit reviewDecision wins, and a snapshot cannot invent an approval', () => {
+  const real = normalizeRest(snapshot({ reviews: [], reviewDecision: 'APPROVED' }))
   assert.equal(real.reviewDecision, 'APPROVED')
   assert.equal(real.reviewsTruncated, false, 'a real decision never reads the list')
-  assert.equal(normalizeMcp(snapshot({ reviewAuthority: [] })).reviewDecision, null)
-  assert.equal(normalizeMcp(snapshot({ pr: { number: 1, draft: true } })).isDraft, true)
-  assert.equal(normalizeMcp(snapshot({ pr: { mergeable: undefined } })).mergeable, 'UNKNOWN')
+  assert.equal(normalizeRest(snapshot({ reviewAuthority: [] })).reviewDecision, null)
+  assert.equal(normalizeRest(snapshot({ pr: { number: 1, draft: true } })).isDraft, true)
+  assert.equal(normalizeRest(snapshot({ pr: { mergeable: undefined } })).mergeable, 'UNKNOWN')
 })

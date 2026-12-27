@@ -5,7 +5,7 @@
  * and mergeable. (why: docs/why.md#ci-truth-lives-in-check-runs)
  */
 
-import { ciVerdict, ignoresCheck, normalizeMcp, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
+import { ciVerdict, ignoresCheck, normalizeRest, requiredOnly, setRepoWorkflows } from '../workflow/lib/merge-gate.mjs'
 import { loadRecord, findRecord } from './record.mjs'
 import { parseBlockedBy, unresolvedBlockers, parseRecheck, parseSentry, parseOpenQuestions, parseRequest, datePassed } from './markers.mjs'
 import { isBot, fullTreatment, dispatcherLogins, restLogin, stoodDownFixCi, firedFor, loopRef, refOf } from './predicates.mjs'
@@ -407,9 +407,9 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   // The bot's approval is the owner's on their own PR, so it counts here as the
   // reviewer's would. (why: docs/why.md#the-owners-pr-is-approved-by-the-bot)
   const proxy = proxyApproves(pr.user?.login, config)
-  const normalized = normalizeMcp({
+  const normalized = normalizeRest({
     pr, checkRuns, statuses,
-    reviewThreads: { review_threads: threads.map((t) => ({ is_resolved: t.isResolved })) },
+    threads,
     reviews: reviewsShaped,
     reviewAuthority: [config.assignment.reviewer, ...(proxy ? bot : [])],
   })

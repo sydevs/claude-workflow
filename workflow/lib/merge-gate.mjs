@@ -29,16 +29,14 @@
  * re-measurement, are in docs/why.md#a-routine-cannot-reach-the-github-api.
  *
  * So the verdict functions here are PURE. They take data the caller already
- * fetched (the dispatcher through Octokit, a session through `gh api`) and
- * return a decision.
+ * fetched and return a decision.
  * That split is the right one anyway. The bugs above were never in the
  * fetching. They were in deciding what the fetched values meant, and that
  * half had no single home.
  *
- * `normalizeMcp()` accepts exactly what the three documented MCP calls
- * return. There is no second, fetching path. One implementation runs
- * identically in a routine and on a laptop. That is the only way to test
- * the routine path at all.
+ * `normalizeRest()` turns the REST reads into the shape the verdict reads.
+ * There is no second, fetching path, so the tests exercise the same code the
+ * dispatcher runs.
  */
 
 /** Terminal check-run conclusions that do not block a merge. */
@@ -248,13 +246,13 @@ export function reviewsLookTruncated(reviews) {
 export const STATE_BEARING = new Set(['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'])
 
 /**
- * The review decision, derived from what `pull_request_read method:get_reviews`
- * returns. This comment is the canonical rationale for that derivation. Other
+ * The review decision, derived from the PR's REST review list. This comment is the canonical rationale for that derivation. Other
  * files should cite it, not restate it.
  *
  * ## Why this is a function
  *
- * No MCP call carries `reviewDecision`. The loop must derive it. The only
+ * The REST pull request carries no `reviewDecision`, and GitHub's own field
+ * counts any reviewer with write access. The loop derives it. The only
  * derivation error that can ship something bad is one that INVENTS an
  * approval. That error causes a merge that should not happen, in four repos
  * where merging is the deploy. We cannot afford that risk, so this rule runs
@@ -295,42 +293,30 @@ export function reviewDecisionFrom(reviews, { authorized = [] } = {}) {
 }
 
 /**
- * Build the shape `mergeVerdict` wants from what the MCP tools return. This
- * lets a routine reach the same decision code a local `gh` run does.
+ * Build the shape `mergeVerdict` wants from REST reads:
+ *   pr         → `pulls/<n>`: draft, mergeable, mergeable_state
+ *   checkRuns  → `{ check_runs: [{ name, status, conclusion }] }`
+ *   statuses   → `{ statuses: [{ context, state }] }`
+ *   threads    → `[{ isResolved }]`, from GraphQL: REST has no thread state.
+ *                A thread with no `isResolved` counts as unresolved.
  *
- * Inputs are the three documented calls:
- *   get               → draft, mergeable, mergeable_state, requested_reviewers
- *   get_check_runs    → { check_runs: [{ name, status, conclusion }] }
- *   get_review_comments → { review_threads: [{ is_resolved }] }
- *
- * ⚠ That key is snake_case. The MCP tool returns `is_resolved`. GraphQL
- * returns `isResolved`. Reading only the camelCase spelling once made EVERY
- * thread read as unresolved, so any PR ever reviewed inline was held
- * forever, fail-safe and silent. This code accepts both spellings. When
- * neither is present, a thread counts as unresolved, the safe direction.
- *
- * `reviewDecision` has no MCP call of its own, and no MCP call carries the
- * field: `pull_request_read method:get` omits it, and `list_pull_requests`
- * has no such member in its `fields` enum. So pass `reviews` (what
- * `pull_request_read method:get_reviews` returned) and `reviewAuthority`
+ * Pass `reviews` (every page of `pulls/<n>/reviews`) and `reviewAuthority`
  * (`assignment.reviewer`). `reviewDecisionFrom`, above, derives the decision
  * from those and carries the full rationale. An explicit `reviewDecision`
- * still wins, for a local `gh` caller that has the real field. Absent both,
- * the decision is NOT approved, the safe direction: the only error that can
- * merge something bad is one that invents an approval.
+ * still wins. Absent both, the decision is NOT approved: the only error that
+ * can merge something bad is one that invents an approval.
  *
- * ⚠ `reviews` must be EVERY page. `get_reviews` returns 30 without `perPage`,
- * and one inline reply is one `COMMENTED` review, so 30 arrives on an ordinary
- * PR. A page-boundary total is reported as `reviewsTruncated` and refused
- * above, unless the caller passes `reviewsComplete: true` to say it paged to a
- * short page itself. That only applies where the decision is DERIVED here: a
- * caller handing over a real `reviewDecision` never reads the list at all.
+ * ⚠ `reviews` must be EVERY page. A page-boundary total is reported as
+ * `reviewsTruncated` and refused above, unless the caller passes
+ * `reviewsComplete: true` to say it paged to the end itself. That only applies
+ * where the decision is DERIVED here: a caller handing over a real
+ * `reviewDecision` never reads the list at all.
  */
-export function normalizeMcp({
+export function normalizeRest({
   pr,
   checkRuns,
   statuses,
-  reviewThreads,
+  threads,
   reviews,
   reviewAuthority,
   reviewDecision,
@@ -363,10 +349,7 @@ export function normalizeMcp({
     reviewDecision:
       reviewDecision || pr?.reviewDecision || reviewDecisionFrom(reviews, { authorized: reviewAuthority }),
     reviewThreads: {
-      nodes: (reviewThreads?.review_threads || []).map((t) => ({
-        // Accept either spelling. See the is_resolved note above.
-        isResolved: Boolean(t.is_resolved ?? t.isResolved),
-      })),
+      nodes: (threads || []).map((t) => ({ isResolved: t?.isResolved === true })),
     },
     commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: checks } } } }] },
   }
