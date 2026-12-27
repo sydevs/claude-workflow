@@ -121,7 +121,8 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
      "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/preview-host.mjs" --on-host <link>`. It
      answers `ON_HOST` or `OFF_HOST`. An `OFF_HOST` link, one not built from `fixture.link` or
      `previewUrl.pattern` and not a preview on our own Cloudflare account, is a `should-fix`: the
-     body points where this repo publishes no preview.
+     body points where this repo publishes no preview. A non-zero exit with no verdict word is a
+     broken command, so report friction and never that the links were checked.
      (why: docs/why.md#a-preview-link-is-whatever-its-poster-wrote,
      docs/why.md#a-discovered-preview-is-checked-against-our-account)
 3. **The diff** — from the attached checkout: `git fetch origin <branch>` then `git diff
