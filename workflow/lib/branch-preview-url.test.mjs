@@ -55,7 +55,7 @@ test('the labelled links on our account, each by its own label', () => {
   assert.equal(branchAliasFrom(row(commit, branch), sub), branch)
   assert.equal(commitAliasFrom(row(commit, branch), sub), commit)
 
-  // A branch slug that starts with eight hex characters is never the commit alias.
+  // A branch slug that starts with eight hex characters is never the commit alias: the label decides.
   const hexBranch = `<a href='https://deadbeef-fix-wemeditate-web.${sub}.workers.dev'>Branch Preview URL</a>`
   assert.equal(commitAliasFrom(hexBranch, sub), null)
 

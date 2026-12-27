@@ -80,10 +80,7 @@ function labelled(body, subdomain, label) {
 export const branchAliasFrom = (body, subdomain) => labelled(body, subdomain, /branch\s+preview\s+url/i)
 
 /** The per-deployment alias, kept only to name the project. */
-export function commitAliasFrom(body, subdomain) {
-  const url = labelled(body, subdomain, /commit\s+preview\s+url/i)
-  return url && COMMIT_LABEL.test(new URL(url).hostname) ? url : null
-}
+export const commitAliasFrom = (body, subdomain) => labelled(body, subdomain, /commit\s+preview\s+url/i)
 
 /**
  * `wemeditate-web` from `c14f4e66-wemeditate-web.contact-c66.workers.dev`.
