@@ -23,16 +23,14 @@
  *
  * ## Discovered, never constructed
  *
- * Cloudflare LABELS the two hosts: `<a href='…'>Branch Preview URL</a>`.
+ * Cloudflare LABELS the two hosts in its PR comment: `<a href='…'>Commit
+ * Preview URL</a>` and `<a href='…'>Branch Preview URL</a>`.
  *
  * So this script reads the alias. It does not derive one. That matters: the
  * documented slug rule (non-alphanumerics to `-`, truncate to 28) is a
  * guess about a host we do not own. Two branches whose names agree in their
  * first 28 characters would produce one alias, which would resolve 200 and
  * serve the wrong branch. A label cannot collide.
- *
- * Sources, both parsed the same way: the Cloudflare bot's PR comments, and
- * Cloudflare check-run summaries.
  *
  * ## Only our own account's hosts
  *
@@ -42,24 +40,24 @@
  * account gets a `workers.dev` host, so the suffix is what proves the build
  * is ours.
  *
- * The construction fallback below fires only when neither source carries a
- * labelled alias. Even then, it derives the host from the COMMIT alias it
- * did observe, never from a hardcoded project name.
+ * The construction fallback below fires only when no comment carries a
+ * labelled branch alias. Even then, it derives the host from the COMMIT alias
+ * it did observe, never from a hardcoded project name.
  *
  * ## It is handed the text. It does not fetch it.
  *
  * No script under `workflow/` fetches from GitHub
- * (why: docs/why.md#a-script-here-never-fetches). So the caller
- * gathers the Cloudflare bot's comment bodies and each Cloudflare check
- * run's `output.summary` and pipes
- * them in here. One code path runs identically everywhere.
+ * (why: docs/why.md#a-script-here-never-fetches). So the caller gathers the
+ * Cloudflare bot's comment bodies and pipes them in here.
  *
  * ## Usage
  *
- *   branch-preview-url.mjs [--json] < {"branch":"…","subdomain":"…","bodies":["<body>","<summary>"]}
+ *   branch-preview-url.mjs [--json] < {"branch":"…","subdomain":"…","bodies":["<comment body>"]}
  *
  * Exits 1 when no alias can be resolved. That is the "preview pending"
- * case. It is not a cue to fall back to a per-commit alias.
+ * case. It is not a cue to fall back to a per-commit alias. Exits 2 when the
+ * input is unusable, such as a missing subdomain: that is a broken command,
+ * never a pending build.
  */
 
 import { readFileSync } from 'fs'
@@ -67,7 +65,7 @@ import { readFileSync } from 'fs'
 const args = process.argv.slice(2)
 const JSON_OUT = args.includes('--json')
 
-const COMMIT_LABEL = /^[0-9a-f]{8}(?=-)/
+const COMMIT_LABEL = /^[0-9a-f]{8}-/
 
 /** `https://<label>.<subdomain>.workers.dev`, one label before the account's subdomain. */
 export function accountPreviewHost(subdomain) {
@@ -84,21 +82,18 @@ function anchors(body) {
   return out
 }
 
-/** The link whose own text labels it the branch alias, or null. */
-export function branchAliasFrom(body, host) {
-  if (!body) return null
-  const own = anchors(body).find((a) => /branch\s+preview\s+url/i.test(a.text))
-  return own && host.test(own.url) ? own.url : null
+/** The first link on our account whose own text is `label`, or null. */
+function labelled(body, host, label) {
+  const hit = anchors(body).find((a) => label.test(a.text) && host.test(a.url))
+  return hit ? hit.url : null
 }
+
+export const branchAliasFrom = (body, host) => labelled(body, host, /branch\s+preview\s+url/i)
 
 /** The per-deployment alias, kept only to name the project and to build a fallback host. */
 export function commitAliasFrom(body, host) {
-  if (!body) return null
-  const links = anchors(body)
-  const hit = links.find(
-    (a) => host.test(a.url) && COMMIT_LABEL.test(new URL(a.url).hostname),
-  )
-  return hit ? hit.url : null
+  const url = labelled(body, host, /commit\s+preview\s+url/i)
+  return url && COMMIT_LABEL.test(new URL(url).hostname) ? url : null
 }
 
 /**
@@ -112,7 +107,7 @@ export function commitAliasFrom(body, host) {
 function projectFrom(commitUrl) {
   if (!commitUrl) return null
   const host = new URL(commitUrl).hostname
-  return host.replace(COMMIT_LABEL, '').replace(/^-/, '').split('.')[0] || null
+  return host.replace(COMMIT_LABEL, '').split('.')[0] || null
 }
 
 /** Last resort: the commit alias's host with the branch slug swapped in. */
@@ -126,7 +121,7 @@ function constructFrom(commitUrl, branch) {
     .slice(0, 28)
     .replace(/-+$/, '')
   if (!slug) return null
-  return `https://${slug}-${host.replace(COMMIT_LABEL, '').replace(/^-/, '')}`
+  return `https://${slug}-${host.replace(COMMIT_LABEL, '')}`
 }
 
 /** Any HTTP answer proves the host exists. Only a transport failure is fatal. */
@@ -139,7 +134,7 @@ async function probe(url) {
   }
 }
 
-/** Render the rows both paths produce. */
+/** Print one row per alias, probing each. */
 async function report(results) {
   const rows = []
   for (const row of results.values()) rows.push({ ...row, status: await probe(row.url) })
@@ -156,7 +151,7 @@ async function report(results) {
   return rows.some((r) => r.status !== null)
 }
 
-/** Parse a set of blobs into `{url → row}`. Shared by both input paths. */
+/** Parse the comment bodies into `{url → row}`. */
 function collect(blobs, branch, host) {
   const results = new Map()
   for (const { source, body } of blobs) {
@@ -175,13 +170,19 @@ function collect(blobs, branch, host) {
 }
 
 async function fromStdin() {
-  const input = JSON.parse(readFileSync(0, 'utf-8'))
+  let input, host
+  try {
+    input = JSON.parse(readFileSync(0, 'utf-8'))
+    host = accountPreviewHost(input.subdomain)
+  } catch (err) {
+    console.error(`branch-preview-url: unusable input, fix the command: ${err?.message || err}`)
+    process.exit(2)
+  }
   const blobs = (input.bodies || []).map((body, i) => ({ source: `stdin[${i}]`, body }))
-  const results = collect(blobs, input.branch || '', accountPreviewHost(input.subdomain))
+  const results = collect(blobs, input.branch || '', host)
   if (!results.size) {
     console.error(
-      'No branch preview alias in the supplied bodies. Pass the Cloudflare bot comment bodies and ' +
-        'each Cloudflare check run\'s output.summary; if the deploy is still building, say "preview pending".',
+      'No branch preview alias in the supplied comment bodies. If the deploy is still building, say "preview pending".',
     )
     process.exit(1)
   }

@@ -315,20 +315,19 @@ characters would collide and serve the wrong branch. So the alias is read, never
 only from a host under our own account's `workers.dev` subdomain:
 
 ```bash
-# The Cloudflare app's comment bodies and check-run summaries, piped straight in. Match the
-# exact `[bot]` login: a person can register any bare name, so a lookalike would pass a prefix.
-{ gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
-    --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]'
-  gh api --paginate "repos/<org>/<repo>/commits/<head sha>/check-runs?per_page=100" \
-    --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages") | .output.summary // empty]'
-} | jq -s --arg branch "<branch>" --arg subdomain "<cloudflare.workersSubdomain>" \
+# The Cloudflare app's comment bodies, piped straight in. Match the exact `[bot]` login: a
+# person can register any bare name, so a lookalike would pass a prefix.
+gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
+    --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]' \
+  | jq -s --arg branch "<branch>" --arg subdomain "<cloudflare.workersSubdomain>" \
     '{branch: $branch, subdomain: $subdomain, bodies: map(.[])}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
 
 It prints one `project status url` line per preview, and **always the branch alias, never a
 per-commit one** — a per-commit alias freezes, so the reviewer opens a dead build two pushes
-later. A non-zero exit means no alias exists yet: write "preview pending" and move on.
+later. Exit 1 means no alias exists yet: write "preview pending" and move on. Exit 2 means the
+command is wrong, so fix it.
 
 **Never use `scripts/get-cloudflare-preview-url.mjs` for the body.** It ranks a per-commit alias
 first on purpose, because its consumer is the CI smoke gate, which must pin one SHA. (why: docs/why.md#link-the-branch-alias-never-a-commit-alias)
