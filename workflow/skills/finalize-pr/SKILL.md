@@ -334,8 +334,8 @@ first on purpose, because its consumer is the CI smoke gate, which must pin one 
 **A per-commit alias in a PR body is a defect** — its first hostname label is eight hex
 characters.
 
-- **SahajAtlasWeb has two previews** — app and Storybook component library. Link both on a UI
-  change.
+- **SahajAtlasWeb has two previews**: the app at `previewUrl.pattern`, and the component library
+  by its discovered branch alias. Link both on a UI change.
 - **Deep-link the routes you changed, and re-verify every link when you revise** — an alias keeps
   the host current, never the path, so deleting a component deletes its story.
 - SahajAtlasWordpress has no preview — omit the section.

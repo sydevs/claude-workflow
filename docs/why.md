@@ -132,7 +132,7 @@ A pull request number cannot collide, so Railway's preview host is constructed f
 
 ## A preview link is whatever its poster wrote
 
-`review-pr` fires on a stranger's PR, and its body can name any host. A link that is not built from `fixture.link` or `previewUrl.pattern` may be built to mislead, so an off-host link is a finding.
+`review-pr` fires on a stranger's PR, and its body can name any host. A link that is not built from `fixture.link` or `previewUrl.pattern`, and is not a preview on our own Cloudflare account, may be built to mislead, so an off-host link is a finding.
 
 ## A preview loads a fixture committed in the diff
 
@@ -651,9 +651,9 @@ Authors are awake while the loop works, and thirteen sessions over four days fou
 
 Three sessions guessed elapsed time from their own step durations and were each about 35 minutes pessimistic. On SahajCloud#1243 a review was submitted believing the streamliner had timed out, and it returned three minutes later, taking one verified finding with the lock.
 
-## A repo that publishes no preview has no off-host
+## A discovered preview is checked against our account
 
-`NO_PREVIEW` means the config names no host, not that the repo ships no preview. SahajAtlasWeb and WeMeditateWeb publish a Cloudflare preview per branch whose alias is discovered rather than constructed, so the off-host check is inert there.
+The off-host check once answered `NO_PREVIEW` wherever a repo's config named no host, so it was inert on WeMeditateWeb and on SahajAtlasWeb's component library: their Cloudflare aliases are discovered, not constructed. Every Cloudflare account gets a `workers.dev` host, so the account subdomain, `cloudflare.workersSubdomain`, is what shows a discovered link is ours, and the check now accepts exactly that besides the repo's own pattern.
 
 ## A roadmap ticket has no status
 

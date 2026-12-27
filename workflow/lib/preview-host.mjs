@@ -17,15 +17,18 @@
  *
  * Usage, from `review-pr`:
  *
- *   jq -c '{previewUrl, fixture} + {pr: 7}' .claude/workflow.json | node <claude-workflow>/workflow/lib/preview-host.mjs
+ *   jq -c --arg subdomain <cloudflare.workersSubdomain> \
+ *     '{previewUrl, fixture} + {pr: 7, subdomain: $subdomain}' .claude/workflow.json \
+ *     | node <claude-workflow>/workflow/lib/preview-host.mjs
  *
- * stdin: `{ previewUrl, fixture, pr }` — the repo's two blocks and the PR number.
+ * stdin: `{ previewUrl, fixture, pr, subdomain }` — the repo's two blocks, the
+ * PR number, and our Cloudflare account's `workers.dev` subdomain.
  * stdout: `{ host, fixtureHost }`: the origin each block names, or null.
- * exit: 0, or 1 when stdin holds no JSON.
+ * exit: 0, or 1 when stdin holds no JSON or the subdomain is unusable.
  *
  * With `--on-host <url>` it answers one of `VERDICTS` for that one URL
- * instead: `ON_HOST` when the URL's origin is `host` or `fixtureHost`,
- * `NO_PREVIEW` when the repo declares none at all, `OFF_HOST` otherwise.
+ * instead: `ON_HOST` when the URL's origin is `host` or `fixtureHost`, or the
+ * URL is a preview on our own account, `OFF_HOST` otherwise.
  */
 
 import { flag } from './config.mjs'
@@ -84,8 +87,35 @@ export function fixtureHost(fixture, pr) {
   return url.origin
 }
 
+/** Throws unless `subdomain` is a bare `workers.dev` account label. */
+export function assertSubdomain(subdomain) {
+  if (!/^[a-z0-9-]+$/i.test(subdomain || '')) {
+    throw new Error('subdomain must be the bare workers.dev account label')
+  }
+}
+
+/**
+ * Whether a URL is a preview on our own Cloudflare account: `https:`, one label
+ * under `<subdomain>.workers.dev`, no port or credentials. Every Cloudflare
+ * account gets a `workers.dev` host, so only the subdomain shows the build is
+ * ours. A branch alias is named by Cloudflare, not by us, so this is how a
+ * discovered link is checked. A malformed subdomain throws: a broken command
+ * is never read as an answer.
+ */
+export function onAccount(subdomain, url) {
+  assertSubdomain(subdomain)
+  let target
+  try {
+    target = new URL(String(url))
+  } catch {
+    return false
+  }
+  if (target.protocol !== 'https:' || target.port || target.username || target.password) return false
+  return new RegExp(`^[a-z0-9-]+\\.${subdomain}\\.workers\\.dev$`, 'i').test(target.hostname)
+}
+
 /** Every verdict this script can print. The skills key on these words. */
-export const VERDICTS = ['ON_HOST', 'OFF_HOST', 'NO_PREVIEW']
+export const VERDICTS = ['ON_HOST', 'OFF_HOST']
 
 /**
  * The verdict for one link: the word `review-pr` keys on.
@@ -93,21 +123,15 @@ export const VERDICTS = ['ON_HOST', 'OFF_HOST', 'NO_PREVIEW']
  * Exported, so the precedence is what a test reads rather than what a reader of
  * the CLI block infers — `workflow/lib/*.test.mjs` is this repo's only gate.
  *
- * ⚠ **The first line reads the input, never the plan.** Both hosts come back
- * null for a repo that names no pattern *and* for one whose pattern cannot be
- * used — a `http:` scheme, a non-digit PR. Only the first is `NO_PREVIEW`. A
- * pattern that exists and fails stays `OFF_HOST`, or a broken config would
- * silently pass every link it cannot check.
- *
- * It reads `fixture.link`, not `fixture.path`: a repo may commit fixture records
- * and still publish no host to open them on, which is the data rule's question
- * rather than this one.
- * (why: docs/why.md#a-repo-that-publishes-no-preview-has-no-off-host)
+ * ⚠ **A pattern that exists and cannot be used** — a `http:` scheme, a
+ * non-digit PR — plans no host, so every link is `OFF_HOST` rather than waved
+ * past. A missing or malformed `subdomain` throws, for the same reason.
+ * (why: docs/why.md#a-discovered-preview-is-checked-against-our-account)
  */
 export function hostVerdict(input, target) {
-  if (!text(input?.previewUrl?.pattern) && !text(input?.fixture?.link)) return 'NO_PREVIEW'
+  const account = onAccount(input?.subdomain, target)
   const plan = previewPlan(input)
-  return onHost(plan.host, target) || onHost(plan.fixtureHost, target) ? 'ON_HOST' : 'OFF_HOST'
+  return account || onHost(plan.host, target) || onHost(plan.fixtureHost, target) ? 'ON_HOST' : 'OFF_HOST'
 }
 
 /**

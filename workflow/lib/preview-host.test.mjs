@@ -128,32 +128,31 @@ test('a link off the plan\'s host is off-host, however it is spelled', () => {
   assert.equal(onHost(null, `${host}/x`), false)
 })
 
-test('the verdict takes NO_PREVIEW ahead of the host comparison, and only there', () => {
-  const declared = { previewUrl: GATED, fixture: FIXTURE, pr: 7 }
+test('the verdict is ON_HOST only on a host the repo or our account publishes', () => {
+  const subdomain = 'example-account'
+  const declared = { previewUrl: GATED, fixture: FIXTURE, pr: 7, subdomain }
   const own = 'https://pr-7.preview.invalid/admin'
 
   assert.equal(hostVerdict(declared, own), 'ON_HOST')
   assert.equal(hostVerdict(declared, 'https://collector.evil.example/x'), 'OFF_HOST')
 
-  // Declaring nothing is the only route to the third word.
-  assert.equal(hostVerdict({ previewUrl: null, fixture: null, pr: 7 }, own), 'NO_PREVIEW')
-  assert.equal(hostVerdict({ pr: 7 }, own), 'NO_PREVIEW')
-  // `fixture.path` without a `link` publishes no host to open a record on.
-  assert.equal(hostVerdict({ previewUrl: {}, fixture: { path: 'src/fixture/' } }, own), 'NO_PREVIEW')
+  // A repo that declares no host still has our account's previews.
+  assert.equal(hostVerdict({ pr: 7, subdomain }, own), 'OFF_HOST')
+  assert.equal(hostVerdict({ fixture: FIXTURE, pr: 7, subdomain }, own), 'OFF_HOST')
+  assert.equal(hostVerdict({ previewUrl: GATED, pr: 7, subdomain }, own), 'ON_HOST')
 
-  // Either block alone declares one, so neither alone reaches the third word.
-  assert.equal(hostVerdict({ fixture: FIXTURE, pr: 7 }, own), 'OFF_HOST')
-  assert.equal(hostVerdict({ previewUrl: GATED, pr: 7 }, own), 'ON_HOST')
-
-  // ⚠ A pattern that exists and cannot be used plans two nulls, exactly as an
-  // absent one does — and must still refuse the link rather than wave it past.
-  const broken = { previewUrl: { pattern: 'http://x.invalid/{pr}' }, pr: 7 }
+  // ⚠ A pattern that exists and cannot be used plans no host, and must still
+  // refuse the link rather than wave it past.
+  const broken = { previewUrl: { pattern: 'http://x.invalid/{pr}' }, pr: 7, subdomain }
   assert.equal(planFor(broken.previewUrl, undefined).host, null)
   assert.equal(hostVerdict(broken, 'http://x.invalid/7'), 'OFF_HOST')
-  assert.equal(hostVerdict({ previewUrl: GATED, pr: 'not-digits' }, own), 'OFF_HOST')
+  assert.equal(hostVerdict({ previewUrl: GATED, pr: 'not-digits', subdomain }, own), 'OFF_HOST')
+
+  // A missing subdomain is a broken command, never an answer.
+  assert.throws(() => hostVerdict({ previewUrl: GATED, pr: 7 }, own))
 
   // Every word it can answer is one the skills are allowed to key on.
-  for (const input of [declared, { previewUrl: null, fixture: null }, broken]) {
+  for (const input of [declared, { subdomain }, broken]) {
     assert.ok(VERDICTS.includes(hostVerdict(input, own)))
   }
 })

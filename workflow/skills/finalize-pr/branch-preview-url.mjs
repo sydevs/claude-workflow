@@ -33,11 +33,10 @@
  *
  * ## Only our own account's hosts
  *
- * A host is accepted only under `<subdomain>.workers.dev`, the account's
- * subdomain from `cloudflare.workersSubdomain` in `loop-config.json`. The
- * caller already keeps only the Cloudflare app's text, but any Worker on any
- * account gets a `workers.dev` host, so the suffix is what proves the build
- * is ours.
+ * A link counts only where `onAccount` in `workflow/lib/preview-host.mjs`
+ * accepts it: under `<subdomain>.workers.dev`, the subdomain being
+ * `cloudflare.workersSubdomain` from `loop-config.json`. `review-pr` checks a
+ * PR body's links with the same function.
  *
  * ## It is handed the text. It does not fetch it.
  *
@@ -56,17 +55,12 @@
  */
 
 import { readFileSync } from 'fs'
+import { assertSubdomain, onAccount } from '../../lib/preview-host.mjs'
 
 const args = process.argv.slice(2)
 const JSON_OUT = args.includes('--json')
 
 const COMMIT_LABEL = /^[0-9a-f]{8}-/
-
-/** `https://<label>.<subdomain>.workers.dev`, one label before the account's subdomain. */
-export function accountPreviewHost(subdomain) {
-  if (!/^[a-z0-9-]+$/i.test(subdomain || '')) throw new Error('subdomain must be the bare workers.dev account label')
-  return new RegExp(`^https://[a-z0-9-]+\\.${subdomain}\\.workers\\.dev/?$`, 'i')
-}
 
 /** Every `<a href=…>` in a blob, with its text. */
 function anchors(body) {
@@ -78,16 +72,16 @@ function anchors(body) {
 }
 
 /** The first link on our account whose own text is `label`, or null. */
-function labelled(body, host, label) {
-  const hit = anchors(body).find((a) => label.test(a.text) && host.test(a.url))
+function labelled(body, subdomain, label) {
+  const hit = anchors(body).find((a) => label.test(a.text) && onAccount(subdomain, a.url))
   return hit ? hit.url : null
 }
 
-export const branchAliasFrom = (body, host) => labelled(body, host, /branch\s+preview\s+url/i)
+export const branchAliasFrom = (body, subdomain) => labelled(body, subdomain, /branch\s+preview\s+url/i)
 
-/** The per-deployment alias, kept only to name the project and to build a fallback host. */
-export function commitAliasFrom(body, host) {
-  const url = labelled(body, host, /commit\s+preview\s+url/i)
+/** The per-deployment alias, kept only to name the project. */
+export function commitAliasFrom(body, subdomain) {
+  const url = labelled(body, subdomain, /commit\s+preview\s+url/i)
   return url && COMMIT_LABEL.test(new URL(url).hostname) ? url : null
 }
 
@@ -130,19 +124,20 @@ async function report(results) {
 }
 
 async function fromStdin() {
-  let input, host
+  let input
   try {
     input = JSON.parse(readFileSync(0, 'utf-8'))
-    host = accountPreviewHost(input.subdomain)
+    assertSubdomain(input.subdomain)
   } catch (err) {
     console.error(`branch-preview-url: unusable input, fix the command: ${err?.message || err}`)
     process.exit(2)
   }
   const results = new Map()
   for (const [i, body] of (input.bodies || []).entries()) {
-    const alias = branchAliasFrom(body, host)
+    const alias = branchAliasFrom(body, input.subdomain)
     if (!alias || results.has(alias)) continue
-    results.set(alias, { url: alias, project: projectFrom(commitAliasFrom(body, host)), source: `stdin[${i}]` })
+    const project = projectFrom(commitAliasFrom(body, input.subdomain))
+    results.set(alias, { url: alias, project, source: `stdin[${i}]` })
   }
   if (!results.size) {
     console.error(
