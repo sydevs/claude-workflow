@@ -70,7 +70,7 @@ const JSON_OUT = args.includes('--json')
 const COMMIT_LABEL = /^[0-9a-f]{8}(?=-)/
 
 /** `https://<label>.<subdomain>.workers.dev`, one label before the account's subdomain. */
-export function previewHost(subdomain) {
+export function accountPreviewHost(subdomain) {
   if (!/^[a-z0-9-]+$/i.test(subdomain || '')) throw new Error('subdomain must be the bare workers.dev account label')
   return new RegExp(`^https://[a-z0-9-]+\\.${subdomain}\\.workers\\.dev/?$`, 'i')
 }
@@ -177,7 +177,7 @@ function collect(blobs, branch, host) {
 async function fromStdin() {
   const input = JSON.parse(readFileSync(0, 'utf-8'))
   const blobs = (input.bodies || []).map((body, i) => ({ source: `stdin[${i}]`, body }))
-  const results = collect(blobs, input.branch || '', previewHost(input.subdomain))
+  const results = collect(blobs, input.branch || '', accountPreviewHost(input.subdomain))
   if (!results.size) {
     console.error(
       'No branch preview alias in the supplied bodies. Pass the Cloudflare bot comment bodies and ' +

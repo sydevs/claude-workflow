@@ -5,13 +5,13 @@
 // are the hosts the suffix has to refuse.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { branchAliasFrom, commitAliasFrom, previewHost } from '../skills/finalize-pr/branch-preview-url.mjs'
+import { branchAliasFrom, commitAliasFrom, accountPreviewHost } from '../skills/finalize-pr/branch-preview-url.mjs'
 
-const host = previewHost('contact-c66')
+const host = accountPreviewHost('contact-c66')
 const row = (commit, branch) =>
   `| ✅ | wemeditate-web | 33a302d8 | <a href='${commit}'>Commit Preview URL</a><br><br><a href='${branch}'>Branch Preview URL</a> |`
 
-test('previewHost: one label under our subdomain, nothing else', () => {
+test('accountPreviewHost: one label under our subdomain, nothing else', () => {
   for (const [url, want] of [
     ['https://claude-x-wemeditate-web.contact-c66.workers.dev', true],
     ['https://claude-x-wemeditate-web.contact-c66.workers.dev/', true],
@@ -24,8 +24,8 @@ test('previewHost: one label under our subdomain, nothing else', () => {
   ]) assert.equal(host.test(url), want, url)
 })
 
-test('previewHost: refuses a subdomain that is not a bare label', () => {
-  for (const bad of [undefined, '', 'contact-c66.workers.dev', 'a.b', '.*']) assert.throws(() => previewHost(bad), String(bad))
+test('accountPreviewHost: refuses a subdomain that is not a bare label', () => {
+  for (const bad of [undefined, '', 'contact-c66.workers.dev', 'a.b', '.*']) assert.throws(() => accountPreviewHost(bad), String(bad))
 })
 
 test('branchAliasFrom: the labelled branch link on our account, never the commit one', () => {
