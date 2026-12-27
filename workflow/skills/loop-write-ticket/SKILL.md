@@ -23,7 +23,7 @@ job is `create`, or `update` for a ticket that skill must reshape. Neither has a
 
 The same reads serve every mode:
 
-- **The body** (`mcp__github__issue_read method:get`) — it is state. For `create`, the intent the
+- **The body** (`gh api repos/<org>/<repo>/issues/<n> --jq .body`) — it is state. For `create`, the intent the
   caller gave you is the body-to-be.
 - **The comments newer than the body's last edit.** This is the one handler that reads the
   thread on purpose: when the body lacks what the thread settled, the body is the bug.
@@ -83,7 +83,7 @@ filing its plan: the split is binding, and adoption already placed the existing 
    and `## Interfaces`, and **zero open questions** — a decision goes to the parent instead (see
    Escalate). Size never shapes the body: one repo's work is one ticket, built in one session.
 3. **File it** per shared-format-ticket's "Filing from a cloud run": type, Priority, `Blocked by:` lines.
-   Link it to its parent with `mcp__github__sub_issue_write`. Locally, run `file-ticket`'s
+   Link it to its parent with `parent_issue_id` on that create. Locally, run `file-ticket`'s
    **Ask** step on the draft first — its open questions, then the yes — and file on that yes.
 4. **Return** the numbers to the caller. File nothing else in this mode.
 
@@ -124,7 +124,7 @@ Never promote a `Bug`, and never promote a roadmap child — escalate instead.
    (shared-format-ticket).
 2. Rewrite the body in the roadmap template, in plain language, with each decision as options and
    a recommendation.
-3. Set type `Roadmap` with `mcp__github__issue_write`, and say so in your summary comment.
+3. Set type `Roadmap` with `gh api -X PATCH repos/<org>/<repo>/issues/<n> -f type=Roadmap --jq .type.name`, and say so in your summary comment.
 
 The dispatcher then routes the ticket to `revise-roadmap`.
 

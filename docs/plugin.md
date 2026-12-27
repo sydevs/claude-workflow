@@ -58,7 +58,7 @@ fails a change to a skill or hook that leaves `version` in `plugin.json` alone.
 On a laptop that runs the skills or their scripts:
 
 - **Node 22** for `workflow/lib`, the hooks and `dispatcher/`, with only `node:*` modules.
-- **git** and **gh**: scripts and hooks call `git`, and skills fall back to `gh api` for a search.
+- **git** and **gh**: scripts and hooks call `git`, and skills make every GitHub call with `gh api`.
 - **jq**: skill snippets read `loop-config.json` and `.claude/workflow.json` with it.
 - **python3**: `ste-lint.py` and `lib/dev-server.sh`.
 - **lsof**, **ps** and **cksum**: `dev-server.sh` and `lib/processes.mjs`, which the cleanup

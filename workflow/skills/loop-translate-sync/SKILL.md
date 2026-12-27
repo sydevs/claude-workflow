@@ -20,7 +20,7 @@ it is `src/lib/translations/AGENTS.md`. Read it before your first command.
 
 ## Reads
 
-- `mcp__github__pull_request_read method:get`. **If its `head.sha` differs from the record's,
+- The PR read (shared-start-run step 3). **If its `sha` differs from the record's `head.sha`,
   the contract sync has pushed again, and that head fires its own pass.** Journal it, and stop.
 
 ## Do

@@ -8,11 +8,6 @@
       "type": "http",
       "url": "https://mcp.sentry.dev/mcp"
     },
-    "github": {
-      "type": "http",
-      "url": "https://api.githubcopilot.com/mcp/",
-      "headersHelper": "PATH=\"/opt/homebrew/bin:/usr/local/bin:$PATH\" gh auth token | xargs -I{} printf '{\"Authorization\":\"Bearer %s\"}' {}"
-    },
     "railway": {
       "type": "stdio",
       "command": "railway",

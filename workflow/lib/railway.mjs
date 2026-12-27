@@ -8,7 +8,7 @@
  * A failing preview reaches the loop only as a commit status. The dispatcher
  * copies each red status the ruleset does not require into the record's
  * `ci.advisory`, with its `target_url`, and a session can re-read it with
- * `pull_request_read method:get_status`. That URL holds the deployment id, so
+ * `commits/<sha>/status`. That URL holds the deployment id, so
  * parsing it is the one route to the build log. The dispatcher and the session both need the same
  * answer: the dispatcher to decide whether a pass is worth firing, the
  * session to know what to read. One definition serves both.

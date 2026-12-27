@@ -3,7 +3,7 @@ name: file-ticket
 description: Turn an idea, bug or goal into a well-formed ticket. Checks for duplicates, asks what is undecided, and files it on your yes.
 argument-hint: '[what you want, in your own words]'
 disable-model-invocation: true
-allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Read, Grep, Glob, AskUserQuestion
+allowed-tools: Bash(git log:*), Bash(gh issue:*), Bash(gh api:*), Bash(jq:*), Read, Write, Grep, Glob, AskUserQuestion
 ---
 
 # File ticket
@@ -45,7 +45,8 @@ offer your best readings as the options.
 A ticket that duplicates one in flight, or quietly reverses a decision, costs more than it saves.
 Before you write anything, search:
 
-- open **and closed** tickets in the likely repos (`search_issues`), including ones closed as not
+- open **and closed** tickets in the likely repos (`search/issues`, projected to `{number, title,
+  state}`), including ones closed as not
   planned;
 - every open Roadmap ticket, and the `## Decisions` sections of all of them;
 - the repo's `AGENTS.md`, `docs/`, and `claude-workflow/docs/why.md` for a recorded position.
@@ -84,13 +85,8 @@ config is wrong or missing. Ask the same way. Branch `claude/test-<scope>-<slug>
    sections. If you gathered any, put them in the body's Technical notes block (shared-format-ticket).
 2. **Pick the repo.** A goal in a launch lives in that milestone's repo. Otherwise, the product
    repo whose users feel the outcome.
-3. **Run Ask** on the draft, below, then file on the yes:
-   ```
-   mcp__github__issue_write  method:create  owner:$ORG  repo:$REPO
-     title:"<plain sentence>"  body:"<body>"  type:"Roadmap"
-     issue_fields:[{field_name:"Priority", field_option_name:"<by consequence>"}]
-   ```
-   Then set the milestone with `gh issue edit <n> --repo "$ORG/$REPO" --milestone "<title>"`.
+3. **Run Ask** on the draft, below, then file on the yes with shared-format-ticket's create call:
+   `type: "Roadmap"`, Priority by consequence, and `milestone: <its number>` for a launch.
 4. **Stop.** The dispatcher starts `revise-roadmap` on a member's goal within a minute. The review
    and its questions continue on GitHub.
 
@@ -144,7 +140,7 @@ Never authorise work on your own initiative, and **never offer this to a login o
 
 Recommend `Hand it to the loop` only when the ticket has no open question, and `Leave it for
 review` otherwise. On a hand-over, post `@sydevs-bot implement` with
-`mcp__github__add_issue_comment`. That comment is the authorisation.
+`gh issue comment <n> --repo "$ORG/<repo>" --body '@sydevs-bot implement'`. That comment is the authorisation.
 A roadmap goal is never handed over here —
 its `implement` comes after its open questions are settled.
 
