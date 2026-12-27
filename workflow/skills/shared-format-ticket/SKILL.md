@@ -7,23 +7,31 @@ allowed-tools: Bash(gh issue:*), Bash(gh api:*), Read, Grep
 
 # Format ticket
 
-## Tooling: MCP everywhere, `gh` for three things
+## Tooling: `gh api` REST
 
-Every GitHub operation in a handler uses `mcp__github__*`. That is not a cloud concession — it
-is the better interface in both places: bodies pass as parameters (no `mktemp`, no `--body-file`,
-no markdown mangling), type and fields set in the same call as the create, and one set of
-instructions reads the same locally and in a routine. A session with no `mcp__github__*` at all
-makes each of these calls through `gh api` instead, as `shared-start-run` says.
+Every call here is `gh api` REST. **One call files a whole ticket**: type, fields and parent go
+with the create, as JSON built with `jq -n` from `title.txt` and `body.md`, so neither is retyped into a quoted
+string.
 
-**The first exception is Relationships**, which no MCP tool exposes. A local session may set
-them with `gh`. A cloud session writes the body marker instead, and the dispatcher converts it —
-see below. **The second is a search**, where the `mcp__github__search_*` tool is absent from the
-session: `shared-start-run` names the projected `gh api -X GET search/issues` fallback and the one rule
-for building its query. **The third is reading a body before you edit one**, which `shared-start-run`
-names: no MCP write tool takes a patch, so the edit starts from a `gh api … --jq .body` read.
-Sub-issues do have an MCP tool: `mcp__github__sub_issue_write`. `git` itself is still `git`. The
-two attended local skills, `file-ticket` and `groom-roadmap`, also use `gh` for what MCP lacks —
-milestones and transfers.
+```bash
+jq -n --arg title "$(cat title.txt)" --rawfile body body.md '{title: $title, body: $body, type: "Bug",
+  issue_field_values: [{field_id: <issueFields.priority.fieldId>, value: "Medium"}],
+  parent_issue_id: <parent id>}' | gh api -X POST repos/<org>/<repo>/issues --input - \
+  --jq '{number, type: .type.name, fields: (.issue_field_values | length),
+    parent: (.parent.number // null)}'
+```
+
+`type` and an option `value` are **names**. `parent_issue_id` and `sub_issue_id` are the issue's
+`id`, never its `number`: read it with `--jq .id`. To attach an existing ticket, `gh api -X POST
+repos/<org>/<repo>/issues/<parent>/sub_issues -F sub_issue_id=<id> --silent`.
+
+⚠ **A null `parent` on a create you sent one for means the key was dropped.** Run the
+`sub_issues` attach above, then read the parent's children to confirm: `gh api
+repos/<org>/<repo>/issues/<parent>/sub_issues --jq '.[].number'`. An unparented child is
+invisible otherwise, and nothing else notices.
+
+The two attended local skills, `file-ticket` and `groom-roadmap`, also use `gh issue` for
+milestones, transfers and Relationships.
 
 This is the one definition of a well-formed sydevs ticket. `file-ticket`, `loop-write-ticket`, the
 roadmap skills, the audits and the handlers all read this rather than carry their own copy.
@@ -63,8 +71,8 @@ an audit's or `nightly-improve-loop`'s ticket — only to a goal that has no chi
 | `Feature` | New capability or a visible extension of one. |
 | `Task` | Work with no user-visible behaviour change: refactors, chores, new documentation, investigations, decisions. |
 
-```
-mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>  type:"Bug"
+```bash
+gh api -X PATCH repos/<org>/<repo>/issues/<n> -f type=Bug --jq .type.name
 ```
 
 An investigation whose *outcome* is a decision is a `Task`, even when it may lead to a `Feature` —
@@ -92,34 +100,24 @@ Priority measures the **consequence of not doing it**, never effort, appetite or
 fix to a broken signup path is `High`. A month of pleasant refactoring is `Low`.
 
 **You set Priority, always**, on both tiers. Choose `Medium` when the consequence is not clear. A
-Priority the reviewer already set stands: the `issue_write` call below merges, so omitting it
-keeps their value.
+Priority the reviewer already set stands: the `POST` below merges, so omitting it keeps their
+value.
 
-```
-mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>
-  issue_fields:[{field_name:"Priority", field_option_name:"High"}]
+```bash
+gh api -X POST repos/<org>/<repo>/issues/<n>/issue-field-values --silent --input - <<< \
+  '{"issue_field_values":[{"field_id":<issueFields.priority.fieldId>,"value":"High"}]}'
 ```
 
-By **name** — the tool validates the option before it calls. Read values back with
-`list_issues(fields:["field_values"])`, one call per repo.
+`value` is the option **name** on a write, and the option **id** on a read. Read values with `gh
+api repos/<org>/<repo>/issues/<n> --jq '.issue_field_values[] | {issue_field_name, value:
+(.single_select_option.name // .value)}'`, which names a select and passes a date through. ⚠
+**Write with `POST` only.** `PUT` on the same path replaces the whole set
+and clears a Hold Until, and a `PATCH` on the issue ignores fields and still answers 200.
 
 ⚠ **Fields are readable and writable, but NOT searchable.** `field.<name>:<value>` returns zero
 results through the REST search, without an error. **No worklist query may filter on a field.**
 (why: docs/why.md#issue-fields-are-not-searchable)
 
-<details><summary>Raw REST equivalent, if you ever need it</summary>
-
-```bash
-gh api -X PUT repos/$ORG/$REPO/issues/<n>/issue-field-values --input - <<< \
-  '[{"field_id":<issueFields.priority.fieldId>,"value":"High"}]'
-```
-
-`value` must be the option **name** — an option id returns `422 must be a string option name`.
-`PATCH`ing the issue with a `fields` key returns 200 and does nothing. ⚠ **The PUT replaces the
-issue's entire field-value set** — a PUT carrying only Priority silently clears an existing
-Hold Until. Include every field you want kept. Field ids live in `loop-config.json` →
-`issueFields`.
-</details>
 
 ### Whose turn it is — Status, derived by the dispatcher
 
@@ -251,12 +249,10 @@ A human does it with a verb instead: `@sydevs-bot hold until <org/repo#N>`.
 
 ### `Hold Until` — a date the ticket comes back
 
-Hold a ticket on a date, not a blocker, by setting the **`Hold Until` field**:
-
-```
-mcp__github__issue_write  method:update  owner:$ORG  repo:$REPO  issue_number:<n>
-  issue_fields:[{field_name:"Hold Until", value:"2026-10-01"}]
-```
+Hold a ticket on a date, not a blocker, by setting the **`Hold Until` field**: the Priority call,
+with `issueFields.holdUntil.fieldId` and a `YYYY-MM-DD` value. Clear it with `gh api -X DELETE
+repos/<org>/<repo>/issues/<n>/issue-field-values/<issueFields.holdUntil.fieldId>`, which leaves
+Priority alone.
 
 **Write why into the body** under `## Notes`, as `Held until <date>: <what to check>`. The field
 holds no reason, and nothing rechecks it: when the date passes the ticket is the person's again,
@@ -266,9 +262,6 @@ and the body is what they read. Status is Hold while the date is ahead. Keep it 
 A human holds with `@sydevs-bot hold [until] <N days|weeks|months|YYYY-MM-DD>` — a bare `hold`
 picks a date inside `issueFields.holdUntil.defaultDays` — or with `hold until <reason>`, which the
 bot turns into a relationship or a date. `hold` on a PR pauses it instead. (why: docs/why.md#a-hold-is-a-date-not-a-recheck)
-
-Clear it with `issue_fields:[{field_name:"Hold Until", delete:true}]`, which leaves Priority
-alone.
 
 A `Re-check: <date>` line in `## Notes` still parks a ticket. Write the field instead.
 (why: docs/why.md#a-date-belongs-in-a-date-field)
@@ -428,24 +421,30 @@ The shorthand is safe only for issues in the same repository as the comment.
 
 ## Filing from a cloud run
 
-`mcp__github__issue_write` is the filing path, not a fallback:
+The one create call under *Tooling* is the filing path. Read `type` and `fields` from its answer:
+a value the API cannot set is dropped silently, and an untyped ticket is a mistake, not a
+limitation.
 
-- **Issue type** — the `type` parameter, validated against `list_issue_types`. An untyped ticket
-  is a mistake, not a limitation.
-- **Priority** — `issue_fields`, with `field_option_name`, so the option is validated before the
-  call.
 - **Blockers** — the `Blocked by:` line. The dispatcher makes it a relationship.
 - **A hold** — the `Hold Until` field, a date, with the reason in the body.
-- **A parent** — `mcp__github__sub_issue_write` on the roadmap ticket.
 - **No label, no Status, no assignee.** The dispatcher derives Status on `issues.opened`, and
   adds `proposal` when the bot filed it.
 
 If a call genuinely fails, **journal the failure and file nothing.** An unfiled finding can be
 re-derived next run. A malformed backlog must be cleaned up by hand.
 
+## The duplicate hunt
+
+Its terms are free text, which `shared-start-run` forbids in a search, so list the issues and match
+titles yourself. Open: `gh api --paginate
+"repos/<org>/<repo>/issues?state=open&per_page=100" --jq '.[] | select(.pull_request | not) |
+{number, title}'`. Closed: `gh api --paginate -X GET search/issues -f q='repo:<org>/<repo>
+is:issue is:closed' -f per_page=100 --jq '.items[] | {number, title, state_reason}'`. Read the
+bodies of the close matches.
+
 ## Filing checklist
 
-- [ ] Searched for a duplicate first (`search_issues`), including closed ones and roadmap
+- [ ] Searched for a duplicate first, including closed ones and roadmap
       `## Decisions`
 - [ ] Searched for an open, unapproved ticket this joins (the join rule) before filing a new one
 - [ ] Tier chosen by the classification rule. A Bug is direct

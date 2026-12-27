@@ -82,7 +82,7 @@ export function buildRecord({ handler, target, snapshot, flags, attempt, journal
     attempt,
     fixCi: snapshot.record?.fixCi || 0,
     // `advisory` carries each red non-required check's link, so a deploy
-    // pass starts from it. The session confirms it with `get_status`.
+    // pass starts from it. The session confirms it with `commits/<sha>/status`.
     ci: snapshot.ci ? { green: snapshot.ci.green, reason: snapshot.ci.reason, advisory: snapshot.ci.advisory || [] } : null,
     deadline,
     journal: { repo: `${config.org}/${config.journalRepo}`, issue: journalNumber },

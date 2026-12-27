@@ -20,7 +20,7 @@ owns Status drift, expired holds and unheard replies.
 `--dry-run`: do everything read-only. Print what the audit *would* file, then stop. Never
 comment, commit, push, or label.
 
-`$SCOPE` is `repo:` qualifiers built from `repos`, never a bare `org:` — the org still holds
+`<repo qualifiers>` are `repo:` qualifiers built from `repos`, never a bare `org:` — the org still holds
 retired repositories. Every hand-written query carries `is:issue` or `is:pr`, and
 `-label:<labels.journal>`.
 
@@ -43,8 +43,8 @@ and assign nobody** — a proposal exists to be judged, and Awaiting says so.
 
 Before filing, check the standing proposal ceiling with one indexed search:
 
-```
-mcp__github__search_issues  query:"$SCOPE is:issue is:open label:proposal"
+```bash
+gh api -X GET search/issues -f q="<repo qualifiers> is:issue is:open label:<labels.proposal>" -f per_page=1 --jq .total_count
 ```
 
 The dispatcher applies `proposal` only to bot-filed tickets, and removes it on the first human

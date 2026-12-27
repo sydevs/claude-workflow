@@ -131,9 +131,9 @@ the **rule** in the skill that enforces it, the **story** in `docs/why.md`. A `$
 place only when a bare value is unclear alone, and then in one line.
 
 **Scripts, not prose, own mechanical rules.** No script here talks to GitHub, so the run gathers
-the data and a script only decides, on JSON piped to stdin. Which client the run gathers with is
-`shared-start-run`'s rule, and it changes with what a session is given.
-(why: docs/why.md#a-run-without-the-github-mcp-server-uses-gh-api)
+the data and a script only decides, on JSON piped to stdin. The run gathers with `gh api` REST,
+`shared-start-run`'s rule.
+(why: docs/why.md#github-is-gh-api-rest)
 `workflow/lib/merge-gate.mjs` and the scripts under `skills/*/` exist for the same reason: a
 computation re-derived nine times a day is nine chances to derive it differently. Evaluate a rule
 wherever a rule can be evaluated. (why: docs/why.md#a-script-here-never-fetches)

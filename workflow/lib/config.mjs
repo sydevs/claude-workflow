@@ -8,7 +8,7 @@
  * it a second implementation of a rule the cloud path executes a different
  * way, and the loop's worst bug to date had exactly that shape.
  *
- * So the run fetches data with MCP. The scripts here take that data and
+ * So the run fetches data with `gh api`. The scripts here take that data and
  * return a decision. Nothing under `workflow/` opens a network connection
  * to GitHub.
  */

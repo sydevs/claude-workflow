@@ -3,7 +3,7 @@ name: continue-pr
 description: Clone a pull request locally for visual review and revision. Runs it on your machine with links to what it changes, then works on what you ask.
 argument-hint: '[PR link, or nothing for this branch]'
 disable-model-invocation: true
-allowed-tools: Bash(git fetch:*), Bash(git worktree add:*), Bash(git worktree list:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr list:*), Bash(bash *lib/dev-server.sh*), Read, Grep, Glob, Task, Skill, AskUserQuestion, EnterWorktree
+allowed-tools: Bash(git fetch:*), Bash(git worktree add:*), Bash(git worktree list:*), Bash(git status:*), Bash(git log:*), Bash(git diff:*), Bash(gh pr view:*), Bash(gh pr diff:*), Bash(gh pr list:*), Bash(gh api:*), Bash(bash *lib/dev-server.sh*), Read, Grep, Glob, Task, Skill, AskUserQuestion, EnterWorktree
 ---
 
 # Continue a pull request
@@ -35,8 +35,9 @@ Start it and link to what the PR changes. Then say in a few lines: what it does,
 | Review threads | Take each one: fix it, or say with evidence why not. Ask about a real choice. |
 | A review | Give a fresh `Task` agent the diff and the checks in `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-review-pr/SKILL.md`, and nothing of this conversation. It posts nothing. Fix the clear findings and ask about the rest. |
 
-- **Reply to each thread you settled and resolve it.** A reply from a person left open reads as work
-  for the loop. (why: docs/why.md#draft-is-the-prs-baton)
+- **Reply to each thread you settled and resolve it**, with `gh api graphql`'s
+  `resolveReviewThread` on the thread `id` its `reviewThreads` query returns. A reply from a person
+  left open reads as work for the loop. (why: docs/why.md#draft-is-the-prs-baton)
 - **Check what merged since the PR opened.** If `main` now does something another way, follow it.
 - **The person wants the loop to stay off it** → `@sydevs-bot hold` adds `labels.paused`. Offer it,
   and post it only on their yes.

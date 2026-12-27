@@ -6,8 +6,8 @@
  * The rules, and why they are correct, live in `merge-gate.mjs`. See
  * `reviewDecisionFrom` and `mergeVerdict` there for the canonical rationale.
  * This script fetches nothing. It takes what the caller gathered — the
- * GitHub Actions dispatcher through Octokit, or a local session through
- * the MCP tools — and defers to those functions for the decision.
+ * GitHub Actions dispatcher through Octokit, or a session through `gh api`
+ * — and defers to those functions for the decision.
  *
  * Input on stdin is a JSON object:
  *

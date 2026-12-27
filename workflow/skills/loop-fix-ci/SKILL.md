@@ -16,12 +16,18 @@ One PR, one red run, one pass. Actions counts the passes and stops dispatching a
 
 ## Reads
 
-- `mcp__github__pull_request_read method:get` — **if the PR's `head.sha` differs from the
-  record's `head.sha`, the failure is stale.** Stop, and journal it.
-- `method:get_check_runs` — which check failed. **Fix only a check the record's `ci.reason` names.**
+- The PR read (shared-start-run step 3) — **if its `sha` differs from the record's `head.sha`,
+  the failure is stale.** Stop, and journal it.
+- `gh api --paginate "repos/<org>/<repo>/commits/<sha>/check-runs?per_page=100" --jq
+  '.check_runs[] | select(.conclusion != "success" and .conclusion != "skipped" and .conclusion
+  != "neutral") | {id, name, status, conclusion, title: .output.title}'` — which check failed.
+  **Fix only a check the record's `ci.reason` names.**
   Those are the ruleset's required checks. Any other red check is advisory, and not yours.
   (why: docs/why.md#only-required-checks-are-ci)
-- `mcp__github__actions_get` — the failing job's log. Read the failure, not the whole log.
+- The failing job's log, to a file: `gh api
+  repos/<org>/<repo>/actions/jobs/<check run id>/logs > job.log`. An Actions check run's id is its
+  job's. Read the failure, not the whole log:
+  `grep -n '##\[error\]' job.log`, then the lines around it.
 - **A check the dispatcher counts as infrastructure is not yours.** Its job timed out, never
   started, or was cancelled, or it carries an error annotation titled `ci.infraLabel`. The
   dispatcher re-runs those itself, so fix only the others.
@@ -54,7 +60,8 @@ dispatcher cannot re-run it. The stale-head check still applies.
 (why: docs/why.md#a-failed-preview-is-read-from-its-log)
 
 1. `node <claude-workflow>/workflow/lib/railway.mjs < record.json > railway.json`. Keep only a
-   `deployments` entry whose `targetUrl` a failing status in `pull_request_read method:get_status`
+   `deployments` entry whose `targetUrl` a failing status in `gh api repos/<org>/<repo>/commits/<sha>/status --jq '[.statuses[] |
+   select(.state == "failure" or .state == "error") | .target_url]'`
    also carries. None left → journal it, and stop.
 2. Read each one's logs with `curl`. **Never print the token**: no `-v`, no `--trace`, and never
    echo the command. Read the errors and the last lines, not the whole file.

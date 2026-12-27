@@ -29,7 +29,8 @@
  * re-measurement, are in docs/why.md#a-routine-cannot-reach-the-github-api.
  *
  * So the verdict functions here are PURE. They take data the caller already
- * fetched (with MCP in a routine, with `gh` locally) and return a decision.
+ * fetched (the dispatcher through Octokit, a session through `gh api`) and
+ * return a decision.
  * That split is the right one anyway. The bugs above were never in the
  * fetching. They were in deciding what the fetched values meant, and that
  * half had no single home.
