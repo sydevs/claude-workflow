@@ -544,7 +544,7 @@
     }
   },
   "journal": {
-    "$comment": "One issue per day in journalRepo, created lazily, found by creation date in this timezone.",
+    "$comment": "One issue per day in journalRepo, created lazily, keyed by an ops-journal:<day> body marker in this timezone.",
     "timezone": "America/Vancouver"
   },
   "projects": {
