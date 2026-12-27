@@ -151,24 +151,6 @@ async function report(results) {
   return rows.some((r) => r.status !== null)
 }
 
-/** Parse the comment bodies into `{url → row}`. */
-function collect(blobs, branch, host) {
-  const results = new Map()
-  for (const { source, body } of blobs) {
-    const commit = commitAliasFrom(body, host)
-    const labelled = branchAliasFrom(body, host)
-    const alias = labelled || constructFrom(commit, branch)
-    if (!alias || results.has(alias)) continue
-    results.set(alias, {
-      url: alias,
-      project: projectFrom(commit),
-      source,
-      constructed: !labelled,
-    })
-  }
-  return results
-}
-
 async function fromStdin() {
   let input, host
   try {
@@ -178,8 +160,14 @@ async function fromStdin() {
     console.error(`branch-preview-url: unusable input, fix the command: ${err?.message || err}`)
     process.exit(2)
   }
-  const blobs = (input.bodies || []).map((body, i) => ({ source: `stdin[${i}]`, body }))
-  const results = collect(blobs, input.branch || '', host)
+  const results = new Map()
+  for (const [i, body] of (input.bodies || []).entries()) {
+    const commit = commitAliasFrom(body, host)
+    const labelled = branchAliasFrom(body, host)
+    const alias = labelled || constructFrom(commit, input.branch || '')
+    if (!alias || results.has(alias)) continue
+    results.set(alias, { url: alias, project: projectFrom(commit), source: `stdin[${i}]`, constructed: !labelled })
+  }
   if (!results.size) {
     console.error(
       'No branch preview alias in the supplied comment bodies. If the deploy is still building, say "preview pending".',
