@@ -444,6 +444,7 @@ Create the routines **disabled**, with the `RemoteTrigger` tool (`action: "creat
 
 - **`environment_id` is not validated at create time.** A nonexistent id returns `HTTP 200` and fails only when the routine runs. Confirm it from the `/schedule` skill's environment listing. The claude.ai UI does not show it.
 - **Connectors attach automatically** unless you pass `clear_mcp_connections: true`. The loop needs none.
+- **Plugin MCP servers survive the flag.** On 2026-11-23 a routine had 15, from the machine account's Data and Engineering plugins (#311). Most needed an OAuth sign-in, which a run cannot do. The Claude Code docs, read on 2026-12-27, give no repo setting or routine option that turns them off and keeps the plugin. So install only the plugins a run uses on that account. The loop uses no MCP server, so `shared-start-run` tells a run to ignore one that fails to connect.
 - **The API never deletes a routine and never mints its token.** Both are UI only.
 
 ### Where the routine ids live

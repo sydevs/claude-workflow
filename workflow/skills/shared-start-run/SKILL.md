@@ -77,7 +77,8 @@ rule set. Where they disagree, the files win. Journal the discrepancy under `⚠
   `-f title="$(cat title.txt)"`. Typed into a quoted string, a backtick runs and an apostrophe
   ends the string. A field flag (`-f`, `-F`) makes the
   default method POST, so a read that carries one says `-X GET`. The proxy refuses GraphQL and
-  `gh pr`/`gh issue`: an operation with no REST path is a missing tool.
+  `gh pr`/`gh issue`: an operation with no REST path is a missing tool. A run uses no MCP server,
+  so a `plugin:` server that fails to connect is noise.
   (why: docs/why.md#github-is-gh-api-rest)
 - **Project every call** with `--jq`, a write's included (`--jq .html_url`), or pass `--silent`.
   One unprojected page is a quarter-megabyte of issue objects. **Page a list to its end** with
