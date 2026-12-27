@@ -309,25 +309,24 @@ build, only the content does.
 
 ### Discovered, where the key is a branch slug
 
-Cloudflare, on both Pages and Workers, names a preview after a truncated branch slug or a commit
-hash. The slug rule is a guess about a host we do not own, and two branches agreeing in their
-first 28 characters would collide and serve the wrong branch. So the alias is read, never
-derived:
+Cloudflare Workers names a preview after a branch slug or a commit hash, by a rule that is
+Cloudflare's, not ours: its documented 28-character cut does not apply to Workers, so a host
+built from it answers 404. So the alias is read, never derived, and only from a host under our
+own account's `workers.dev` subdomain:
 
 ```bash
-# The Cloudflare app's comment bodies and check-run summaries, piped straight in. Match the
-# exact `[bot]` login: a person can register any bare name, so a lookalike would pass a prefix.
-{ gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
-    --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]'
-  gh api --paginate "repos/<org>/<repo>/commits/<head sha>/check-runs?per_page=100" \
-    --jq '[.check_runs[] | select(.app.slug == "cloudflare-workers-and-pages") | .output.summary // empty]'
-} | jq -s --arg branch "<branch>" '{branch: $branch, bodies: map(.[])}' \
+# The Cloudflare app's comment bodies, piped straight in. Match the exact `[bot]` login: a
+# person can register any bare name, so a lookalike would pass a prefix.
+gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
+    --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]' \
+  | jq -s --arg subdomain "<cloudflare.workersSubdomain>" '{subdomain: $subdomain, bodies: map(.[])}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
 
 It prints one `project status url` line per preview, and **always the branch alias, never a
 per-commit one** — a per-commit alias freezes, so the reviewer opens a dead build two pushes
-later. A non-zero exit means no alias exists yet: write "preview pending" and move on.
+later. Exit 1 means no alias exists yet: write "preview pending" and move on. Exit 2 means the
+command is wrong, so fix it.
 
 **Never use `scripts/get-cloudflare-preview-url.mjs` for the body.** It ranks a per-commit alias
 first on purpose, because its consumer is the CI smoke gate, which must pin one SHA. (why: docs/why.md#link-the-branch-alias-never-a-commit-alias)
@@ -335,8 +334,8 @@ first on purpose, because its consumer is the CI smoke gate, which must pin one 
 **A per-commit alias in a PR body is a defect** — its first hostname label is eight hex
 characters.
 
-- **SahajAtlasWeb has two previews** — app and Storybook component library. Link both on a UI
-  change.
+- **SahajAtlasWeb has two previews**: the app at `previewUrl.pattern`, and the component library
+  by its discovered branch alias. Link both on a UI change.
 - **Deep-link the routes you changed, and re-verify every link when you revise** — an alias keeps
   the host current, never the path, so deleting a component deletes its story.
 - SahajAtlasWordpress has no preview — omit the section.

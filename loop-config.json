@@ -320,6 +320,9 @@
     "$comment": "The one Storybook version every library pins.",
     "version": "10.6.1"
   },
+  "cloudflare": {
+    "workersSubdomain": "contact-c66"
+  },
   "contractSync": {
     "$comment": "Producer files consumers commit copies of; every source names the repo it comes from, and generated names what the command rebuilds from a copy. paths and command also drive contract-check in each consumer's required CI.",
     "branch": "claude/chore-sync-contracts",
