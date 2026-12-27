@@ -36,6 +36,15 @@ import { extractJson } from './payload.mjs'
 
 const text = (value) => (typeof value === 'string' && value ? value : null)
 
+/** The URL, or null where it will not parse. */
+const parsed = (u) => {
+  try {
+    return new URL(String(u))
+  } catch {
+    return null
+  }
+}
+
 // Digits only: an interpolated `1@evil.example/x` would otherwise move the whole
 // origin, since the `{pr}` slot sits inside the hostname.
 const isPr = (pr) => /^\d+$/.test(String(pr))
@@ -52,12 +61,8 @@ export function previewHost(previewUrl, pr) {
   const pattern = text(previewUrl?.pattern)
   if (!pattern || !isPr(pr)) return null
 
-  let url
-  try {
-    url = new URL(pattern.replaceAll('{pr}', String(pr)))
-  } catch {
-    return null
-  }
+  const url = parsed(pattern.replaceAll('{pr}', String(pr)))
+  if (!url) return null
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
     return null
   }
@@ -75,14 +80,10 @@ export function fixtureHost(fixture, pr) {
   const link = text(fixture?.link)
   if (!link || !isPr(pr)) return null
 
-  let url
-  try {
-    url = new URL(
-      link.replaceAll('{pr}', String(pr)).replaceAll('{collection}', 'x').replaceAll('{id}', '1'),
-    )
-  } catch {
-    return null
-  }
+  const url = parsed(
+    link.replaceAll('{pr}', String(pr)).replaceAll('{collection}', 'x').replaceAll('{id}', '1'),
+  )
+  if (!url) return null
   if (url.protocol !== 'https:' || url.username || url.password) return null
   return url.origin
 }
@@ -104,12 +105,8 @@ export function assertSubdomain(subdomain) {
  */
 export function onAccount(subdomain, url) {
   assertSubdomain(subdomain)
-  let target
-  try {
-    target = new URL(String(url))
-  } catch {
-    return false
-  }
+  const target = parsed(url)
+  if (!target) return false
   if (target.protocol !== 'https:' || target.port || target.username || target.password) return false
   return new RegExp(`^[a-z0-9-]+\\.${subdomain}\\.workers\\.dev$`, 'i').test(target.hostname)
 }
@@ -144,18 +141,10 @@ export function hostVerdict(input, target) {
  */
 export function onHost(host, url) {
   if (!host || !url) return false
-  let target
-  try {
-    target = new URL(String(url))
-  } catch {
-    return false
-  }
-  if (target.protocol !== 'https:') return false
-  try {
-    return target.origin === new URL(host).origin
-  } catch {
-    return false
-  }
+  const target = parsed(url)
+  if (!target || target.protocol !== 'https:') return false
+  const against = parsed(host)
+  return Boolean(against) && target.origin === against.origin
 }
 
 /** The hosts a repo publishes previews on, for this PR. */
