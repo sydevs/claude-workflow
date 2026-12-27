@@ -309,18 +309,17 @@ build, only the content does.
 
 ### Discovered, where the key is a branch slug
 
-Cloudflare Workers names a preview after a truncated branch slug or a commit hash. The slug
-rule is a guess about a host we do not own, and two branches agreeing in their first 28
-characters would collide and serve the wrong branch. So the alias is read, never derived, and
-only from a host under our own account's `workers.dev` subdomain:
+Cloudflare Workers names a preview after a branch slug or a commit hash, by a rule that is
+Cloudflare's, not ours: its documented 28-character cut does not apply to Workers, so a host
+built from it answers 404. So the alias is read, never derived, and only from a host under our
+own account's `workers.dev` subdomain:
 
 ```bash
 # The Cloudflare app's comment bodies, piped straight in. Match the exact `[bot]` login: a
 # person can register any bare name, so a lookalike would pass a prefix.
 gh api --paginate "repos/<org>/<repo>/issues/<n>/comments?per_page=100" \
     --jq '[.[] | select(.user.login == "cloudflare-workers-and-pages[bot]") | .body]' \
-  | jq -s --arg branch "<branch>" --arg subdomain "<cloudflare.workersSubdomain>" \
-    '{branch: $branch, subdomain: $subdomain, bodies: map(.[])}' \
+  | jq -s --arg subdomain "<cloudflare.workersSubdomain>" '{subdomain: $subdomain, bodies: map(.[])}' \
   | ${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/finalize-pr/branch-preview-url.mjs
 ```
 

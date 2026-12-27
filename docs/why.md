@@ -124,11 +124,11 @@ Docs sync only ever added prose, so each restated fact became one more place a c
 
 ## Link the branch alias, never a commit alias
 
-A commit alias pins to its SHA, so every later push leaves it stale, and #181 carried links three pushes stale. The alias is discovered, never constructed, because two branches that agree on their first 28 characters share one alias that answers 200 while serving the wrong branch.
+A commit alias pins to its SHA, so every later push leaves it stale, and #181 carried links three pushes stale. The alias is discovered, never constructed, because the slug rule is Cloudflare's: its documented 28-character cut does not apply to Workers aliases (52 of 52 recent WeMeditateWeb branches, 2026-12-27), so a host built from it answered 404 for every longer branch.
 
 ## Construct a number, discover a slug
 
-A pull request number cannot collide, so Railway's preview host is constructed from it. A branch slug is truncated, so Cloudflare's alias is discovered. A discovery read that has not landed leaves a "preview pending" that is never revisited.
+A pull request number cannot collide, so Railway's preview host is constructed from it. A branch slug follows a rule Cloudflare owns, so Cloudflare's alias is discovered. A discovery read that has not landed leaves a "preview pending" that is never revisited.
 
 ## A preview link is whatever its poster wrote
 

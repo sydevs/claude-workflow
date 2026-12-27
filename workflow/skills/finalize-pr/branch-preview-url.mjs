@@ -26,11 +26,10 @@
  * Cloudflare LABELS the two hosts in its PR comment: `<a href='…'>Commit
  * Preview URL</a>` and `<a href='…'>Branch Preview URL</a>`.
  *
- * So this script reads the alias. It does not derive one. That matters: the
- * documented slug rule (non-alphanumerics to `-`, truncate to 28) is a
- * guess about a host we do not own. Two branches whose names agree in their
- * first 28 characters would produce one alias, which would resolve 200 and
- * serve the wrong branch. A label cannot collide.
+ * So this script reads the alias. It does not derive one, because the slug
+ * rule is Cloudflare's, not ours. The documented rule truncates to 28
+ * characters, but Workers aliases are not truncated, so a host built from it
+ * answers 404. Until the comment lands, the answer is "preview pending".
  *
  * ## Only our own account's hosts
  *
@@ -40,10 +39,6 @@
  * account gets a `workers.dev` host, so the suffix is what proves the build
  * is ours.
  *
- * The construction fallback below fires only when no comment carries a
- * labelled branch alias. Even then, it derives the host from the COMMIT alias
- * it did observe, never from a hardcoded project name.
- *
  * ## It is handed the text. It does not fetch it.
  *
  * No script under `workflow/` fetches from GitHub
@@ -52,7 +47,7 @@
  *
  * ## Usage
  *
- *   branch-preview-url.mjs [--json] < {"branch":"…","subdomain":"…","bodies":["<comment body>"]}
+ *   branch-preview-url.mjs [--json] < {"subdomain":"…","bodies":["<comment body>"]}
  *
  * Exits 1 when no alias can be resolved. That is the "preview pending"
  * case. It is not a cue to fall back to a per-commit alias. Exits 2 when the
@@ -110,20 +105,6 @@ function projectFrom(commitUrl) {
   return host.replace(COMMIT_LABEL, '').split('.')[0] || null
 }
 
-/** Last resort: the commit alias's host with the branch slug swapped in. */
-function constructFrom(commitUrl, branch) {
-  if (!commitUrl) return null
-  const url = new URL(commitUrl)
-  const host = url.hostname
-  const slug = branch
-    .toLowerCase()
-    .replace(/[^a-z0-9]/g, '-')
-    .slice(0, 28)
-    .replace(/-+$/, '')
-  if (!slug) return null
-  return `https://${slug}-${host.replace(COMMIT_LABEL, '')}`
-}
-
 /** Any HTTP answer proves the host exists. Only a transport failure is fatal. */
 async function probe(url) {
   try {
@@ -142,10 +123,7 @@ async function report(results) {
   if (JSON_OUT) console.log(JSON.stringify(rows, null, 2))
   else {
     for (const r of rows) {
-      const note = r.constructed ? '  (constructed — verify before use)' : ''
-      console.log(
-        `${(r.project || '?').padEnd(20)} ${String(r.status ?? 'unreachable').padEnd(12)} ${r.url}${note}`,
-      )
+      console.log(`${(r.project || '?').padEnd(20)} ${String(r.status ?? 'unreachable').padEnd(12)} ${r.url}`)
     }
   }
   return rows.some((r) => r.status !== null)
@@ -162,11 +140,9 @@ async function fromStdin() {
   }
   const results = new Map()
   for (const [i, body] of (input.bodies || []).entries()) {
-    const commit = commitAliasFrom(body, host)
-    const labelled = branchAliasFrom(body, host)
-    const alias = labelled || constructFrom(commit, input.branch || '')
+    const alias = branchAliasFrom(body, host)
     if (!alias || results.has(alias)) continue
-    results.set(alias, { url: alias, project: projectFrom(commit), source: `stdin[${i}]`, constructed: !labelled })
+    results.set(alias, { url: alias, project: projectFrom(commitAliasFrom(body, host)), source: `stdin[${i}]` })
   }
   if (!results.size) {
     console.error(
