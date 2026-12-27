@@ -19,8 +19,11 @@ The record names it: `journal.repo` and `journal.issue`. Never search for it. **
 mode, and say so under `🧭 Friction`.
 
 Cron mode (the nightly audit) has no record. A repo-mode record (`kind: "repo"`) has a
-`journal.issue` like any other, and no `number`: link the repo in place of an item. Search open `labels.journal` issues in `journalRepo`, take
-the one created today in `journal.timezone`, and create it with a one-line body if absent.
+`journal.issue` like any other, and no `number`: link the repo in place of an item. Search open
+`labels.journal` issues in `journalRepo`. Take the oldest whose body carries
+`<!-- ops-journal:<today in journal.timezone> -->`, the key the dispatcher writes and matches on.
+Only where no body carries it does the creation date decide. Absent, create one: that label, that
+marker, then a one-line body.
 
 ## The entry
 
