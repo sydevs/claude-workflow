@@ -31,7 +31,7 @@ function snapshot(over = {}) {
   }
 }
 test('ciVerdict: no CI configured is green only when the repo really has none', () => {
-  const empty = { commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: [] } } } }] } }
+  const empty = { checks: [] }
   setRepoWorkflows('t/no-ci', false)
   assert.equal(ciVerdict(empty, 't/no-ci').green, true)
   setRepoWorkflows('t/has-ci', true)
@@ -103,7 +103,7 @@ test('requiredOnly: keeps required contexts, lists red others as advisory, queue
   assert.deepEqual(none.checkRuns.check_runs, [])
 })
 
-test('checksOf: flattens a rollup, and tolerates a PR without one', () => {
+test('checksOf: reads the rows normalizeRest left, and tolerates a PR without any', () => {
   assert.deepEqual(checksOf({}), [])
   const pr = normalizeRest(snapshot({ statuses: { statuses: [{ context: 'ctx', state: 'success' }] } }))
   assert.deepEqual(checksOf(pr), [

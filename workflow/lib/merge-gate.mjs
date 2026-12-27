@@ -132,14 +132,14 @@ export function splitChecks(checks) {
   }
 }
 
-/** One rollup context as a `{name, kind, state}` row. */
+/** One GraphQL rollup context as a `{name, kind, state}` row, for `pr-status.mjs`. */
 export const checkRow = (n) =>
   n.__typename === 'CheckRun'
     ? { name: n.name, kind: 'check', state: n.conclusion || n.status || 'PENDING' }
     : { name: n.context, kind: 'status', state: n.state }
 
-/** Flatten the rollup into rows. */
-export const checksOf = (pr) => (pr?.commits?.nodes?.[0]?.commit?.statusCheckRollup?.contexts?.nodes || []).map(checkRow)
+/** The rows `normalizeRest` left. */
+export const checksOf = (pr) => pr?.checks || []
 
 /**
  * `{ green, reason, running, failing }`.
@@ -243,22 +243,17 @@ export function reviewDecisionFrom(reviews, { authorized = [] } = {}) {
 export function normalizeRest({ pr, checkRuns, statuses, reviews, reviewAuthority }) {
   const checks = [
     ...(checkRuns?.check_runs || []).map((c) => ({
-      __typename: 'CheckRun',
       name: c.name,
-      conclusion: (c.conclusion || '').toUpperCase() || null,
-      status: (c.status || '').toUpperCase(),
+      kind: 'check',
+      state: (c.conclusion || '').toUpperCase() || (c.status || '').toUpperCase() || 'PENDING',
     })),
-    ...(statuses?.statuses || []).map((s) => ({
-      __typename: 'StatusContext',
-      context: s.context,
-      state: (s.state || '').toUpperCase(),
-    })),
+    ...(statuses?.statuses || []).map((s) => ({ name: s.context, kind: 'status', state: (s.state || '').toUpperCase() })),
   ]
 
   return {
     mergeable: pr?.mergeable === false ? 'CONFLICTING' : pr?.mergeable === true ? 'MERGEABLE' : 'UNKNOWN',
     mergeStateStatus: (pr?.mergeable_state || '').toUpperCase(),
     reviewDecision: reviewDecisionFrom(reviews, { authorized: reviewAuthority }),
-    commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: checks } } } }] },
+    checks,
   }
 }
