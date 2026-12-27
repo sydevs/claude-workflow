@@ -130,11 +130,10 @@ async function fromStdin() {
     process.exit(2)
   }
   const results = new Map()
-  for (const [i, body] of (input.bodies || []).entries()) {
+  for (const body of input.bodies || []) {
     const alias = branchAliasFrom(body, input.subdomain)
     if (!alias || results.has(alias)) continue
-    const project = projectFrom(commitAliasFrom(body, input.subdomain))
-    results.set(alias, { url: alias, project, source: `stdin[${i}]` })
+    results.set(alias, { url: alias, project: projectFrom(commitAliasFrom(body, input.subdomain)) })
   }
   if (!results.size) {
     console.error(
