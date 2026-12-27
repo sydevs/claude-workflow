@@ -15,7 +15,7 @@
  * reviewer opens the link days and two pushes later.
  *
  * Reusing that script for the PR body caused SahajAtlasWeb#181 to link
- * `c76da223.sahajatlas.pages.dev` twice. The second time it carried a
+ * the per-commit `c76da223.sahajatlas.pages.dev` twice. The second time it carried a
  * rationale lifted from that script's own header ("these are per-deployment
  * aliases, so they stay pinned to this commit"). Two tools serve two
  * requirements: pinned for the gate, current for the reader. Neither is a
@@ -23,10 +23,7 @@
  *
  * ## Discovered, never constructed
  *
- * Cloudflare LABELS the two hosts, on both platforms it deploys here:
- *
- *   Pages    <strong>Branch Preview URL:</strong></td><td><a href='…'>
- *   Workers  <a href='…'>Branch Preview URL</a>
+ * Cloudflare LABELS the two hosts: `<a href='…'>Branch Preview URL</a>`.
  *
  * So this script reads the alias. It does not derive one. That matters: the
  * documented slug rule (non-alphanumerics to `-`, truncate to 28) is a
@@ -34,11 +31,16 @@
  * first 28 characters would produce one alias, which would resolve 200 and
  * serve the wrong branch. A label cannot collide.
  *
- * Sources, both parsed the same way:
- *   1. the Cloudflare bot's PR comments   — Pages and Workers
- *   2. Cloudflare check-run summaries     — Pages only, and the only working
- *                                           source on SahajAtlasWeb, which gets
- *                                           no commit statuses or deployments
+ * Sources, both parsed the same way: the Cloudflare bot's PR comments, and
+ * Cloudflare check-run summaries.
+ *
+ * ## Only our own account's hosts
+ *
+ * A host is accepted only under `<subdomain>.workers.dev`, the account's
+ * subdomain from `cloudflare.workersSubdomain` in `loop-config.json`. The
+ * caller already keeps only the Cloudflare app's text, but any Worker on any
+ * account gets a `workers.dev` host, so the suffix is what proves the build
+ * is ours.
  *
  * The construction fallback below fires only when neither source carries a
  * labelled alias. Even then, it derives the host from the COMMIT alias it
@@ -54,7 +56,7 @@
  *
  * ## Usage
  *
- *   branch-preview-url.mjs [--json] < {"branch":"…","bodies":["<body>","<summary>"]}
+ *   branch-preview-url.mjs [--json] < {"branch":"…","subdomain":"…","bodies":["<body>","<summary>"]}
  *
  * Exits 1 when no alias can be resolved. That is the "preview pending"
  * case. It is not a cue to fall back to a per-commit alias.
@@ -65,56 +67,41 @@ import { readFileSync } from 'fs'
 const args = process.argv.slice(2)
 const JSON_OUT = args.includes('--json')
 
-const PREVIEW_HOST = /^https:\/\/[a-z0-9.-]+\.(pages|workers)\.dev\/?$/i
-const COMMIT_LABEL = /^[0-9a-f]{8}(?=[-.])/
+const COMMIT_LABEL = /^[0-9a-f]{8}(?=-)/
 
-/**
- * Every `<a href=…>` in a blob, with its text and where it starts. This is
- * enough to answer "which label is this link under" for both markup shapes.
- */
+/** `https://<label>.<subdomain>.workers.dev`, one label before the account's subdomain. */
+export function previewHost(subdomain) {
+  if (!/^[a-z0-9-]+$/i.test(subdomain || '')) throw new Error('subdomain must be the bare workers.dev account label')
+  return new RegExp(`^https://[a-z0-9-]+\\.${subdomain}\\.workers\\.dev/?$`, 'i')
+}
+
+/** Every `<a href=…>` in a blob, with its text. */
 function anchors(body) {
   const out = []
   const re = /<a\s+[^>]*href=['"]([^'"]+)['"][^>]*>(.*?)<\/a>/gis
   let m
-  while ((m = re.exec(body))) out.push({ url: m[1].trim(), text: m[2], at: m.index })
+  while ((m = re.exec(body))) out.push({ url: m[1].trim(), text: m[2] })
   return out
 }
 
-/**
- * The labelled branch alias, or null.
- *
- * Workers wraps the label inside the anchor. Pages puts it in the preceding
- * table cell. Both cases match one rule: use the anchor whose own text says
- * so, or else the first anchor after a cell that does. The second pass is
- * position-based on purpose, not a table parse. Cloudflare can change the
- * row markup, but not the ordering.
- */
-export function branchAliasFrom(body) {
+/** The link whose own text labels it the branch alias, or null. */
+export function branchAliasFrom(body, host) {
   if (!body) return null
-  const links = anchors(body)
-
-  const own = links.find((a) => /branch\s+preview\s+url/i.test(a.text))
-  if (own && PREVIEW_HOST.test(own.url)) return own.url
-
-  for (const label of body.matchAll(/branch\s+preview\s+url/gi)) {
-    const next = links.find((a) => a.at > label.index && PREVIEW_HOST.test(a.url))
-    if (next) return next.url
-  }
-  return null
+  const own = anchors(body).find((a) => /branch\s+preview\s+url/i.test(a.text))
+  return own && host.test(own.url) ? own.url : null
 }
 
 /** The per-deployment alias, kept only to name the project and to build a fallback host. */
-export function commitAliasFrom(body) {
+export function commitAliasFrom(body, host) {
   if (!body) return null
   const links = anchors(body)
   const hit = links.find(
-    (a) => PREVIEW_HOST.test(a.url) && COMMIT_LABEL.test(new URL(a.url).hostname),
+    (a) => host.test(a.url) && COMMIT_LABEL.test(new URL(a.url).hostname),
   )
   return hit ? hit.url : null
 }
 
 /**
- * `sahajatlas` from `c76da223.sahajatlas.pages.dev`.
  * `wemeditate-web` from `c14f4e66-wemeditate-web.contact-c66.workers.dev`.
  *
  * This reads the COMMIT alias, not the branch one. Only the commit alias
@@ -125,8 +112,7 @@ export function commitAliasFrom(body) {
 function projectFrom(commitUrl) {
   if (!commitUrl) return null
   const host = new URL(commitUrl).hostname
-  const rest = host.replace(COMMIT_LABEL, '').replace(/^[-.]/, '')
-  return rest.split('.')[0] || null
+  return host.replace(COMMIT_LABEL, '').replace(/^-/, '').split('.')[0] || null
 }
 
 /** Last resort: the commit alias's host with the branch slug swapped in. */
@@ -140,9 +126,7 @@ function constructFrom(commitUrl, branch) {
     .slice(0, 28)
     .replace(/-+$/, '')
   if (!slug) return null
-  // Preserve the separator Cloudflare used: `.` for Pages, `-` for Workers.
-  const sep = host.match(COMMIT_LABEL) ? host[8] : '.'
-  return `https://${slug}${sep}${host.replace(COMMIT_LABEL, '').replace(/^[-.]/, '')}`
+  return `https://${slug}-${host.replace(COMMIT_LABEL, '').replace(/^-/, '')}`
 }
 
 /** Any HTTP answer proves the host exists. Only a transport failure is fatal. */
@@ -173,11 +157,11 @@ async function report(results) {
 }
 
 /** Parse a set of blobs into `{url → row}`. Shared by both input paths. */
-function collect(blobs, branch) {
+function collect(blobs, branch, host) {
   const results = new Map()
   for (const { source, body } of blobs) {
-    const commit = commitAliasFrom(body)
-    const labelled = branchAliasFrom(body)
+    const commit = commitAliasFrom(body, host)
+    const labelled = branchAliasFrom(body, host)
     const alias = labelled || constructFrom(commit, branch)
     if (!alias || results.has(alias)) continue
     results.set(alias, {
@@ -193,7 +177,7 @@ function collect(blobs, branch) {
 async function fromStdin() {
   const input = JSON.parse(readFileSync(0, 'utf-8'))
   const blobs = (input.bodies || []).map((body, i) => ({ source: `stdin[${i}]`, body }))
-  const results = collect(blobs, input.branch || '')
+  const results = collect(blobs, input.branch || '', previewHost(input.subdomain))
   if (!results.size) {
     console.error(
       'No branch preview alias in the supplied bodies. Pass the Cloudflare bot comment bodies and ' +
