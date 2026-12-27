@@ -49,6 +49,9 @@ Your session URL is `https://claude.ai/code/${CLAUDE_CODE_REMOTE_SESSION_ID/#cse
   GitHub records those.
 - Glyphs: 🔀 merged · 📦 built · 💬 replied · 🧐 reviewed · 🔬 investigated · 🔍 audited ·
   🩹 fixed CI · 🧶 resolved conflicts · ✍️ revised · ⏭️ stopped · 🛑 not started.
+- **Cron mode names no item.** `id` is `<handler>-<journal day>`, `repo` is
+  `<org>/<journalRepo>`, and `number` is `null`. That counts the night under the journal
+  repo, and out of the busiest items.
 - Full `org/repo#N` everywhere. Say `attempt <n>` on the first line when resuming.
 
 Fit it with the script. Never trim by hand:
