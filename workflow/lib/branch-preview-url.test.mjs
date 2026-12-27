@@ -1,9 +1,10 @@
 // node --test workflow/lib/branch-preview-url.test.mjs
 //
-// The script, and review-pr's off-host check, accept a preview only under our
-// own account's workers.dev subdomain. Any Cloudflare account gets a workers.dev host, so these cases
-// are the hosts the suffix has to refuse. The subdomain is the real one, read
-// from loop-config.json, so a malformed value fails here and not at run time.
+// The hosts the account suffix has to refuse.
+// (why: docs/why.md#a-discovered-preview-is-checked-against-our-account)
+//
+// The subdomain is the real one, read from loop-config.json, so a malformed
+// value fails here and not at run time.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { loadLoopConfig } from './config.mjs'

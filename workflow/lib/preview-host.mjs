@@ -97,11 +97,10 @@ export function assertSubdomain(subdomain) {
 
 /**
  * Whether a URL is a preview on our own Cloudflare account: `https:`, one label
- * under `<subdomain>.workers.dev`, no port or credentials. Every Cloudflare
- * account gets a `workers.dev` host, so only the subdomain shows the build is
- * ours. A branch alias is named by Cloudflare, not by us, so this is how a
- * discovered link is checked. A malformed subdomain throws: a broken command
- * is never read as an answer.
+ * under `<subdomain>.workers.dev`, no port or credentials.
+ * (why: docs/why.md#a-discovered-preview-is-checked-against-our-account)
+ *
+ * A malformed subdomain throws: a broken command is never read as an answer.
  */
 export function onAccount(subdomain, url) {
   assertSubdomain(subdomain)
