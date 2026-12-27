@@ -196,7 +196,7 @@ The first derivation of approval counted every login except the bot's own. Four 
 
 ## A review list arrives one page at a time
 
-A review list returns 30 without `per_page`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). A list ending on a page boundary is refused, because truncation drops the newest rows. A session pages every list to its end with `--paginate`.
+A review list returns 30 without `per_page`, and one inline reply is one `COMMENTED` review. SahajCloud#714 had 60, so the loop read a stale `CHANGES_REQUESTED` and declined an approved PR three runs running. The same happened with check runs on SahajAtlasWeb#562 (139 runs, required ones on page 2). Truncation drops the newest rows, so every reader pages a list to its end: a session with `--paginate`, the dispatcher with Octokit's `paginate`.
 
 ## A conflicted PR schedules zero CI runs
 

@@ -1,5 +1,5 @@
 /**
- * Is this PR safe to merge? Is its CI actually green?
+ * Is this PR's CI actually green, and has its reviewer approved it?
  *
  * ## Why this is a script and not a table in a skill
  *
@@ -180,68 +180,6 @@ export function ciVerdict(pr, repo) {
   return { green: true, reason: `${checks.length} check(s) green`, running, failing }
 }
 
-/**
- * `{ verdict: 'MERGE' | 'HOLD', reason, ci }`. Order matters. This reports
- * the first wall the PR hits.
- *
- * `loopMayNotMerge` is checked FIRST. It is not a gate the loop can satisfy.
- * It exists because treating "no CI" as green (#29) had an edge the ticket
- * did not ask for: `claude-workflow` runs no Actions, so an approved PR
- * there would read as green and get merged. Merging there IS the deploy of
- * the instructions every later run executes. This repo is also ticketless
- * now, so review is the only gate its changes pass through.
- */
-export function mergeVerdict(pr, repo, policy = {}) {
-  const unresolved = (pr?.reviewThreads?.nodes || []).filter((t) => !t.isResolved).length
-  const ci = ciVerdict(pr, repo)
-  const name = repo.split('/')[1]
-
-  if ((policy.loopMayNotMerge || []).includes(name))
-    return { verdict: 'HOLD', reason: `${name} is merged by a human, never by the loop`, ci, unresolved }
-  if (pr.isDraft) return { verdict: 'HOLD', reason: 'draft', ci, unresolved }
-  if (pr.reviewsTruncated)
-    return {
-      verdict: 'HOLD',
-      reason:
-        `the ${pr.reviewsCount} reviews given land exactly on a page boundary, so this is probably page 1 of ` +
-        'several — refetch with perPage:100, page until one comes back short, then add "reviewsComplete": true',
-      ci,
-      unresolved,
-    }
-  if (pr.reviewDecision !== 'APPROVED')
-    return { verdict: 'HOLD', reason: `no approving review (${pr.reviewDecision || 'NONE'})`, ci, unresolved }
-  if (unresolved) return { verdict: 'HOLD', reason: `${unresolved} unresolved review thread(s)`, ci, unresolved }
-  if (pr.mergeable === 'CONFLICTING' || pr.mergeStateStatus === 'DIRTY')
-    return { verdict: 'HOLD', reason: 'conflicts with the base branch', ci, unresolved }
-  if (!ci.green) return { verdict: 'HOLD', reason: ci.reason, ci, unresolved }
-  return { verdict: 'MERGE', reason: ci.reason, ci, unresolved }
-}
-
-
-/**
- * Page sizes a review list arrives in. 30 is what `pull_request_read
- * method:get_reviews` returns when the call omits `perPage`; 100 is the API's
- * maximum. A total landing exactly on either boundary cannot be told apart
- * from a first page with more behind it.
- */
-const REVIEW_PAGE_SIZES = [30, 100]
-
-/**
- * Might this review list be page 1 of several?
- *
- * Truncation always hides the NEWEST reviews, and only the newest decides.
- * So a partial list is not a weaker input, it is a wrong one, in both
- * directions: a stale CHANGES_REQUESTED hides a later approval and holds a
- * merge forever, and a stale APPROVED hides a later change request and merges
- * work the reviewer has since rejected. Neither is recoverable by reading
- * more carefully — the answer is simply not in the data. The gate refuses
- * instead of deriving. (why: docs/why.md#a-review-list-arrives-one-page-at-a-time)
- */
-export function reviewsLookTruncated(reviews) {
-  const n = (reviews || []).length
-  return n > 0 && REVIEW_PAGE_SIZES.some((size) => n % size === 0)
-}
-
 /** Review states that carry a decision. `COMMENTED` never changes or clears one. */
 export const STATE_BEARING = new Set(['APPROVED', 'CHANGES_REQUESTED', 'DISMISSED'])
 
@@ -279,10 +217,10 @@ export function reviewDecisionFrom(reviews, { authorized = [] } = {}) {
   // Latest state-bearing review per authorized login.
   const latest = new Map()
   for (const r of reviews || []) {
-    const login = String(r?.user?.login || r?.author?.login || '').toLowerCase()
+    const login = String(r?.user?.login || '').toLowerCase()
     const state = String(r?.state || '').toUpperCase()
     if (!login || !allow.has(login) || !STATE_BEARING.has(state)) continue
-    const at = String(r?.submitted_at || r?.submittedAt || '')
+    const at = String(r?.submitted_at || '')
     const prev = latest.get(login)
     if (!prev || at >= prev.at) latest.set(login, { state, at })
   }
@@ -293,35 +231,16 @@ export function reviewDecisionFrom(reviews, { authorized = [] } = {}) {
 }
 
 /**
- * Build the shape `mergeVerdict` wants from REST reads:
- *   pr         → `pulls/<n>`: draft, mergeable, mergeable_state
+ * The PR as the dispatcher reads it, from REST reads:
+ *   pr         → `pulls/<n>`: mergeable, mergeable_state
  *   checkRuns  → `{ check_runs: [{ name, status, conclusion }] }`
  *   statuses   → `{ statuses: [{ context, state }] }`
- *   threads    → `[{ isResolved }]`, from GraphQL: REST has no thread state.
- *                A thread with no `isResolved` counts as unresolved.
+ *   reviews    → every page of `pulls/<n>/reviews`
  *
- * Pass `reviews` (every page of `pulls/<n>/reviews`) and `reviewAuthority`
- * (`assignment.reviewer`). `reviewDecisionFrom`, above, derives the decision
- * from those and carries the full rationale. An explicit `reviewDecision`
- * still wins. Absent both, the decision is NOT approved: the only error that
- * can merge something bad is one that invents an approval.
- *
- * ⚠ `reviews` must be EVERY page. A page-boundary total is reported as
- * `reviewsTruncated` and refused above, unless the caller passes
- * `reviewsComplete: true` to say it paged to the end itself. That only applies
- * where the decision is DERIVED here: a caller handing over a real
- * `reviewDecision` never reads the list at all.
+ * `reviewAuthority` is `assignment.reviewer`. `reviewDecisionFrom`, above,
+ * derives the decision from those and carries the full rationale.
  */
-export function normalizeRest({
-  pr,
-  checkRuns,
-  statuses,
-  threads,
-  reviews,
-  reviewAuthority,
-  reviewDecision,
-  reviewsComplete,
-}) {
+export function normalizeRest({ pr, checkRuns, statuses, reviews, reviewAuthority }) {
   const checks = [
     ...(checkRuns?.check_runs || []).map((c) => ({
       __typename: 'CheckRun',
@@ -336,21 +255,10 @@ export function normalizeRest({
     })),
   ]
 
-  const derived = !reviewDecision && !pr?.reviewDecision
-
   return {
-    number: pr?.number,
-    title: pr?.title,
-    reviewsCount: (reviews || []).length,
-    reviewsTruncated: derived && reviewsComplete !== true && reviewsLookTruncated(reviews),
-    isDraft: Boolean(pr?.draft ?? pr?.isDraft),
     mergeable: pr?.mergeable === false ? 'CONFLICTING' : pr?.mergeable === true ? 'MERGEABLE' : 'UNKNOWN',
-    mergeStateStatus: (pr?.mergeable_state || pr?.mergeStateStatus || '').toUpperCase(),
-    reviewDecision:
-      reviewDecision || pr?.reviewDecision || reviewDecisionFrom(reviews, { authorized: reviewAuthority }),
-    reviewThreads: {
-      nodes: (threads || []).map((t) => ({ isResolved: t?.isResolved === true })),
-    },
+    mergeStateStatus: (pr?.mergeable_state || '').toUpperCase(),
+    reviewDecision: reviewDecisionFrom(reviews, { authorized: reviewAuthority }),
     commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: checks } } } }] },
   }
 }

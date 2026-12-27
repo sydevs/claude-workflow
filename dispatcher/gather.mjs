@@ -409,7 +409,6 @@ export async function gather(gh, target, config, { now = new Date() } = {}) {
   const proxy = proxyApproves(pr.user?.login, config)
   const normalized = normalizeRest({
     pr, checkRuns, statuses,
-    threads,
     reviews: reviewsShaped,
     reviewAuthority: [config.assignment.reviewer, ...(proxy ? bot : [])],
   })

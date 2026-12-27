@@ -1,78 +1,35 @@
 // node --test workflow/lib/merge-gate.test.mjs
 //
 // Table-driven. The gate's wrong answers were silent and in both directions
-// (see the header of merge-gate.mjs), so each row is one wall the verdict can
-// hit, plus the shapes that must NOT hit it.
+// (see the header of merge-gate.mjs), so each row is one answer it can give,
+// plus the shapes that must NOT give it.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   ciVerdict,
   checksOf,
   latestPerName,
-  mergeVerdict,
   normalizeRest,
   repoHasWorkflows,
   requiredOnly,
   reviewDecisionFrom,
-  reviewsLookTruncated,
   setRepoWorkflows,
 } from './merge-gate.mjs'
 
 const run = (name, conclusion, extra = {}) => ({ name, status: conclusion ? 'completed' : 'in_progress', conclusion, ...extra })
 const review = (login, state, at) => ({ user: { login }, state, submitted_at: at })
-const reviews = (n) => Array.from({ length: n }, (_, i) => review('someone', 'COMMENTED', `2026-01-01T00:00:${String(i % 60).padStart(2, '0')}Z`))
 
 /** A REST-shaped snapshot that is mergeable, with every field overridable. */
 function snapshot(over = {}) {
   return {
-    pr: { number: 7, draft: false, mergeable: true, mergeable_state: 'clean' },
+    pr: { number: 7, mergeable: true, mergeable_state: 'clean' },
     checkRuns: { check_runs: [run('test', 'success')] },
     statuses: { statuses: [] },
-    threads: [],
     reviews: [review('boss', 'APPROVED', '2026-01-01T00:00:00Z')],
     reviewAuthority: ['boss'],
     ...over,
   }
 }
-const verdict = (over, repo = 'sydevs/SahajCloud', policy = {}) => {
-  setRepoWorkflows(repo, over?.__hasWorkflows ?? true)
-  const { __hasWorkflows, ...rest } = over || {}
-  return mergeVerdict(normalizeRest(snapshot(rest)), repo, policy)
-}
-
-test('mergeVerdict: each wall reports its own reason, first wall first', () => {
-  const rows = [
-    ['all clear', {}, 'MERGE', /1 check\(s\) green/],
-    ['draft', { pr: { draft: true, mergeable: true } }, 'HOLD', /draft/],
-    ['no approval', { reviews: [] }, 'HOLD', /no approving review \(NONE\)/],
-    ['changes requested', { reviews: [review('boss', 'CHANGES_REQUESTED', '2026-01-01T00:00:00Z')] }, 'HOLD', /CHANGES_REQUESTED/],
-    ['unresolved thread', { threads: [{ isResolved: true }, { isResolved: false }] }, 'HOLD', /1 unresolved/],
-    ['thread with no isResolved counts as unresolved', { threads: [{}] }, 'HOLD', /1 unresolved/],
-    ['resolved thread', { threads: [{ isResolved: true }] }, 'MERGE', /green/],
-    ['conflicting', { pr: { draft: false, mergeable: false } }, 'HOLD', /conflicts/],
-    ['dirty state', { pr: { draft: false, mergeable: null, mergeable_state: 'dirty' } }, 'HOLD', /conflicts/],
-    ['failing check', { checkRuns: { check_runs: [run('test', 'failure')] } }, 'HOLD', /failing: test/],
-    ['running check', { checkRuns: { check_runs: [run('test', null)] } }, 'HOLD', /still running: test/],
-    ['truncated review page', { reviews: reviews(30) }, 'HOLD', /page boundary/],
-    ['paged to the end', { reviews: [...reviews(29), review('boss', 'APPROVED', '2026-02-01T00:00:00Z')], reviewsComplete: true }, 'MERGE', /green/],
-  ]
-  for (const [name, over, want, reason] of rows) {
-    const v = verdict(over)
-    assert.equal(v.verdict, want, name)
-    assert.match(v.reason, reason, name)
-  }
-})
-
-test('mergeVerdict: a repo on loopMayNotMerge is always HOLD, ahead of every other wall', () => {
-  const policy = { loopMayNotMerge: ['claude-workflow'] }
-  const v = verdict({}, 'sydevs/claude-workflow', policy)
-  assert.equal(v.verdict, 'HOLD')
-  assert.match(v.reason, /merged by a human/)
-  // Same snapshot, another repo: merges. The policy matches the repo name only.
-  assert.equal(verdict({}, 'sydevs/SahajCloud', policy).verdict, 'MERGE')
-  assert.equal(verdict({}, 'other/claude-workflow-fork', policy).verdict, 'MERGE')
-})
-
 test('ciVerdict: no CI configured is green only when the repo really has none', () => {
   const empty = { commits: { nodes: [{ commit: { statusCheckRollup: { contexts: { nodes: [] } } } }] } }
   setRepoWorkflows('t/no-ci', false)
@@ -155,12 +112,6 @@ test('checksOf: flattens a rollup, and tolerates a PR without one', () => {
   ])
 })
 
-test('reviewsLookTruncated: only an exact page boundary is suspect', () => {
-  const rows = [[0, false], [1, false], [29, false], [30, true], [31, false], [60, true], [100, true], [101, false]]
-  for (const [n, want] of rows) assert.equal(reviewsLookTruncated(reviews(n)), want, String(n))
-  assert.equal(reviewsLookTruncated(undefined), false)
-})
-
 test('reviewDecisionFrom: an allowlist decides, and only the latest state-bearing review counts', () => {
   const t = (n) => `2026-01-0${n}T00:00:00Z`
   const rows = [
@@ -173,17 +124,21 @@ test('reviewDecisionFrom: an allowlist decides, and only the latest state-bearin
     ['a comment never clears a decision', [review('boss', 'APPROVED', t(1)), review('boss', 'COMMENTED', t(2))], ['boss'], 'APPROVED'],
     ['dismissal clears an approval', [review('boss', 'APPROVED', t(1)), review('boss', 'DISMISSED', t(2))], ['boss'], null],
     ['any authorized change request blocks', [review('a', 'APPROVED', t(1)), review('b', 'CHANGES_REQUESTED', t(1))], ['a', 'b'], 'CHANGES_REQUESTED'],
-    ['GraphQL spelling', [{ author: { login: 'boss' }, state: 'APPROVED', submittedAt: t(1) }], ['boss'], 'APPROVED'],
     ['no reviews', [], ['boss'], null],
   ]
   for (const [name, list, authorized, want] of rows) assert.equal(reviewDecisionFrom(list, { authorized }), want, name)
 })
 
-test('normalizeRest: an explicit reviewDecision wins, and a snapshot cannot invent an approval', () => {
-  const real = normalizeRest(snapshot({ reviews: [], reviewDecision: 'APPROVED' }))
-  assert.equal(real.reviewDecision, 'APPROVED')
-  assert.equal(real.reviewsTruncated, false, 'a real decision never reads the list')
+test('normalizeRest: the decision comes from the reviews, and a snapshot cannot invent an approval', () => {
+  assert.equal(normalizeRest(snapshot()).reviewDecision, 'APPROVED')
+  assert.equal(normalizeRest(snapshot({ reviews: [] })).reviewDecision, null)
   assert.equal(normalizeRest(snapshot({ reviewAuthority: [] })).reviewDecision, null)
-  assert.equal(normalizeRest(snapshot({ pr: { number: 1, draft: true } })).isDraft, true)
-  assert.equal(normalizeRest(snapshot({ pr: { mergeable: undefined } })).mergeable, 'UNKNOWN')
+  assert.equal(normalizeRest(snapshot({ reviewDecision: 'APPROVED', reviews: [] })).reviewDecision, null)
+})
+
+test('normalizeRest: mergeability maps to the GraphQL spelling the dispatcher reads', () => {
+  const rows = [[true, 'MERGEABLE'], [false, 'CONFLICTING'], [null, 'UNKNOWN'], [undefined, 'UNKNOWN']]
+  for (const [mergeable, want] of rows) assert.equal(normalizeRest(snapshot({ pr: { mergeable } })).mergeable, want, String(mergeable))
+  assert.equal(normalizeRest(snapshot({ pr: { mergeable_state: 'dirty' } })).mergeStateStatus, 'DIRTY')
+  assert.equal(normalizeRest(snapshot({ pr: {} })).mergeStateStatus, '')
 })
