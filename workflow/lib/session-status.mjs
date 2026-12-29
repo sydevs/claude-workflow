@@ -43,7 +43,7 @@ function ownServers(session) {
       port: ports.find((p) => given.has(p)) ?? ports[0],
       cwd: cwd ?? '/',
       // The directory's own name may hold the word.
-      isLibrary: /ladle|storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
+      isLibrary: /storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
     }))
     .sort((a, b) => Number(given.has(b.port)) - Number(given.has(a.port)) || a.port - b.port)
 }
