@@ -344,13 +344,23 @@
           {
             "producer": "SahajCloud",
             "path": "src/lib/atlas/atlas-url-contract.json"
+          },
+          {
+            "producer": "SahajAtlasWeb",
+            "path": "docs/component-rules.md"
+          },
+          {
+            "producer": "SahajAtlasWeb",
+            "path": "eslint.components.js"
           }
         ],
-        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o lib/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts && curl -fsSL --retry 3 -o lib/atlas/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json",
+        "command": "pnpm run types:cms && curl -fsSL --retry 3 -o lib/live-preview/translation-preview.ts https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/livePreview/translationPreview.ts && curl -fsSL --retry 3 -o lib/atlas/atlas-url-contract.json https://raw.githubusercontent.com/sydevs/SahajCloud/main/src/lib/atlas/atlas-url-contract.json && curl -fsSL --retry 3 -o docs/component-rules.md https://raw.githubusercontent.com/sydevs/SahajAtlasWeb/main/docs/component-rules.md && curl -fsSL --retry 3 -o eslint.components.js https://raw.githubusercontent.com/sydevs/SahajAtlasWeb/main/eslint.components.js",
         "paths": [
           "types/payload/payload-types.ts",
           "lib/live-preview/translation-preview.ts",
-          "lib/atlas/atlas-url-contract.json"
+          "lib/atlas/atlas-url-contract.json",
+          "docs/component-rules.md",
+          "eslint.components.js"
         ]
       },
       "SahajAtlasWeb": {

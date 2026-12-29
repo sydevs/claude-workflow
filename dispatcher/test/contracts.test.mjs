@@ -71,6 +71,8 @@ test('the real config carries both directions, and every producer is one of the 
   assert.deepEqual(affectedConsumers(real, 'SahajCloud', ['src/payload-types.ts']).map((c) => c.name), ['WeMeditateWeb', 'SahajAtlasWeb'])
   assert.deepEqual(affectedConsumers(real, 'SahajAtlasWeb', ['src/config/translations/schema.json']).map((c) => c.name), ['SahajCloud'])
   assert.deepEqual(affectedConsumers(real, 'WeMeditateWeb', ['lib/i18n/schema.json']).map((c) => c.name), ['SahajCloud'])
+  // The component rules and their lint: one site owns them, the other copies.
+  for (const path of ['docs/component-rules.md', 'eslint.components.js']) assert.deepEqual(affectedConsumers(real, 'SahajAtlasWeb', [path]).map((c) => c.name), ['WeMeditateWeb'])
   for (const [name, c] of Object.entries(real.contractSync.consumers)) {
     for (const s of c.sources) {
       // A source with no producer, or a misspelled one, would fire no sync and
