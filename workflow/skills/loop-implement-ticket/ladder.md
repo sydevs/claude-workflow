@@ -23,10 +23,10 @@ For each file, function, hook, type, constant or dependency you are about to add
 1. **Does it need to exist?** Skip options and flexibility the ticket did not ask for, and name
    each one in the PR body in one line.
 2. **Is it already in this repo?** A helper, component, service or pattern: use it the way the
-   surrounding code does. **Where the repo has a component library** (`componentLibrary` in its
-   `.claude/workflow.json`), read a component's reference before you build with it:
-   `storybook.list` prints each id, and `storybook.show` one component's props and examples, for
-   an id the list printed. (why: docs/why.md#a-component-is-looked-up-never-invented)
+   surrounding code does. **Where the repo's `componentLibrary.command` names Storybook**, read
+   a component's reference before you build with it: `storybook.list` prints each id, and
+   `storybook.show` one component's props and examples, for an id the list printed.
+   (why: docs/why.md#a-component-is-looked-up-never-invented)
 3. **Does the platform do it?** The framework, the browser, the standard library. A house
    component beats a native widget.
 4. **Does an installed package do it?** Use it. Never add a dependency for a few lines.

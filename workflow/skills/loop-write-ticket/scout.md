@@ -15,8 +15,8 @@ nothing.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it first.
 - `review.scout` and `writing.budgets.reviewReply`: the sizes of what you return.
-- `storybook.list` and `storybook.show`, where the repo has a component library:
-  `componentLibrary` in its `.claude/workflow.json`.
+- `storybook.list` and `storybook.show`, where the repo's `componentLibrary.command` in its
+  `.claude/workflow.json` names Storybook. A library running another tool has neither.
 
 You do not get the reasoning behind the ticket, its thread or a PR, and you do not go looking for
 them. A reason the code and the ticket do not show is not a reason.
