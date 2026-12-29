@@ -57,9 +57,8 @@ the Events response types, and records the source commit in `provenance.json`) f
 on raw.githubusercontent, then strips the module augmentation. A schema change needs three
 steps: `pnpm generate:types` in SahajCloud, merge to `main`, then `pnpm types:cms` in each
 consumer. A consumer pinned to an unmerged branch silently keeps the old shape. Other files are
-copied the same way (the atlas URL contract, the translation-preview module), and WeMeditateWeb
-copies SahajAtlasWeb's component rules and their lint. The full list, and the re-sync the loop
-runs for it, is `contractSync` in `claude-workflow/loop-config.json`.
+copied the same way (the atlas URL contract, the translation-preview module). The full list,
+and the re-sync the loop runs for it, is `contractSync` in `claude-workflow/loop-config.json`.
 
 **API access uses per-client records with roles.** SahajCloud's `Clients` collection issues the
 keys both frontends use, gated by roles such as `sahaj-atlas-client`. Production and local clients
