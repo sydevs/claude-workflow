@@ -41,6 +41,7 @@ session.
 
 - **Reuse before you add**: the repo's own components and helpers, a platform built-in, an installed
   library. Each new file and function must earn its place. Delete what the change makes unused.
+  A repo with a component library prints what it holds: `storybook.list` in `loop-config.json`.
 - **One path, not an old one beside a new one.** Check what is live before you keep anything for
   compatibility. Nothing depends on it → change it everywhere, and say what you checked.
 - **Follow the pattern the repo uses now**, and say so when you find a better one.

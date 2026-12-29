@@ -434,6 +434,10 @@ Five skills wrote or rewrote tickets, each with its own idea of a complete body,
 
 A 2026-12-12 replay found no reviewer prompt catches what the reviewer later flags about existing things, such as a Payload built-in or a generated type, because that needs knowledge of the base. A scout told to challenge the Approach raised about four of the reviewer's nine comments, where one told only to find what exists followed the Approach in seven runs of seven. So the scout runs where the Approach is written and again at build start. Agreement takes the simpler design, and only a disagreement reaches a person.
 
+## A component is looked up, never invented
+
+Rebuilding SahajAtlasWeb's library found what sessions build from the code they happened to read: four looks for an action inside an Alert, a lightbox with buttons of its own, three components drawing one class summary. Storybook 11's `storybook tools` prints a library's components, and one component's props, with no server running. So the scout lists the library, a ticket names the components to use, the builder reads a reference first, and the streamliner checks a new component against the story files. The connector sydevs/claude-workflow#181 first planned was never needed.
+
 ## Related findings share a ticket
 
 SahajAtlasWeb#285 and #286 were filed 18 seconds apart by one review, each naming the other as sibling, so the reviewer paid two triages, PRs and critic rounds for one sitting's judgement. So work one reviewer would judge together shares a ticket by default, each change keeping its own Approach part and criteria. Findings are never dropped or capped.

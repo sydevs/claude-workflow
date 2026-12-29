@@ -27,7 +27,9 @@ Read it, and its callers. Then take the first answer that holds:
 1. **It earns its place.** Kept. Say why in one line: its callers, the ticket line it serves, or
    the reuse it already has.
 2. **Something else does its job** — in the repo, the platform or an installed package. Name the
-   path, the API or the package.
+   path, the API or the package. For a new component, read the repo's story files first,
+   `*.stories.*` in `git ls-tree -r --name-only <head>`: its component library holds one per
+   component. (why: docs/why.md#a-component-is-looked-up-never-invented)
 3. **It has one caller and no second in sight.** Fold it into that caller.
 4. **It is one of several near-copies.** Make one generic helper, where the repo keeps them.
 5. **A simpler shape does the same.** Sketch it.

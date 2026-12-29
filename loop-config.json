@@ -317,8 +317,10 @@
     "retentionDays": 7
   },
   "storybook": {
-    "$comment": "The one Storybook version every library pins.",
-    "version": "10.6.1"
+    "$comment": "The one Storybook version every library pins, and the commands that read a library with no server running.",
+    "version": "11.0.7",
+    "list": "pnpm exec storybook tools docs list --no-attach",
+    "show": "pnpm exec storybook tools docs show --id '{id}' --no-attach"
   },
   "cloudflare": {
     "workersSubdomain": "contact-c66"

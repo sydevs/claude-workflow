@@ -15,6 +15,8 @@ nothing.
 - `review.profilePath`: the reviewer's *Values, ranked*, which is how they weigh whether a piece
   should exist at all. Read it first.
 - `review.scout` and `writing.budgets.reviewReply`: the sizes of what you return.
+- `storybook.list` and `storybook.show`, where the repo has a component library:
+  `componentLibrary` in its `.claude/workflow.json`.
 
 You do not get the reasoning behind the ticket, its thread or a PR, and you do not go looking for
 them. A reason the code and the ticket do not show is not a reason.
@@ -22,11 +24,14 @@ them. A reason the code and the ticket do not show is not a reason.
 ## What exists
 
 1. **Read `docs/stack.md` at the ref**, where the repo has one. It names the tool for each job.
+   **Given `storybook.list`, run it in the checkout too.** It prints each component the library
+   holds, by id, and `storybook.show` prints one component's props and examples, for an id the
+   list printed. (why: docs/why.md#a-component-is-looked-up-never-invented)
 2. **List what the change would add**: each new file, function, component, option, type, constant
    or dependency that the Approach names, or that the change plainly needs.
 3. **For each one, take the first answer that holds**, and prove it from what you read:
    - **The repo already has it, or its near-twin.** Give `path:line`, and how the code around it
-     uses it.
+     uses it. For a component, give its library id.
    - **A generated or copied file already carries it.** `generatedFiles` in the repo's
      `.claude/workflow.json` lists them.
    - **The framework or an installed package does it.** Name the API. Read the package's own
