@@ -48,7 +48,7 @@ against the code:
 
 | It returns | Do |
 | --- | --- |
-| Something that already exists | The Approach names it as the thing to use or extend. |
+| Something that already exists | The Approach names it as the thing to use or extend. A library component goes in the Approach under `### Components to use`, by its id. |
 | A claim the code disproves, in the draft or in a challenge | Correct the draft, or drop the challenge. |
 | A challenge you agree with | The simpler design becomes the Approach. Name the design you dropped, and why, under `## Notes`. |
 | A challenge you do not agree with | A decision, with both designs as its options and yours recommended. |

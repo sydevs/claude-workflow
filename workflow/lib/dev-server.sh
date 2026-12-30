@@ -3,9 +3,8 @@
 #
 #   dev-server.sh [start|stop|restart|status|health|info|logs [n]|teardown] [library]
 #
-# `library` acts on the repo's component library (Ladle, later Storybook)
-# instead of the app. `teardown` stops both, and drops the database. With no
-# command it is `start`.
+# `library` acts on the repo's component library instead of the app.
+# `teardown` stops both, and drops the database. With no command it is `start`.
 #
 # Identity is the git worktree, not the project directory. That is the whole
 # point: /workflow:loop-implement-ticket works in a worktree by default. A server keyed on

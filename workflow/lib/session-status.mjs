@@ -17,13 +17,18 @@ import { fileURLToPath } from 'node:url'
 import { commandOf, listeners, sessionsOf } from './processes.mjs'
 import { SAFE, branchStamps, git, inside, lines, listWorktrees, nearbyRepos, remoteSlug, worktreeStamp } from './stamps.mjs'
 
-/** The ports `dev-server.sh` gave out. A session may run scratch servers beside them. */
+/**
+ * The ports `dev-server.sh` gave out, each against whether it started the
+ * component library. The slug it writes carries that: `dev-server.sh` suffixes
+ * a library's state file with `_library`, whatever tool the repo runs. A
+ * session may run scratch servers beside these.
+ */
 function givenPorts() {
   const dir = join(process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'), 'sydevs-dev-server')
-  const ports = new Set()
+  const ports = new Map()
   for (const f of existsSync(dir) ? readdirSync(dir) : []) {
     try {
-      if (f.endsWith('.json')) ports.add(JSON.parse(readFileSync(join(dir, f), 'utf8')).port)
+      if (f.endsWith('.json')) ports.set(JSON.parse(readFileSync(join(dir, f), 'utf8')).port, f.endsWith('_library.json'))
     } catch {
       // Half written: the next survey reads it.
     }
@@ -38,13 +43,17 @@ function ownServers(session) {
   const sessions = sessionsOf(listening.map((l) => l.pid))
   return listening
     .filter((l) => sessions.get(l.pid) === session)
-    .map(({ pid, ports, cwd }) => ({
+    .map(({ pid, ports, cwd }) => {
       // One server can hold a second port, for hot reloading.
-      port: ports.find((p) => given.has(p)) ?? ports[0],
-      cwd: cwd ?? '/',
-      // The directory's own name may hold the word.
-      isLibrary: /ladle|storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
-    }))
+      const port = ports.find((p) => given.has(p)) ?? ports[0]
+      return {
+        port,
+        cwd: cwd ?? '/',
+        // No state file names a server started by hand, so read its command.
+        // The directory's own name may hold the word: strip it first.
+        isLibrary: given.get(port) ?? /ladle|storybook/.test(commandOf(pid).replaceAll(cwd ?? '/', '')),
+      }
+    })
     .sort((a, b) => Number(given.has(b.port)) - Number(given.has(a.port)) || a.port - b.port)
 }
 
