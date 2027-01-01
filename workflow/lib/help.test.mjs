@@ -32,7 +32,7 @@ test('a prefix says who starts a skill, and hides it from the menu', () => {
   // Read by the cloud routines' prompts until those name the new paths.
   const pointers = ['start-run', 'run-audit']
   for (const { name } of readdirSync(skills, { withFileTypes: true }).filter((d) => d.isDirectory() && !pointers.includes(d.name))) {
-    const isHidden = /^user-invocable: false$/m.test(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'))
+    const isHidden = field(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'), 'user-invocable') === 'false'
     assert.equal(isHidden, /^(loop|nightly|shared)-/.test(name), name)
   }
 })
