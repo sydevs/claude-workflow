@@ -37,7 +37,7 @@ For each finding, in this order:
    runs in production is not worth a PR. Journal it and move on. Reachability beats severity — the
    CVSS score describes the vulnerable code, not our use of it.
 2. **Is a fix available?** No patched version means no PR. Journal it. If the risk is genuinely
-   live, file a `Bug` through `/workflow:loop-write-ticket` in `create` mode, and set its `Hold Until`
+   live, file a `Bug` through `loop-write-ticket` in `create` mode, and set its `Hold Until`
    field to the date the fix is likely, saying why in the body. It reads Hold until then, and
    comes back to a person on that date.
 3. **Read the changelog before you bump.** A major needs its breaking-changes section read and its

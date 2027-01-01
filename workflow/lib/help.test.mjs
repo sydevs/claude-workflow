@@ -2,7 +2,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { OFFERED, ORDER, commands, offered, render } from './help.mjs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { OFFERED, ORDER, commands, field, offered, render } from './help.mjs'
 import { statusOf } from './pr-status.mjs'
 
 test('every command a person can type has a short description', () => {
@@ -30,7 +32,19 @@ test('a prefix says who starts a skill, and hides it from the menu', () => {
   // Read by the cloud routines' prompts until those name the new paths.
   const pointers = ['start-run', 'run-audit']
   for (const { name } of readdirSync(skills, { withFileTypes: true }).filter((d) => d.isDirectory() && !pointers.includes(d.name))) {
-    const isHidden = /^user-invocable: false$/m.test(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'))
+    const isHidden = field(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'), 'user-invocable') === 'false'
     assert.equal(isHidden, /^(loop|nightly|shared)-/.test(name), name)
+  }
+})
+
+test('no skill sends a session to one that nothing can invoke', () => {
+  const root = fileURLToPath(new URL('../skills/', import.meta.url))
+  // Read by path instead, as workflow/skills/AGENTS.md says.
+  for (const file of readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.md'))) {
+    for (const [call, name] of readFileSync(join(root, file), 'utf8').matchAll(/\/workflow:([a-z-]+)/g)) {
+      const skill = readFileSync(join(root, name, 'SKILL.md'), 'utf8')
+      const isClosed = field(skill, 'disable-model-invocation') === 'true' && field(skill, 'user-invocable') === 'false'
+      assert.ok(!isClosed, `${file}: ${call}`)
+    }
   }
 })

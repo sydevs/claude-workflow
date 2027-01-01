@@ -15,7 +15,9 @@
   description and a pre-flight exit instead.
   (why: docs/why.md#finalize-pr-is-the-one-model-invocable-pipeline)
 - **A skill with both flags cannot be invoked at all.** Another skill reads its file by path:
-  `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/<name>/SKILL.md`.
+  `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/<name>/SKILL.md`. A skill a
+  person types uses `../<name>/SKILL.md`, from its own base directory: its `allowed-tools` grant
+  no plain shell, so nothing there expands the variable.
 - **A description is what a person sees in the menu.** Its first sentence says in plain words what
   they get, in 140 characters at most. `help.test.mjs` holds it to that.
 - **Write for one busy reader.** The loop's register lives in `shared-start-run/SKILL.md` *Budgets and

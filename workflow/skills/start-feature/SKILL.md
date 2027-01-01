@@ -48,7 +48,8 @@ checked. Show a summary of ten lines at most, then build.
 Recommend one by size and number of repos:
 
 - **Here**, the default: they see it as it grows, and this session stays busy.
-- **By the loop**: run `/workflow:file-ticket` with the plan. Nothing is seen until the previews are up.
+- **By the loop**: read `../file-ticket/SKILL.md`, from this skill's base directory, and follow it
+  with the plan. Nothing is seen until the previews are up.
   Better for wide work with no look to settle. Never in a repo missing from `loop-config.json` →
   `repos`.
 

@@ -59,7 +59,7 @@ Every other marker stands. One whose condition you cannot settle tonight stands 
 
 Each finding is a ticket. **Never route one as a comment or docs fix**: it is about a limit the
 code carries. `nightly-run`'s proposal rule counts these tickets with the angle's own. Apply it
-before you file, best first. Pass what it allows to `/workflow:loop-write-ticket`, a repo's
+before you file, best first. Pass what it allows to `loop-write-ticket`, a repo's
 findings in one `create` call. Quote each marker at its `file:line`, with the evidence. That
 skill's duplicate hunt and join rule apply.
 

@@ -106,8 +106,9 @@ Transfer only a goal with no children yet. A milestone lives in one repo, and so
 
 ## 4b. A bug or a small ticket
 
-Run `/workflow:loop-write-ticket` in `create` mode with the repo and the intent. It researches the
-code, writes the full implementation ticket, runs **Ask** on it, and files it on the yes.
+Read `../loop-write-ticket/SKILL.md`, from this skill's base directory, and follow its `create` mode
+with the repo and the intent. It researches the code, writes the full implementation ticket, runs
+**Ask** on it, and files it on the yes.
 
 ## Ask — the open questions, then the yes
 

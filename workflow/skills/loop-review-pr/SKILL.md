@@ -71,7 +71,7 @@ Two lenses carry the most weight, in this order:
    of conditions a test already holds — is a `should-fix` on its line.
    (why: docs/why.md#docs-say-what-the-code-cannot)
 2. **Cross-repo contracts.** The couplings live in the workspace guide and
-   `/workflow:loop-implement-roadmap`: generated Payload types flow producer→consumer via `types:cms`,
+   `loop-implement-roadmap`: generated Payload types flow producer→consumer via `types:cms`,
    the embed contract in `SahajAtlasWeb/docs/embedding.md` has two in-tree consumers, API access
    is per-client roles. When the diff touches a contract surface, **read the consumer side** — a
    contract change reviewed only from the producer's side is not reviewed.
