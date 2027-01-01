@@ -51,15 +51,14 @@ word. Judge each marker by the condition it states. Two kinds are findings:
 - **Fired** — the condition holds now, and you can quote the evidence. A ticket, PR, date or
   version it cites is only where to look. **Never call a marker fired because a ticket it cites
   closed.** (why: docs/why.md#a-shortcuts-trigger-is-judged-by-its-own-condition)
-- **No usable trigger** — it names none, or one that can no longer happen. The ticket asks for a
-  trigger that can fire, or for the limit to go.
+- **No usable trigger** — it names none, or one that can no longer happen. Ask for a trigger
+  that can fire, or for the limit to go.
 
 Every other marker stands. One whose condition you cannot settle tonight stands too.
 
 Pass each repo's findings to `/workflow:loop-write-ticket` in one `create` call. Quote each
-marker at its `file:line`, with the evidence. Its duplicate hunt and join rule apply.
-`nightly-run`'s proposal rule caps them together with the angle's findings. Journal what it
-holds back.
+marker at its `file:line`, with the evidence. Its duplicate hunt and join rule apply, and
+`nightly-run`'s proposal rule caps them together with the angle's findings.
 
-Put one line in the journal: per repo, the markers read, fired, and with no usable trigger.
-Never list the markers that stand.
+Put one line in the journal: per repo, the markers read, fired, and with no usable trigger. Name
+each finding the proposal rule held back. Never list the markers that stand.
