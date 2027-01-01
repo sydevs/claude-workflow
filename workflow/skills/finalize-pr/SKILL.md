@@ -148,8 +148,8 @@ altitude. It does not hunt for bugs.
 and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads. **Never give the
 streamliner your plan or the PR body.** Give the hunter the plan and each choice the person
 settled. After `/simplify`'s commit, build each sketch that still holds, and each hunter finding
-marked **Behavioural: no**, in its own commit. One marked **Behavioural: yes** is a step 7c
-decision. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
+marked **Cleanup**, **Bug** or **Wording**, in its own commit. One marked **Trade-off** is a step
+7c decision, however many there are. Name each **Bug** you fixed under the body's `## Summary`. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
 reason.
 
 ### 2. Review — one pass, several lenses
@@ -408,8 +408,8 @@ gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="$(cat title.txt)" -F body
 reviewer reads threads inside the diff they judge, and the ruleset merges nothing while one is
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 
-**Locally, ask the person instead, before step 6**, and build the answer: the hunter's behavioural
-findings and every open decision, in one round, as early as they are known. A question thread is
+**Locally, ask the person instead, before step 6**, and build the answer: the hunter's trade-offs
+and every open decision, in one round, as early as they are known. A question thread is
 the bot's: one posted from a person's account reads as work for the loop.
 
 1. **Ask only a decision a person owns.** Settle every fact yourself first

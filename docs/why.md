@@ -66,7 +66,17 @@ In a month the reviewer wrote about fifty comments asking new code to justify it
 
 ## A fresh reader hunts edge cases
 
-The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan, because a redesign needs intent, and leads with redesign. The critic's run does not, and leads with reachability, because a reader without the builder's reasons can only ask for evidence. A change a person would notice is a question, never a silent fix.
+The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan and the settled choices. The critic's run does not, because a reader without the builder's reasons judges the design itself.
+
+## The hunter starts from the behaviour
+
+The first brief called an edge case a guard, a `?.` or a `catch`, and had the critic's run ask what reaches it. Over 2026-12-31 and 2027-01-01 the owner ran a session of their own on ten PRs to find what it missed. On the five of those the hunter had read and whose session listed its proposals, the critic had raised 3 of 26. The rest were in what the change does, or in code beside the diff: three emails that loaded the same data three ways, a page the fix forgot, nested text a cleanup job never read. Two rules held back what it did find. The profile listed edge cases as territory to leave alone, and the critic could recommend a simpler behaviour only with a count of how rarely it showed. The owner accepted nearly every proposal without one.
+
+Both briefs then read the same commits, one run each, in sessions that saw nothing of the answers. On three PRs the old one found 3 of the owner's 19 proposals and two drafts of this one found 6 and 4. On a fourth, kept out of the tuning, it was 0 and 1 of 4. So this brief is better and still misses most of them: a separate session on a hard PR is not yet redundant.
+
+## A bug is fixed, a trade-off is asked
+
+On 2027-01-01 the owner split the hunter's behaviour changes in two. One that contradicts a written rule has one right answer, so asking only delays it. Every other one is the owner's to choose, with no cap on how many a PR asks, and nothing is built until they answer. The quoted rule is what keeps a preference from passing as a bug.
 
 ## The critic starts before CI is green
 

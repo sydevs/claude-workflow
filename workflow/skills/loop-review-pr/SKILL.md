@@ -76,8 +76,8 @@ Two lenses carry the most weight, in this order:
    is per-client roles. When the diff touches a contract surface, **read the consumer side** — a
    contract change reviewed only from the producer's side is not reviewed.
 
-Flag correctness, tests, and security only when you trip over them, at the bar the loop uses
-everywhere: a finding names a file and a line, or it is not a finding.
+Flag correctness, tests, and security only when you, or the edge-case hunter, trip over them, at
+the bar the loop uses everywhere: a finding names a file and a line, or it is not a finding.
 
 **A real defect the join rule joins to this PR is a finding on it**, so `address-review` folds it
 in — a stale doc this PR should have updated included. On a docs PR, so is every docs finding in
@@ -142,8 +142,9 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 ## Make every new piece earn its place
 
 Two fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
-file the diff grows. The edge-case hunter finds each case a redesign or an accepted difference in
-behaviour would remove. Neither the builder's reasoning nor your own bug-hunt shapes what they find.
+file the diff grows. The edge-case hunter walks each behaviour the diff touches, and its siblings,
+for the cases a better design would remove. Neither the builder's reasoning nor your own bug-hunt
+shapes what they find.
 (why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece,
 docs/why.md#a-fresh-reader-hunts-edge-cases)
 
@@ -161,15 +162,25 @@ docs/why.md#a-fresh-reader-hunts-edge-cases)
    start one streamliner per group of related files instead, grouped by import and directory,
    each group under `review.streamline.splitLines`.
 3. **Check every finding against the code.** Drop a sketch that loses a caller or cuts what the
-   ladder's *Never remove* holds, and a sketch or a **Behavioural: no** finding that changes
-   behaviour a test pins: the test is the cheapest detector of a mislabelled one.
+   ladder's *Never remove* holds, and a sketch that changes behaviour a test pins: the test is the
+   cheapest detector of a mislabelled one. A **Cleanup** that does so is a **Trade-off**, and so is
+   a **Bug** whose quoted rule does not say what the finding claims.
    Drop one the PR body's *Notes for reviewer* already rejects with a fact the code confirms.
+   **Never drop a hunter finding for its size, for sitting outside the diff, or because nobody
+   counted how often the case occurs.**
 4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
-   a `should-fix` led by the word **Streamline**, and so is a hunter finding marked
-   **Behavioural: no**, led by **Simplify**. One marked **Behavioural: yes** is a question thread
-   shaped as `/workflow:finalize-pr` step 7c says: the kept behaviour as A, the simpler as B, and
-   B recommended only with evidence of how rarely the difference shows. A piece the streamliner
-   kept gets no thread. *What was checked* gives each one's two counts.
+   a `should-fix` led by the word **Streamline**. A piece the streamliner kept gets no thread. A
+   hunter finding goes by its kind:
+   - **Cleanup**, **Bug** and **Wording** are each a `should-fix`, led by **Simplify**, **Bug** or
+     **Wording**. `address-review` builds them without asking, so a **Bug** thread quotes the rule
+     it breaks. (why: docs/why.md#a-bug-is-fixed-a-trade-off-is-asked)
+   - **Trade-off** is a question thread, shaped as `/workflow:finalize-pr` step 7c says and
+     measured with `--kind comment`: the kept behaviour as A, the simpler one as B. Say which cases
+     B removes, and who would see what. **Recommend the one that leaves less to maintain**, and A
+     only with the harm B does. Post every one that holds, the one that removes most first.
+
+   *What was checked* gives the streamliner's two counts, the behaviours the hunter walked, and its
+   count of each kind.
 
 ## Give a second opinion on each open question
 
@@ -203,7 +214,8 @@ and this review should not want to: approval is the reviewer's.
 repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `event:
 "COMMENT"`, the body, and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
 
-End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`. Anchor every finding to a line **inside a
+End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`,
+a question thread excepted. Anchor every finding to a line **inside a
 diff hunk**, the unchanged context lines of a hunk included. The call refuses any line outside
 one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
 assessment, which is where it reads better anyway.
@@ -216,8 +228,8 @@ assessment, which is where it reads better anyway.
 2. **Findings**, ranked `blocker` / `should-fix` / `consider`, one line each, pointing at its
    inline thread.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's
-   and the edge-case hunter's counts, the consumer sides followed, the queries run, with
-   enough evidence that a clean verdict is checkable. A clean report with no evidence of reading
+   counts, the behaviours the edge-case hunter walked and its counts, the consumer sides followed,
+   the queries run, with enough evidence that a clean verdict is checkable. A clean report with no evidence of reading
    is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
@@ -252,7 +264,7 @@ the header is the idempotency key on this path only. Journal that you used the f
 - **One review per PR, ever**, unless `flags.onDemand`. An existing critic review on arrival —
   led by `review.bodyHeader` — means stop and report that nothing was posted.
 - **Starting review threads is this skill's exclusive channel**, except question threads, whose
-  root carries `review.questionMarker`. Start one only for a behavioural edge case. Answer the
+  root carries `review.questionMarker`. Start one only for the hunter's trade-offs. Answer the
   builder's only with one second opinion each. Every
   other reply belongs to `address-review`.
 - **Never wait.** Submit, journal, unlock, end. (why: docs/why.md#push-and-end)
