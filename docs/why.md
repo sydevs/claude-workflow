@@ -70,7 +70,11 @@ The streamliner asks whether a piece should exist, never whether a case inside o
 
 ## The hunter starts from the behaviour
 
-The first brief called an edge case a guard, the profile told the critic to leave edge cases alone, and a simpler behaviour needed a count of how rarely it showed. On five PRs the owner re-read over 2026-12-31 and 2027-01-01, the critic had raised 3 of their 26 proposals. The rest sat in what the change does or beside the diff. A replay found this brief better and still missing most, so a separate session on a hard PR is not yet redundant.
+The first brief called an edge case a guard, the profile told the critic to leave edge cases alone, and a simpler behaviour needed a count of how rarely it showed. On five PRs the owner re-read over 2026-12-31 and 2027-01-01, the critic had raised 3 of their 26 proposals. The rest sat in what the change does or beside the diff.
+
+## Two hunters start from two ends
+
+Replayed on three PRs, a start from the guards found 3 of the owner's 19 proposals and a start from the behaviour found 6, with none in common. With both, and a design named before a case is dropped, the same PRs gave 9, and two fresh PRs 6 of 8 against 0. Of the 13 still missed over six PRs, 11 were on a dismissed list, some with a false reason. So the critic reads it.
 
 ## A bug is fixed, a trade-off is asked
 

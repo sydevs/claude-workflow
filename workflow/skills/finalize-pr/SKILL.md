@@ -146,11 +146,11 @@ altitude. It does not hunt for bugs.
 **Streamline and hunt edge cases too, on a `FULL` diff.** Do steps 1 to 3 of `loop-review-pr`'s
 *Make every new piece earn its place*, with `--head HEAD`, `--config` as *Review scope* passes it,
 and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads. **Never give the
-streamliner your plan or the PR body.** Give the hunter the plan and each choice the person
-settled. After `/simplify`'s commit, build each sketch that still holds, and each hunter finding
-marked **Cleanup**, **Bug** or **Wording**, in its own commit, and read those commits for bugs too.
-One marked **Trade-off** is a step 7c decision, however many there are. Name
-each one you drop or they decline under the body's *Notes for reviewer*, with its reason.
+streamliner your plan or the PR body.** Give each hunter the plan and each choice the person
+settled. After `/simplify`'s commit, build each sketch that still holds and is no trade-off, and
+each hunter finding marked **Cleanup**, **Bug** or **Wording**, in its own commit, and read those
+commits for bugs too. A **Trade-off** is a step 7c decision, however many there are. Name each one
+you drop or they decline under the body's *Notes for reviewer*, with its reason.
 
 ### 2. Review — one pass, several lenses
 
@@ -408,7 +408,7 @@ gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="$(cat title.txt)" -F body
 reviewer reads threads inside the diff they judge, and the ruleset merges nothing while one is
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 
-**Locally, ask the person instead, before step 6**, and build the answer: the hunter's trade-offs
+**Locally, ask the person instead, before step 6**, and build the answer: each Trade-off
 and every open decision, in one round, as early as they are known. A question thread is
 the bot's: one posted from a person's account reads as work for the loop.
 
@@ -416,9 +416,9 @@ the bot's: one posted from a person's account reads as work for the loop.
    (shared-format-ticket's *Decisions, facts, and open questions*).
 2. **Recommend the option that leaves less to maintain**, even when it makes this PR bigger.
    (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) **Build it.** The branch
-   is then complete whatever the answer, and any other answer costs one commit. **A hunter's
-   trade-off is the exception: build nothing until the person answers.** Lead its thread with
-   **Trade-off**, and say which cases the simpler design removes and who would see what.
+   is then complete whatever the answer, and any other answer costs one commit. **A
+   Trade-off from step 1 is the exception: build nothing until the person answers.** Lead its
+   thread with **Trade-off**, and say which cases the simpler design removes and who would see what.
    (why: docs/why.md#a-bug-is-fixed-a-trade-off-is-asked)
 3. **Never ask twice.** A thread whose root carries `review.questionMarker` and asks the same
    thing already asks it.

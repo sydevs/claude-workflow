@@ -76,7 +76,7 @@ Two lenses carry the most weight, in this order:
    is per-client roles. When the diff touches a contract surface, **read the consumer side** — a
    contract change reviewed only from the producer's side is not reviewed.
 
-Flag correctness, tests, and security only when you, or the edge-case hunter, trip over them, at
+Flag correctness, tests, and security only when you, or an edge-case hunter, trip over them, at
 the bar the loop uses everywhere: a finding names a file and a line, or it is not a finding.
 
 **A real defect the join rule joins to this PR is a finding on it**, so `address-review` folds it
@@ -141,27 +141,29 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 
 ## Make every new piece earn its place
 
-Two fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
-file the diff grows. The edge-case hunter walks each behaviour the diff touches, and its siblings,
-for the cases a better design would remove. Neither the builder's reasoning nor your own bug-hunt
-shapes what they find.
+Three fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
+file the diff grows. Two edge-case hunters look for the cases a better design would remove: one
+starts from the behaviour the diff changes and its siblings, one from the guards. Neither
+the builder's reasoning nor your own bug-hunt shapes what they find.
 (why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece,
-docs/why.md#a-fresh-reader-hunts-edge-cases)
+docs/why.md#a-fresh-reader-hunts-edge-cases, docs/why.md#two-hunters-start-from-two-ends)
 
 1. **List the pieces** once you have the diff:
    `node "${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/lib/new-pieces.mjs" --base origin/main
    --head origin/<branch> --json --config <claude-workflow>/loop-config.json`, from the attached
-   checkout. On a bare `NONE`, start only the hunter, and say so in *What was checked*. A
+   checkout. On a bare `NONE`, start only the hunters, and say so in *What was checked*. A
    `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
    place.
-2. **Start both before gather step 4**, so they run while you read: one `Task` with
-   `loop-review-pr/streamliner.md` as its brief, and one with `loop-review-pr/edge-cases.md`.
-   Give each the checkout path, the ticket body (a ticketless PR's title), `review.profilePath`
-   and `writing.budgets.reviewReply`, the streamliner the script's JSON, and the hunter the range.
+2. **Start all three before gather step 4**, in one message, so they run while you read: one `Task`
+   with `loop-review-pr/streamliner.md` as its brief, and two with `loop-review-pr/edge-cases.md`,
+   one told **Start: behaviour** and one **Start: guards**. Give each the checkout path, the
+   ticket body (a ticketless PR's title), `review.profilePath` and `writing.budgets.reviewReply`, the streamliner the script's JSON, and each hunter the range.
    **Never give either the PR body, a thread or the change outline.** When the JSON says `split`,
    start one streamliner per group of related files instead, grouped by import and directory,
    each group under `review.streamline.splitLines`.
-3. **Check every finding against the code.**
+3. **Check every finding against the code**, and every line under a hunter's *Dismissed*: one whose
+   fact is false, or is no fact against the design, is a finding. Give it a kind as `edge-cases.md`
+   defines them.
    - **Drop** a sketch that loses a caller or cuts what the ladder's *Never remove* holds, one the
      PR body's *Notes for reviewer* rejects with a fact the code confirms, and one that reopens a
      choice the body records as settled or a question thread already asks.
@@ -171,13 +173,13 @@ docs/why.md#a-fresh-reader-hunts-edge-cases)
    - **Two findings that ask for one change are one**, and a **Trade-off** if either is.
    - **Never drop a hunter finding for its size, or because nobody counted how often it occurs.**
      One outside the diff goes by the join rule.
-4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
-   a `should-fix` led by the word **Streamline**. A piece the streamliner kept gets no thread. A
-   hunter finding goes by its kind:
+4. **Post each finding that holds on the line it names, sketch included.** A piece the
+   streamliner kept gets no thread. Each finding goes by its kind, whoever found it:
+   - **A streamliner sketch** that is no Trade-off is a `should-fix` led by the word **Streamline**.
    - **Cleanup**, **Bug** and **Wording** are each a `should-fix`, led by its kind. A **Bug** quotes
      the rule it breaks.
    - **Trade-off** is a question thread, as `/workflow:finalize-pr` step 7c shapes one. Ask every
-     one that holds, in the hunter's order.
+     one that holds, the one that removes most cases first.
 
 ## Give a second opinion on each open question
 
@@ -215,7 +217,8 @@ repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `
 
 End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`,
 a question with `--kind comment`. Anchor every finding to a line **inside a diff hunk**, the
-unchanged context lines of a hunk included. The call refuses any line outside one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
+unchanged context lines of a hunk included. The call refuses any line outside one. Never
+move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
 assessment, which is where it reads better anyway.
 
 **The body, in this order, starting with `review.bodyHeader` as its first line:**
@@ -226,9 +229,9 @@ assessment, which is where it reads better anyway.
 2. **Findings**, ranked `blocker` / `should-fix` / `consider`, one line each, pointing at its
    inline thread. Questions share one line: how many, one per thread.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's and
-   the edge-case hunter's counts, the consumer sides followed, the queries run, with enough
-   evidence that a clean verdict is checkable: with no hunter finding, name the behaviours it
-   walked. A clean report with no evidence of reading is not a review.
+   each edge-case hunter's counts, the consumer sides followed, the queries run, with enough
+   evidence that a clean verdict is checkable: with no hunter finding, name what each
+   read. A clean report with no evidence of reading is not a review.
    (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
@@ -267,7 +270,7 @@ the header is the idempotency key on this path only. Journal that you used the f
 - **One review per PR, ever**, unless `flags.onDemand`. An existing critic review on arrival —
   led by `review.bodyHeader` — means stop and report that nothing was posted.
 - **Starting review threads is this skill's exclusive channel**, except question threads, whose
-  root carries `review.questionMarker`. Start one only for the hunter's trade-offs. Answer the
+  root carries `review.questionMarker`. Start one only for a Trade-off. Answer the
   builder's only with one second opinion each. Every
   other reply belongs to `address-review`.
 - **Never wait.** Submit, journal, unlock, end. (why: docs/why.md#push-and-end)

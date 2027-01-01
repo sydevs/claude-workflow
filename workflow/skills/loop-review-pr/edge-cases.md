@@ -9,10 +9,14 @@ bind you too, except that:
   `.claude/workflow.json` names.
 - **From the builder only**, you also get its plan and the choices the person settled. A settled
   choice is not yours to reopen.
+- You are told one start: **behaviour** or **guards**. Another hunter has the other, so take yours to
+  its end and leave theirs alone. (why: docs/why.md#two-hunters-start-from-two-ends)
+- *Never*'s ban on machinery and tests does not cover a **Bug**'s fix, or a redesign that leaves less
+  to maintain.
 - A piece that should not exist at all is the streamliner's. Yours is the case inside a piece that
   should.
 
-## Start from the behaviour, not from the guards
+## Start: behaviour
 
 (why: docs/why.md#the-hunter-starts-from-the-behaviour)
 
@@ -32,10 +36,27 @@ bind you too, except that:
 4. **Check what the other side guarantees** before you call a case real or dead: the schema, the
    validator, the library's own source in `node_modules`, the producer repo where it is attached.
    Name what you read, and mark a guarantee you could not read **unchecked**.
-5. **Settle every case you wrote down.** It is a finding, or you can name what makes it impossible or
-   already right. "As intended" and "rare" settle nothing.
-6. **Only then read the guards**: each `?.`, `??`, `catch`, retry, special value, branch on a type,
-   and test that pins one. Ask what sends it that input.
+
+## Start: guards
+
+1. **List the code that exists for an input, state or order other than the common one**: a guard, a
+   fallback, a `?.` or `??`, a `catch`, a retry, a branch on a type, a flag, a special value, an
+   empty or legacy shape, a step that must come before another, a comment that warns, a test that
+   pins one. Read the whole of each touched function, not only the hunk.
+2. **Name the real input that reaches each**: a caller, a type, a stored shape, a platform event.
+   Read the schema, the validator or the library's source that decides it, and mark what you could
+   not read **unchecked**.
+3. **Ask what put each one there**: which other line, value or order makes it necessary.
+
+## Settle every case
+
+**Code that handles a case correctly is not settled.** For each case you wrote down, name the
+design under which nobody would have to handle it, then ask what that design costs:
+
+- It leaves less to maintain → a finding, even where today's answer is right.
+- It adds more than it removes, or a fact rules it out → dismissed. Write down the design and that
+  fact. "Correct", "as intended", "rare" and "already so before the diff" are not facts that rule
+  one out.
 
 ## Remove the cause, not the case
 
@@ -61,8 +82,8 @@ siblings that answer one case differently are a cause**: sketch the one owner bo
   the diff counts where shared-format-ticket's join rule joins it.
 - **Trade-off**: a simpler design you can sketch, under which somebody would see a different result,
   and no written rule says which is right. **When unsure, it is this one.** Say who sees what, and
-  how often where you can show it, else "frequency unknown". A case you would leave as it is, or a
-  design that adds more than it removes, is not one.
+  how often where you can show it, else "frequency unknown". A design that adds more than it removes
+  is not one.
 - **Wording**: a comment, guide sentence or name that is false, or that would lead a reader to the
   wrong belief. Quote it, say what is true, and give the replacement, or delete it where the code
   already says it. Text that is only clumsy is not a finding.
@@ -71,5 +92,8 @@ siblings that answer one case differently are a cause**: sketch the one owner bo
 
 Each entry as `streamliner.md` returns one, led by its kind, plus the cases it removes. A finding
 on a sibling outside the diff takes the changed line it belongs with, and names the sibling's path.
-Put the one that removes most first, and never trim the list to keep it short. End with the
-behaviours you walked and a count of each kind.
+Put the one that removes most first, and never trim the list to keep it short.
+
+Then **Dismissed**: one line per case you settled without a finding, with its `path:line`, the design
+that would remove it, and the fact against that design. End with the behaviours or guards you read
+and a count of each kind.

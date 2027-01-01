@@ -165,9 +165,10 @@
   this, spelling and casing included. Naming is value 4.
 - **Test coverage volume.** No "add more tests" comment appears anywhere in the history.
 - **Performance micro-optimisation.** Never raised except where it is really a simplicity issue.
-- **A missing guard that breaks no stated rule.** They never ask for one more check, and accept
-  dropping a validation when it buys simplicity — "We don't need the 4000-char validation if it lets us simplify the
-  implementation" ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)).
+- **A missing guard that breaks no stated rule.** They never ask for one more check, and
+  accept dropping a validation when it buys simplicity — "We don't need the 4000-char validation if
+  it lets us simplify the implementation"
+  ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)).
 
 ## How they decide
 
