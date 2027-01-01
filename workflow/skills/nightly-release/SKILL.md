@@ -59,8 +59,7 @@ newer than the last semver tag, or `gh api repos/<org>/SahajAtlasWordpress/relea
 progress is not a failure yet.
 
 - **Never** bump again over it. A second bump stacks another unreleased version on the first.
-- File one Bug ticket in SahajAtlasWordpress through the `create` mode of
-  `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`. Name the version,
+- File one Bug ticket in SahajAtlasWordpress through `loop-write-ticket` in `create` mode. Name the version,
   the failed `Release` run's link, and the fix: make that run pass, then
   re-run it. It is a defect you tripped over, so no proposal ceiling applies.
 - **Search first**, open and closed, for a ticket naming `v<header>`. Open: comment only when the

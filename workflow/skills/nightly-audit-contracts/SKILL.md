@@ -101,10 +101,9 @@ carries it from there. Name the source you checked it against in the body.
 
 **File a ticket only when the code may be the wrong side** — when the document describes what a
 host needs and the code does something else, which is right is a decision, not a sync. Then file
-through the `create` mode of
-`${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`, never by hand,
-typed as shared-format-ticket says. An open roadmap ticket it clearly serves is the parent, under shared-format-ticket's attach rule. Never file
-a roadmap ticket. (why: docs/why.md#one-author-writes-every-implementation-ticket)
+through `loop-write-ticket` in `create` mode, never by hand, typed as shared-format-ticket says. An
+open roadmap ticket it clearly serves is the parent, under shared-format-ticket's attach rule. Never
+file a roadmap ticket. (why: docs/why.md#one-author-writes-every-implementation-ticket)
 Set priority by who is hurt: `High` for a wrong embed guide (it breaks integrations we do not
 control), lower where only our own code reads the contract.
 

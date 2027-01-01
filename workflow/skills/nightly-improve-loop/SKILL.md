@@ -202,8 +202,7 @@ next author reads it:
   `.gitconfig` and the rest of the list in `AGENTS.md`. The prompt stalls an unattended run until
   its lease expires. Propose the change instead.
 - **Anything structural** — new tooling, a hook, a workflow change, anything beyond prose — is a
-  proposal ticket in that repo instead, filed through the `create` mode of
-  `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`,
+  proposal ticket in that repo instead, filed through `loop-write-ticket` in `create` mode,
   under `ceilings.maxOpenProposals` like every audit proposal. The
   dispatcher derives its Status.
 
