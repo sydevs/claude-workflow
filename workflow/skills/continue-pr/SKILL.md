@@ -33,7 +33,7 @@ Start it and link to what the PR changes. Then say in a few lines: what it does,
 | Failing CI | Read the failing log, reproduce it, fix the cause. Never re-run a red check in hope. |
 | Conflicts | Merge the base. Keep what both sides meant, and ask where they contradict. |
 | Review threads | Take each one: fix it, or say with evidence why not. Ask about a real choice. |
-| A review | Give a fresh `Task` agent the diff and the checks in `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-review-pr/SKILL.md`, and nothing of this conversation. It posts nothing. Fix the clear findings and ask about the rest. |
+| A review | Give a fresh `Task` agent the diff and the checks in `../loop-review-pr/SKILL.md` (from this skill's base directory), and nothing of this conversation. It posts nothing. Fix the clear findings and ask about the rest. |
 
 - **Reply to each thread you settled and resolve it**, with `gh api graphql`'s
   `resolveReviewThread` on the thread `id` its `reviewThreads` query returns. A reply from a person

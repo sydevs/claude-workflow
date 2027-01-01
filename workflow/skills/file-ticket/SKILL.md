@@ -106,10 +106,10 @@ Transfer only a goal with no children yet. A milestone lives in one repo, and so
 
 ## 4b. A bug or a small ticket
 
-Read `${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md` and follow
-its `create` mode with the repo and the intent. Read it by path: neither the Skill tool nor the
-person can start it. It researches the code, writes the full implementation ticket, runs **Ask** on
-it, and files it on the yes.
+Read `../loop-write-ticket/SKILL.md`, from this skill's base directory, and follow its `create` mode
+with the repo and the intent. Read it by path: neither the Skill tool nor the person can start it.
+It researches the code, writes the full implementation ticket, runs **Ask** on it, and files it on
+the yes.
 
 ## Ask — the open questions, then the yes
 

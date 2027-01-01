@@ -30,9 +30,10 @@ retired repositories. Every hand-written query carries `is:issue` or `is:pr`, an
 node <claude-workflow>/workflow/skills/nightly-run/calendar.mjs
 ```
 
-It prints tonight's `skill`, and for `nightly-audit-code` its `family` and `angle`. Invoke that skill,
-passing `family` and `angle` to `nightly-audit-code`. A `null` skill means skip. **Invoke each of its
-`chores` first, in order:** weekly upkeep that the proposal rule below does not cap.
+It prints tonight's `skill`, and for `nightly-audit-code` its `family` and `angle`. Read
+`${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/<skill>/SKILL.md` and follow it, passing
+`family` and `angle` to `nightly-audit-code`. A `null` skill means skip. **Read and follow each of its
+`chores` the same way first, in order:** weekly upkeep that the proposal rule below does not cap.
 (why: docs/why.md#a-weekly-chore-takes-no-audits-night) Never re-derive the day or the angle by hand: the script is the one reader of
 `auditCalendar` and `auditAngles`. Name each chore, the
 audit and its angle, each with its one-line verdict, in the journal entry.

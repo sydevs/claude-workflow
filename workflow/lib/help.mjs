@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url'
 const SKILLS = join(dirname(fileURLToPath(import.meta.url)), '..', 'skills')
 
 /** A single-line frontmatter value, unquoted, or null. */
-const field = (text, key) =>
+export const field = (text, key) =>
   text.split(/^---$/m)[1]?.match(new RegExp(`^${key}:[ \\t]*(.+)$`, 'm'))?.[1].trim().replace(/^(['"])(.*)\1$/, '$2').replaceAll("''", "'") ?? null
 
 export const STARTERS = ['start-change', 'start-feature', 'continue-pr']
