@@ -42,7 +42,7 @@ re-checks, and things we maintain that someone else already does.
 when to lift it, and nothing else reads that condition again. In each repo `repos` lists:
 
 ```bash
-git grep -n -A3 'shortcut:'
+git grep -n 'shortcut:'
 ```
 
 Leave out the code-comments rule and its copies, test fixtures, and prose that only mentions the
