@@ -209,7 +209,7 @@ next author reads it:
 
 **A recurring theme across the week's work** — the same kind of finding, request or friction on
 two or more distinct days, which no single ticket owns — may become a **Roadmap ticket proposal**.
-Apply `/workflow:file-ticket`'s steps 2 and 4a.1–2: search for a duplicate goal and a contrary
+Apply `file-ticket`'s steps 2 and 4a.1–2: search for a duplicate goal and a contrary
 decision first, then write the plain-language roadmap template in `/workflow:shared-format-ticket`, in the
 repo that skill places the goal in. Skip its Ask: nobody is there to answer, so each decision
 stays an open question with options. It counts under `ceilings.maxOpenProposals`, and it lands as a bot proposal that nothing
