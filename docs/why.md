@@ -70,13 +70,11 @@ The streamliner asks whether a piece should exist, never whether a case inside o
 
 ## The hunter starts from the behaviour
 
-The first brief called an edge case a guard, a `?.` or a `catch`, and had the critic's run ask what reaches it. Over 2026-12-31 and 2027-01-01 the owner ran a session of their own on ten PRs to find what it missed. On the five of those the hunter had read and whose session listed its proposals, the critic had raised 3 of 26. The rest were in what the change does, or in code beside the diff: three emails that loaded the same data three ways, a page the fix forgot, nested text a cleanup job never read. Two rules held back what it did find. The profile listed edge cases as territory to leave alone, and the critic could recommend a simpler behaviour only with a count of how rarely it showed. The owner accepted nearly every proposal without one.
-
-Both briefs then read the same commits, one run each, in sessions that saw nothing of the answers. On three PRs the old one found 3 of the owner's 19 proposals and two drafts of this one found 6 and 4. On a fourth, kept out of the tuning, it was 0 and 1 of 4. So this brief is better and still misses most of them: a separate session on a hard PR is not yet redundant.
+The first brief called an edge case a guard, the profile told the critic to leave edge cases alone, and a simpler behaviour needed a count of how rarely it showed. On five PRs the owner re-read over 2026-12-31 and 2027-01-01, the critic had raised 3 of their 26 proposals. The rest sat in what the change does or beside the diff. A replay found this brief better and still missing most, so a separate session on a hard PR is not yet redundant.
 
 ## A bug is fixed, a trade-off is asked
 
-On 2027-01-01 the owner split the hunter's behaviour changes in two. One that contradicts a written rule has one right answer, so asking only delays it. Every other one is the owner's to choose, with no cap on how many a PR asks, and nothing is built until they answer. The quoted rule is what keeps a preference from passing as a bug.
+On 2027-01-01 the owner split the hunter's behaviour changes in two. One that contradicts a written rule has one right answer, so asking only delays it. Any other is theirs to choose, with no cap on how many a PR asks, and nothing is built until they answer. So the critic never settles one by agreeing. The quoted rule keeps a preference from passing as a bug.
 
 ## The critic starts before CI is green
 

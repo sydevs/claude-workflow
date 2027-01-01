@@ -148,8 +148,8 @@ altitude. It does not hunt for bugs.
 and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads. **Never give the
 streamliner your plan or the PR body.** Give the hunter the plan and each choice the person
 settled. After `/simplify`'s commit, build each sketch that still holds, and each hunter finding
-marked **Cleanup**, **Bug** or **Wording**, in its own commit. One marked **Trade-off** is a step
-7c decision, however many there are. Name each **Bug** you fixed under the body's `## Summary`. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
+marked **Cleanup**, **Bug** or **Wording**, in its own commit, and read those commits for bugs too.
+One marked **Trade-off** is a step 7c decision, however many there are. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
 reason.
 
 ### 2. Review — one pass, several lenses
@@ -216,7 +216,7 @@ CONTENT=$(jq -r '.securityReview.contentPattern // empty' .claude/workflow.json)
 
 - **Match** → run the built-in `/security-review` over the diff, triage and fix it as in step 2.
   `security-guidance` already flagged issues at edit time. This is the branch-level sweep.
-  **Run it after step 1's commit**, never beside `/simplify`: it takes no target and reads the
+  **Run it, and this check again, after step 1's last commit**, never beside `/simplify`: it takes no target and reads the
   worktree `/simplify` is editing. (why: docs/why.md#the-reviews-run-while-simplify-does)
 - **No match** → skip, and say so in the report.
 
@@ -416,7 +416,10 @@ the bot's: one posted from a person's account reads as work for the loop.
    (shared-format-ticket's *Decisions, facts, and open questions*).
 2. **Recommend the option that leaves less to maintain**, even when it makes this PR bigger.
    (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) **Build it.** The branch
-   is then complete whatever the answer, and any other answer costs one commit.
+   is then complete whatever the answer, and any other answer costs one commit. **A hunter's
+   trade-off is the exception: build nothing until the person answers.** Lead its thread with
+   **Trade-off**, and say which cases the simpler design removes and who would see what.
+   (why: docs/why.md#a-bug-is-fixed-a-trade-off-is-asked)
 3. **Never ask twice.** A thread whose root carries `review.questionMarker` and asks the same
    thing already asks it.
 4. **Post every new question in one review**: `gh api -X POST
@@ -426,7 +429,8 @@ the bot's: one posted from a person's account reads as work for the loop.
    for the reviewer, one per thread.`, plus `identity.commentMarker`. Never open it with
    `review.bodyHeader`, which marks the critic's review.
 5. **Shape each question as shared-format-ticket's options:** the question in bold, then options A, B…,
-   each with what it implies, the recommended one first and marked as built. End with `Reply
+   each with what it implies, the recommended one first, and the one the branch holds marked
+   **built**. End with `Reply
    with a letter, or your own answer.`, then `review.questionMarker`, then
    `identity.commentMarker`. Measure it with `--kind comment`.
 6. **If GitHub refuses the review call**, post the questions as one PR comment in the

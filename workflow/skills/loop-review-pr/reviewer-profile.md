@@ -131,14 +131,12 @@
 6. **An edge case is designed away, not handled.** They ask for it by name — "Is there any way we
    could eliminate this edge case?"
    ([SahajAtlasWeb#666](https://github.com/sydevs/SahajAtlasWeb/pull/666)) — and give up a
-   behaviour for it. Over 2026-12-31 and 2027-01-01 they ran a separate session on ten PRs this
-   review had read, to find such cases, and took nearly every proposal: one loader for three
-   emails that each loaded the same data another way
+   behaviour for it: one loader for three emails that each loaded the same data another way
    ([SahajCloud#1476](https://github.com/sydevs/SahajCloud/pull/1476)), one locale for a widget
    that had two ([SahajAtlasWeb#768](https://github.com/sydevs/SahajAtlasWeb/pull/768)), one
    guarded redirect for three routes
-   ([WeMeditateWeb#453](https://github.com/sydevs/WeMeditateWeb/pull/453)). So propose the
-   simpler behaviour and say who would notice.
+   ([WeMeditateWeb#453](https://github.com/sydevs/WeMeditateWeb/pull/453)). Propose the simpler
+   behaviour, and say who would notice.
 
 ## What they flag most often
 
@@ -167,10 +165,9 @@
   this, spelling and casing included. Naming is value 4.
 - **Test coverage volume.** No "add more tests" comment appears anywhere in the history.
 - **Performance micro-optimisation.** Never raised except where it is really a simplicity issue.
-- **A missing guard.** They never ask for one more check, and accept dropping a validation when it
+- **A missing guard that breaks no stated rule.** They never ask for one more check, and accept dropping a validation when it
   buys simplicity — "We don't need the 4000-char validation if it lets us simplify the
-  implementation" ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)). A design that
-  removes the case is the opposite, and value 6 wants it.
+  implementation" ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)).
 
 ## How they decide
 
