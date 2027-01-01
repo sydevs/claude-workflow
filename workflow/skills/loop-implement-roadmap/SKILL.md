@@ -58,8 +58,9 @@ resumed run continues from it.
 
 ## 4. Absorb, then file
 
-Follow `adoption.md` for every existing ticket. Then file each new child by running
-`/workflow:loop-write-ticket` in `create` mode in its own subagent (Task). Give it:
+Follow `adoption.md` for every existing ticket. Then file each new child in its own
+subagent (Task), which reads and follows the `create` mode of
+`${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`. Give it:
 
 - the repo;
 - every part of the goal that lands in that repo;

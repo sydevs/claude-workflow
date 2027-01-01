@@ -55,7 +55,8 @@ as fixed. Reopen it with new evidence — that beats a second ticket.
 
 ## Filing
 
-File through `/workflow:loop-write-ticket` in create mode, never by hand.
+File through the `create` mode of
+`${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`, never by hand.
 (why: docs/why.md#one-author-writes-every-implementation-ticket) Type `Bug`. Set priority by
 consequence: `Critical` for data loss or a security path, `High` for a broken user journey,
 `Medium` for a degraded one, `Low` for a logged error nobody experiences.

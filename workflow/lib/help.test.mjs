@@ -1,7 +1,9 @@
 // node --test workflow/lib/help.test.mjs
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { OFFERED, ORDER, commands, offered, render } from './help.mjs'
 import { statusOf } from './pr-status.mjs'
 
@@ -32,5 +34,20 @@ test('a prefix says who starts a skill, and hides it from the menu', () => {
   for (const { name } of readdirSync(skills, { withFileTypes: true }).filter((d) => d.isDirectory() && !pointers.includes(d.name))) {
     const isHidden = /^user-invocable: false$/m.test(readFileSync(new URL(`${name}/SKILL.md`, skills), 'utf8'))
     assert.equal(isHidden, /^(loop|nightly|shared)-/.test(name), name)
+  }
+})
+
+test('no skill sends a session to one that nothing can invoke', () => {
+  const root = fileURLToPath(new URL('../skills/', import.meta.url))
+  const both = /^disable-model-invocation: true$[\s\S]*^user-invocable: false$/m
+  const closed = readdirSync(root).filter((name) => {
+    const file = join(root, name, 'SKILL.md')
+    return existsSync(file) && both.test(readFileSync(file, 'utf8').split('\n---')[0])
+  })
+  assert.ok(closed.includes('loop-write-ticket'))
+  // Read by path instead, as workflow/skills/AGENTS.md says.
+  const call = new RegExp(`/workflow:(${closed.join('|')})\\b`, 'g')
+  for (const file of readdirSync(root, { recursive: true }).filter((f) => f.endsWith('.md'))) {
+    assert.deepEqual(readFileSync(join(root, file), 'utf8').match(call) ?? [], [], file)
   }
 })

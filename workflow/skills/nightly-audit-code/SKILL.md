@@ -50,7 +50,8 @@ trust in the rest of your findings.
 
 ## Filing a ticket
 
-**File through `/workflow:loop-write-ticket` in create mode, never by hand.**
+**File through the `create` mode of
+`${CLAUDE_PLUGIN_ROOT:-<claude-workflow>/workflow}/skills/loop-write-ticket/SKILL.md`, never by hand.**
 (why: docs/why.md#one-author-writes-every-implementation-ticket) Risk files a `Bug` for a defect
 and a `Task` for the rest. Experience and hygiene set the type by the work, usually `Task`. Set
 priority by consequence, honestly: most findings are `Medium` or `Low`, and inflating one makes

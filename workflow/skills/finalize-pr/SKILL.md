@@ -13,7 +13,7 @@ docs sync → push → open or refresh the PR, a draft where the loop works → 
 **Running it is the signal to push.** CI, the critic, the reviewer request, and the merge are
 events the dispatcher acts on after you end. (why: docs/why.md#push-and-end)
 
-Phase 3 of Implement → Adjust → **Finalize**. `/workflow:loop-implement-ticket` calls this at the end. You also
+Phase 3 of Implement → Adjust → **Finalize**. `loop-implement-ticket` calls this at the end. You also
 run it directly once you are happy with a batch of local-only Adjust-phase commits — it turns
 un-pushed commits into one pushed PR and one CI run.
 
