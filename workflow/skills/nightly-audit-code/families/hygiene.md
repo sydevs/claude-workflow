@@ -57,9 +57,10 @@ condition it states. Two kinds are findings:
 
 Every other marker stands. One whose condition you cannot settle tonight stands too.
 
-Pass each repo's findings to `/workflow:loop-write-ticket` in one `create` call. Quote each
-marker at its `file:line`, with the evidence. Its duplicate hunt and join rule apply, and
-`nightly-run`'s proposal rule caps them together with the angle's findings.
+Each finding is a ticket. **Never route one as a comment or docs fix**: it is about a limit the
+code carries. Pass each repo's findings to `/workflow:loop-write-ticket` in one `create` call.
+Quote each marker at its `file:line`, with the evidence. Its duplicate hunt and join rule apply,
+and `nightly-run`'s proposal rule caps them together with the angle's findings.
 
 Put one line in the journal: per repo, the markers read, fired, and with no usable trigger. Name
 each finding the proposal rule held back. Never list the markers that stand.
