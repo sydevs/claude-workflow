@@ -559,6 +559,10 @@ Reviewer asks were deferred as "Filed as #960" or "Not in this PR" (SahajCloud#9
 
 Of 255 bot PRs in the eight weeks to 2026-10-20, 32 merged at 30 lines or fewer, mostly copied-contract re-syncs and docs-only PRs, each with its own review. So a docs or test fix goes into the PR the run already holds, and a contract re-sync is a commit on the consumer PR built beside the producer.
 
+## A shortcut's trigger is judged by its own condition
+
+A hand review on 2026-12-31 read about ninety markers. Triggers had fired unnoticed: SahajCloud's invitation token kind 16 days past its removal date (`src/plugins/login/token.ts`), its Lectures preview exemption six weeks after sydevs/WeMeditateWeb#287 closed, and SahajAtlasWeb's country-code caveat after SahajCloud began requiring the code. Three more could never fire as written. SahajCloud's `ExpireEvents.ts` only looked fired: its cited ticket is closed, but 29 production rows need the backfill until 2027-03-11. So an agent judges each marker's own condition, and no script lists them by issue state (owner decision, 2026-12-31).
+
 # The Status lifecycle
 
 ## Status is derived, never read
