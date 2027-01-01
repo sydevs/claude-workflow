@@ -55,7 +55,7 @@ condition it states. Two kinds are findings:
 - **No usable trigger** — it names none, or one that can no longer happen. Ask for a trigger
   that can fire, or for the limit to go.
 
-Every other marker stands. One whose condition you cannot settle tonight stands too.
+Every other marker stands. One whose condition you cannot settle tonight stands as unsettled.
 
 Each finding is a ticket. **Never route one as a comment or docs fix**: it is about a limit the
 code carries. `nightly-run`'s proposal rule counts these tickets with the angle's own. Apply it
@@ -63,5 +63,6 @@ before you file, best first. Pass what it allows to `/workflow:loop-write-ticket
 findings in one `create` call. Quote each marker at its `file:line`, with the evidence. That
 skill's duplicate hunt and join rule apply.
 
-Put one line in the journal: per repo, the markers read, fired, and with no usable trigger. Name
-each finding the proposal rule held back. Never list the markers that stand.
+Put one line in the journal: per repo, the markers read, fired, with no usable trigger, and
+unsettled. Name each unsettled marker at its `file:line`, with what settling it needs, and each
+finding the proposal rule held back. Never list the markers that stand.
