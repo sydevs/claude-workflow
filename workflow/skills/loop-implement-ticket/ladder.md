@@ -40,7 +40,8 @@ For each file, function, hook, type, constant or dependency you are about to add
   shared code.
 - Code you move or merge keeps its validation and error handling.
 - Between options of equal size, take the one that is correct on edge cases.
-- A known limit you accept gets `shortcut: <the limit>, <when to upgrade>` beside it.
+- A known limit you accept gets `shortcut: <the limit>, <when to upgrade>` beside it, with a
+  trigger a later reader can check: a ticket, a date, a version, or a condition in the code.
 
 **Never remove** validation at a trust boundary, error handling that prevents data loss, security,
 accessibility, or anything the ticket or the reviewer asked for. **Never add** machinery nobody

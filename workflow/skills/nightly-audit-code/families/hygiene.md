@@ -35,3 +35,34 @@ re-checks, and things we maintain that someone else already does.
   argued it.
 - **Best practice research** — compare one area against current upstream guidance for its
   framework version (Payload, Vike, React, Tailwind). File only a gap with a concrete cost.
+
+## Every hygiene night: `shortcut:` triggers
+
+**Always read every `shortcut:` marker, whatever tonight's angle.** A marker names a limit and
+when to lift it, and nothing else reads that condition again. In each repo `repos` lists:
+
+```bash
+git grep -n 'shortcut:'
+```
+
+Leave out the code-comments rule and its copies, test fixtures, and prose that only mentions the
+word. The grep only finds a marker: read its whole comment before you judge it. Judge each by the
+condition it states. Two kinds are findings:
+
+- **Fired** — the condition holds now, and you can quote the evidence. A ticket, PR, date or
+  version it cites is only where to look. **Never call a marker fired because a ticket it cites
+  closed.** (why: docs/why.md#a-shortcuts-trigger-is-judged-by-its-own-condition)
+- **No usable trigger** — it names none, or one that can no longer happen. Ask for a trigger
+  that can fire, or for the limit to go.
+
+Every other marker stands. One whose condition you cannot settle tonight stands as unsettled.
+
+Each finding is a ticket. **Never route one as a comment or docs fix**: it is about a limit the
+code carries. `nightly-run`'s proposal rule counts these tickets with the angle's own. Apply it
+before you file, best first. Pass what it allows to `/workflow:loop-write-ticket`, a repo's
+findings in one `create` call. Quote each marker at its `file:line`, with the evidence. That
+skill's duplicate hunt and join rule apply.
+
+Put one line in the journal: per repo, the markers read, fired, with no usable trigger, and
+unsettled. Name each unsettled marker at its `file:line`, with what settling it needs, and each
+finding the proposal rule held back. Never list the markers that stand.

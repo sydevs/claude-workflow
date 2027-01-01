@@ -21,7 +21,8 @@ angle by hand. Name the family and the angle in the journal.
 ## Choosing where to look
 
 Do **not** sweep all five repos — that produces shallow findings everywhere. Pick the one or two
-areas where this angle has the most purchase, and say why in the journal. Read
+areas where this angle has the most purchase, and say why in the journal. Hygiene's `shortcut:`
+check is the one exception: it reads every repo, every hygiene night. Read
 `families/<family>.md` (`risk.md`, `experience.md`, `hygiene.md`) for where each angle pays.
 Always useful:
 
