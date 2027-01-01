@@ -46,7 +46,8 @@ git grep -n -A3 'shortcut:'
 ```
 
 Leave out the code-comments rule and its copies, test fixtures, and prose that only mentions the
-word. Judge each marker by the condition it states. Two kinds are findings:
+word. The grep only finds a marker: read its whole comment before you judge it. Judge each by the
+condition it states. Two kinds are findings:
 
 - **Fired** — the condition holds now, and you can quote the evidence. A ticket, PR, date or
   version it cites is only where to look. **Never call a marker fired because a ticket it cites
