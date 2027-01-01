@@ -149,8 +149,8 @@ and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads.
 streamliner your plan or the PR body.** Give the hunter the plan and each choice the person
 settled. After `/simplify`'s commit, build each sketch that still holds, and each hunter finding
 marked **Cleanup**, **Bug** or **Wording**, in its own commit, and read those commits for bugs too.
-One marked **Trade-off** is a step 7c decision, however many there are. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
-reason.
+One marked **Trade-off** is a step 7c decision, however many there are. Name
+each one you drop or they decline under the body's *Notes for reviewer*, with its reason.
 
 ### 2. Review — one pass, several lenses
 
@@ -216,8 +216,8 @@ CONTENT=$(jq -r '.securityReview.contentPattern // empty' .claude/workflow.json)
 
 - **Match** → run the built-in `/security-review` over the diff, triage and fix it as in step 2.
   `security-guidance` already flagged issues at edit time. This is the branch-level sweep.
-  **Run it, and this check again, after step 1's last commit**, never beside `/simplify`: it takes no target and reads the
-  worktree `/simplify` is editing. (why: docs/why.md#the-reviews-run-while-simplify-does)
+  **Run it, and this check again, after step 1's last commit**, never beside
+  `/simplify`: it takes no target and reads the worktree `/simplify` is editing. (why: docs/why.md#the-reviews-run-while-simplify-does)
 - **No match** → skip, and say so in the report.
 
 ### 4. Lean gate

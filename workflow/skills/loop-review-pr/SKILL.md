@@ -214,8 +214,8 @@ repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `
 "COMMENT"`, the body, and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
 
 End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`,
-a question with `--kind comment`. Anchor every finding to a line **inside a diff hunk**, the unchanged context lines of a hunk included. The call refuses any line outside
-one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
+a question with `--kind comment`. Anchor every finding to a line **inside a diff hunk**, the
+unchanged context lines of a hunk included. The call refuses any line outside one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
 assessment, which is where it reads better anyway.
 
 **The body, in this order, starting with `review.bodyHeader` as its first line:**
@@ -228,7 +228,8 @@ assessment, which is where it reads better anyway.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's and
    the edge-case hunter's counts, the consumer sides followed, the queries run, with enough
    evidence that a clean verdict is checkable: with no hunter finding, name the behaviours it
-   walked. A clean report with no evidence of reading is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
+   walked. A clean report with no evidence of reading is not a review.
+   (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
 budget does not charge the marker, so dropping it buys no room and `budget.mjs` refuses the body.
@@ -253,7 +254,8 @@ own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks 
 First post each finding and question as its own thread, with `gh api -X POST
 repos/<org>/<repo>/pulls/<n>/comments` and its `commit_id`, `path`, `line` and `side`: an issue
 comment opens no thread, so nothing would build or ask it. Then fall back to **one PR issue
-comment** carrying the identical body, and any finding GitHub refused as `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
+comment** carrying the identical body, and any finding GitHub refused as `file:line` in prose. **Measure
+it as `reviewBody` still** — the budget follows the artifact, not
 the path that posts it. First scan the PR's issue comments for one of yours led by
 `review.bodyHeader`, the arrival read's second call, to check for an existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
 the header is the idempotency key on this path only. Journal that you used the fallback.
