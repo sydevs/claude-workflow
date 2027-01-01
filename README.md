@@ -142,7 +142,7 @@ One check of the code every night at 08:00 UTC. What it finds becomes a ticket o
 | Wednesday | Errors that visitors hit in production |
 | Thursday | Experience. One each week: speed, accessibility, translations, consistency, search engines |
 | Friday | Writes the changelog and opens the release pull request |
-| Saturday | Tidiness. One each week: needless complexity, comments, unused code, wrong docs, a library that could replace our code |
+| Saturday | Tidiness. One each week: needless complexity, comments, unused code, wrong docs, a library that could replace our code. Every week: whether a shortcut noted in the code is now due to be fixed |
 | Sunday | How the loop itself did this week, and what to change about it |
 
 A serious security alert in a library doesn't wait for Monday. It is checked every day.
