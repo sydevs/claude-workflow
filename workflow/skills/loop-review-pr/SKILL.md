@@ -255,14 +255,16 @@ own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks 
 
 ## If GitHub refuses the review call
 
-First post each finding and question as its own thread, with `gh api -X POST
-repos/<org>/<repo>/pulls/<n>/comments` and its `commit_id`, `path`, `line` and `side`: an issue
-comment opens no thread, so nothing would build or ask it. Then fall back to **one PR issue
-comment** carrying the identical body, and any finding GitHub refused as `file:line` in prose. **Measure
-it as `reviewBody` still** — the budget follows the artifact, not
-the path that posts it. First scan the PR's issue comments for one of yours led by
-`review.bodyHeader`, the arrival read's second call, to check for an existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
-the header is the idempotency key on this path only. Journal that you used the fallback.
+First scan the PR's issue comments for one of yours led by `review.bodyHeader`, the arrival read's
+second call: an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so it is this
+path's only idempotency key, and one already there means a prior attempt posted the fallback. Then
+post **one PR issue comment** carrying the identical body, and any finding GitHub refused as
+`file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
+the path that posts it. **The comment goes before the threads:** a run that died between them would
+leave no key, and the next attempt would re-post every thread. Last, post each finding and question
+as its own thread, with `gh api -X POST repos/<org>/<repo>/pulls/<n>/comments` and its `commit_id`,
+`path`, `line` and `side` — an issue comment opens no thread, so nothing would build or ask it.
+Journal that you used the fallback.
 
 ## Hard rules
 
