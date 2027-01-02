@@ -1,7 +1,8 @@
 # Reviewer profile — how Ardnived reviews
 
-> This is a living document. `loop-review-pr` reads it at review time. Only the
-> Sunday `nightly-improve-loop` survey refines it, and only on recurring evidence. It was seeded on 2026-09-02
+> This is a living document. `loop-review-pr` reads it at review time. Two sources refine it and no
+> other: the Sunday `nightly-improve-loop` survey, on recurring evidence, and the owner, directly.
+> Every edit carries its date. It was seeded on 2026-09-02
 > from the reviewer's full review history across the five sydevs repos: 55 inline review comments,
 > 32 reviews, 33 PR-conversation comments. Two caveats apply permanently. `claude-workflow` PRs
 > merge **without formal reviews** — the repo is ticketless, so feedback arrives in PR comments and
@@ -128,6 +129,15 @@
    ([SahajAtlasWeb#181](https://github.com/sydevs/SahajAtlasWeb/pull/181)) — and UI changes are
    reviewed as product: exact copy rewrites supplied, banner placement corrected twice, a
    competing element suppressed "to avoid overwhelming the interface" (same PR).
+6. **An edge case is designed away, not handled.** Owner, 2027-01-01. They ask for it by name —
+   "Is there any way we could eliminate this edge case?"
+   ([SahajAtlasWeb#666](https://github.com/sydevs/SahajAtlasWeb/pull/666)) — and give up a
+   behaviour for it: one loader for three emails that each loaded the same data another way
+   ([SahajCloud#1476](https://github.com/sydevs/SahajCloud/pull/1476)), one locale for a widget
+   that had two ([SahajAtlasWeb#768](https://github.com/sydevs/SahajAtlasWeb/pull/768)), one
+   guarded redirect for three routes
+   ([WeMeditateWeb#453](https://github.com/sydevs/WeMeditateWeb/pull/453)). Propose the simpler
+   behaviour, and say who would notice.
 
 ## What they flag most often
 
@@ -156,8 +166,9 @@
   this, spelling and casing included. Naming is value 4.
 - **Test coverage volume.** No "add more tests" comment appears anywhere in the history.
 - **Performance micro-optimisation.** Never raised except where it is really a simplicity issue.
-- **Defensive edge-case handling.** They accept dropping a validation when it buys simplicity —
-  "We don't need the 4000-char validation if it lets us simplify the implementation"
+- **A missing guard that breaks no stated rule.** Owner, 2027-01-01. They never ask for one more
+  check, and accept dropping a validation when it buys simplicity — "We don't need the 4000-char
+  validation if it lets us simplify the implementation"
   ([SahajCloud#653](https://github.com/sydevs/SahajCloud/pull/653)).
 
 ## How they decide

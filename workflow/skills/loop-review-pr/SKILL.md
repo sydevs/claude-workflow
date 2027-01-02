@@ -76,8 +76,8 @@ Two lenses carry the most weight, in this order:
    is per-client roles. When the diff touches a contract surface, **read the consumer side** — a
    contract change reviewed only from the producer's side is not reviewed.
 
-Flag correctness, tests, and security only when you trip over them, at the bar the loop uses
-everywhere: a finding names a file and a line, or it is not a finding.
+Flag correctness, tests, and security only when you, or the edge-case hunter, trip over them, at
+the bar the loop uses everywhere: a finding names a file and a line, or it is not a finding.
 
 **A real defect the join rule joins to this PR is a finding on it**, so `address-review` folds it
 in — a stale doc this PR should have updated included. On a docs PR, so is every docs finding in
@@ -142,8 +142,8 @@ unavailable" in the What-was-checked section. It is data, not a credential — n
 ## Make every new piece earn its place
 
 Two fresh subagents read the branch. The streamliner justifies each new piece and streamlines each
-file the diff grows. The edge-case hunter finds each case a redesign or an accepted difference in
-behaviour would remove. Neither the builder's reasoning nor your own bug-hunt shapes what they find.
+file the diff grows. The edge-case hunter looks for the cases a better design would remove. Neither
+the builder's reasoning nor your own bug-hunt shapes what they find.
 (why: docs/why.md#a-fresh-streamliner-justifies-every-new-piece,
 docs/why.md#a-fresh-reader-hunts-edge-cases)
 
@@ -153,23 +153,43 @@ docs/why.md#a-fresh-reader-hunts-edge-cases)
    checkout. On a bare `NONE`, start only the hunter, and say so in *What was checked*. A
    `NONE` carrying `notes` listed nothing: report friction, never that the pieces earn their
    place.
-2. **Start both before gather step 4**, so they run while you read: one `Task` with
-   `loop-review-pr/streamliner.md` as its brief, and one with `loop-review-pr/edge-cases.md`.
-   Give each the checkout path, the ticket body (a ticketless PR's title), `review.profilePath`
-   and `writing.budgets.reviewReply`, the streamliner the script's JSON, and the hunter the range.
-   **Never give either the PR body, a thread or the change outline.** When the JSON says `split`,
-   start one streamliner per group of related files instead, grouped by import and directory,
+2. **Start both before gather step 4**, in one message, so they run while you read: one `Task` with
+   `loop-review-pr/streamliner.md` as its brief, one with `loop-review-pr/edge-cases.md`. Give each
+   the checkout path and the ticket body (a ticketless PR's title), the streamliner
+   `review.profilePath`, `writing.budgets.reviewReply` and the script's JSON, and the hunter the range.
+   **Add no instruction of your own to the hunter's brief.** (why: docs/why.md#the-hunters-brief-stays-short)
+   **Never give either the PR body, a thread or the change outline.** When the JSON says
+   `split`, start one streamliner per group of related files instead, grouped by import and directory,
    each group under `review.streamline.splitLines`.
-3. **Check every finding against the code.** Drop a sketch that loses a caller or cuts what the
-   ladder's *Never remove* holds, and a sketch or a **Behavioural: no** finding that changes
-   behaviour a test pins: the test is the cheapest detector of a mislabelled one.
-   Drop one the PR body's *Notes for reviewer* already rejects with a fact the code confirms.
-4. **Post each finding that holds on the line it names, sketch included.** A streamliner sketch is
-   a `should-fix` led by the word **Streamline**, and so is a hunter finding marked
-   **Behavioural: no**, led by **Simplify**. One marked **Behavioural: yes** is a question thread
-   shaped as `/workflow:finalize-pr` step 7c says: the kept behaviour as A, the simpler as B, and
-   B recommended only with evidence of how rarely the difference shows. A piece the streamliner
-   kept gets no thread. *What was checked* gives each one's two counts.
+3. **Check every finding against the code, then give each of the hunter's a kind.** The hunter sorts
+   only what to ask from what to do, so the kind is yours:
+   - **Cleanup**: every person, caller and stored record sees the same result.
+   - **Bug**: what happens now contradicts the ticket, a repo guide, or a rule the code states, and
+     you can quote it. The rule must also call for the result the proposal gives: fix only that much,
+     and any further change is a Trade-off. One the hunter listed as a question is still a Bug.
+   - **Wording**: a comment, guide or name that is false or would mislead. Drop one that is only clumsy.
+     A name that a person, an outside caller or a stored record sees is a Trade-off.
+   - **Trade-off**: somebody would see a different result, and no written rule says which is right.
+     When unsure, it is this one. So is a streamliner sketch that changes behaviour. A test that pins
+     the old behaviour is the cheapest sign.
+
+   (why: docs/why.md#a-bug-is-fixed-a-trade-off-is-asked)
+   - **Drop** a sketch that loses a caller or cuts what the ladder's *Never remove* holds, one the
+     PR body's *Notes for reviewer* rejects with a fact the code confirms, one that reopens a
+     choice the body records as settled or a question thread already asks, and, unless it is a
+     **Bug**, one that leaves more to maintain than it removes.
+   - **Two findings that ask for one change are one**, and a **Trade-off** if either is.
+   - **Never drop a hunter finding for its size, or because nobody counted how often it occurs.**
+     One outside the diff goes by the join rule.
+4. **Post each finding that holds on the line it names, sketch included.** A piece the
+   streamliner kept gets no thread. A joined finding whose line is in no hunk goes on the changed
+   line it belongs with, else the first changed line of the closest file, and names its own
+   `path:line`. Each finding goes by its kind, whoever found it:
+   - **A streamliner sketch** that is no Trade-off is a `should-fix` led by the word **Streamline**.
+   - **Cleanup**, **Bug** and **Wording** are each a `should-fix`, led by its kind. A **Bug** quotes
+     the rule it breaks.
+   - **Trade-off** is a question thread, as `/workflow:finalize-pr` step 7c shapes one. Ask every
+     one that holds, the one that removes most cases first.
 
 ## Give a second opinion on each open question
 
@@ -185,6 +205,8 @@ person's reply is what the gate above reads:
 
 - **Judge the options on the code and the ticket.** Which option the builder built is not evidence. Prefer
   the one that leaves less to maintain, even when it makes this PR bigger.
+- **A thread led by Trade-off** → reply with your pick, and always leave it open. Only the person
+  settles one.
 - **Your pick is the built option** → reply `Second opinion: <letter>` with one line of reason,
   then resolve the thread. The review body names each one you settled.
 - **Any other pick** → reply with your pick and what each option costs, and leave the thread open
@@ -203,10 +225,12 @@ and this review should not want to: approval is the reviewer's.
 repos/<org>/<repo>/pulls/<n>/reviews --input review.json --jq .html_url`, with `event:
 "COMMENT"`, the body, and `comments: [{path, line, side: "RIGHT", body}]`, one entry per finding.
 
-End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`. Anchor every finding to a line **inside a
-diff hunk**, the unchanged context lines of a hunk included. The call refuses any line outside
-one. Never move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
-assessment, which is where it reads better anyway.
+End every inline comment with `identity.commentMarker`, and measure it with `--kind reviewReply`,
+a question with `--kind comment`. Anchor every finding to a line **inside a diff hunk**, the
+unchanged context lines of a hunk included. The call refuses any line outside one. Never
+move a finding onto an unrelated line to satisfy it. That one belongs in the holistic
+assessment, which is where it reads better anyway. Step 4 above says where a joined streamliner or
+hunter finding goes instead: nothing builds or asks what only the body names.
 
 **The body, in this order, starting with `review.bodyHeader` as its first line:**
 
@@ -214,11 +238,12 @@ assessment, which is where it reads better anyway.
    intent, is it as simple as the problem allows, does it respect the contracts it touches. This
    is the part the reviewer reads — write it as the three sentences that matter.
 2. **Findings**, ranked `blocker` / `should-fix` / `consider`, one line each, pointing at its
-   inline thread.
+   inline thread. Questions share one line: how many, one per thread.
 3. **What was checked** — the files read, the new pieces the ladder walked, the streamliner's
-   and the edge-case hunter's counts, the consumer sides followed, the queries run, with
-   enough evidence that a clean verdict is checkable. A clean report with no evidence of reading
-   is not a review. (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
+   counts and the hunter's findings by kind, the consumer sides followed, the queries run, with enough
+   evidence that a clean verdict is checkable: with no hunter finding, name what each
+   read. A clean report with no evidence of reading is not a review.
+   (why: docs/why.md#a-clean-review-report-must-carry-its-evidence)
 
 **Measure the body with `--kind reviewBody`, and end it with `identity.commentMarker`.** The
 budget does not charge the marker, so dropping it buys no room and `budget.mjs` refuses the body.
@@ -227,7 +252,8 @@ budget does not charge the marker, so dropping it buys no room and `budget.mjs` 
 
 - **Findings** → submit the review and **stop**. Change nothing beyond the second opinions: not
   the assignee, not the draft flag, not a label. The unresolved threads *are* the handoff — when
-  you unlock, the dispatcher fires `address-review`, which adopts or rebuts each one.
+  you unlock, the dispatcher fires `address-review`, which adopts or rebuts each one. A question
+  thread waits on the person instead.
 - **Clean** → submit the review with the body only, no inline comments, and **touch nothing
   beyond the second opinions**. The dispatcher marks the PR ready and requests the reviewer once
   CI is green.
@@ -239,11 +265,16 @@ own-rooted thread with no reply blocks mark-ready, and an unresolved one blocks 
 
 ## If GitHub refuses the review call
 
-Fall back to **one PR issue comment** carrying the identical body, findings referenced as
+First scan the PR's issue comments for one of yours led by `review.bodyHeader`, the arrival read's
+second call: an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so it is this
+path's only idempotency key, and one already there means a prior attempt posted the fallback. Then
+post **one PR issue comment** carrying the identical body, and any finding GitHub refused as
 `file:line` in prose. **Measure it as `reviewBody` still** — the budget follows the artifact, not
-the path that posts it. First scan the PR's issue comments for one of yours led by
-`review.bodyHeader`, the arrival read's second call, to check for an existing fallback review — an issue comment is invisible to `pulls/<n>/reviews` and `reviewed-by:`, so
-the header is the idempotency key on this path only. Journal that you used the fallback.
+the path that posts it. **The comment goes before the threads:** a run that died between them would
+leave no key, and the next attempt would re-post every thread. Last, post each finding and question
+as its own thread, with `gh api -X POST repos/<org>/<repo>/pulls/<n>/comments` and its `commit_id`,
+`path`, `line` and `side` — an issue comment opens no thread, so nothing would build or ask it.
+Journal that you used the fallback.
 
 ## Hard rules
 
@@ -252,7 +283,7 @@ the header is the idempotency key on this path only. Journal that you used the f
 - **One review per PR, ever**, unless `flags.onDemand`. An existing critic review on arrival —
   led by `review.bodyHeader` — means stop and report that nothing was posted.
 - **Starting review threads is this skill's exclusive channel**, except question threads, whose
-  root carries `review.questionMarker`. Start one only for a behavioural edge case. Answer the
+  root carries `review.questionMarker`. Start one only for a Trade-off. Answer the
   builder's only with one second opinion each. Every
   other reply belongs to `address-review`.
 - **Never wait.** Submit, journal, unlock, end. (why: docs/why.md#push-and-end)

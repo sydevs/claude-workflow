@@ -124,10 +124,10 @@ claude-workflow checkout's copy where you have one.
   threshold, so step 2 is the only agent that reads this diff. Read the diff of every `review:`
   path yourself for simplifications, and write `Tiny diff, read inline.` under the body's *Notes for reviewer*. Step 3
   and the comment check run as usual.
-- **`FULL`**: start steps 1 and 2 together. Run step 3's trigger check, then invoke `/simplify`.
-  Its agents run in the background, so invoke step 2's review straight after, with the branch as
-  its target so it reads commits only, before you wait on its report. Wait for both reports before
-  you triage either. Step 3 waits for step 1's commit.
+- **`FULL`**: start steps 1 and 2 together. Invoke `/simplify`. Its agents run in the background,
+  so invoke step 2's review straight after, with the branch as its target so it reads commits only,
+  before you wait on its report. Wait for both reports before you triage either. Step 3 waits for
+  step 1's last commit.
   (why: docs/why.md#the-reviews-run-while-simplify-does)
 
 ### 1. Simplify
@@ -138,19 +138,20 @@ altitude. It does not hunt for bugs.
 - Let it apply fixes, review them as one unit, and revert anything undesirable.
 - If it changed anything, commit `refactor: simplify per /simplify pass`.
 - **Read that commit's diff yourself for bugs.** The step 2 review read the tree before it. Step 3
-  runs after this commit, so it covers it.
+  runs after every commit this step makes, so it covers them all.
 - **Do not edit the same files while `/simplify` runs.** Pass no review `--fix` either, and on the
   toolkit path leave out its `code-simplifier`, which edits. Wait for its report, then read
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
 
 **Streamline and hunt edge cases too, on a `FULL` diff.** Do steps 1 to 3 of `loop-review-pr`'s
-*Make every new piece earn its place*, with `--head HEAD`, `--config` as *Review scope* passes it,
-and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads. **Never give the
-streamliner your plan or the PR body.** Give the hunter the plan and each choice the person
-settled. After `/simplify`'s commit, build each sketch that still holds, and each hunter finding
-marked **Behavioural: no**, in its own commit. One marked **Behavioural: yes** is a step 7c
-decision. Name each one you drop or they decline under the body's *Notes for reviewer*, with its
-reason.
+*Make every new piece earn its place*, with the current commit's SHA as `--head` and as the end of the
+range, since `/simplify` commits under the hunter, `--config` as *Review scope* passes it, and the
+ticket in place of the PR, or with no ticket the title this PR will take. Start it beside steps 1 and 2: it only reads. **Never give the
+streamliner your plan or the PR body.** Give the hunter each choice the person settled, and nothing
+else of yours. After `/simplify`'s commit, build each sketch that still holds and is no trade-off,
+and each hunter finding step 3 makes a **Cleanup**, **Bug** or **Wording**, in its own commit, and
+read those commits for bugs too. A **Trade-off** is a step 7c decision, however many there are. Name
+each one you drop or they decline under the body's *Notes for reviewer*, with its reason.
 
 ### 2. Review — one pass, several lenses
 
@@ -216,8 +217,8 @@ CONTENT=$(jq -r '.securityReview.contentPattern // empty' .claude/workflow.json)
 
 - **Match** → run the built-in `/security-review` over the diff, triage and fix it as in step 2.
   `security-guidance` already flagged issues at edit time. This is the branch-level sweep.
-  **Run it after step 1's commit**, never beside `/simplify`: it takes no target and reads the
-  worktree `/simplify` is editing. (why: docs/why.md#the-reviews-run-while-simplify-does)
+  **Run it, and this check again, after step 1's last commit**, never beside
+  `/simplify`: it takes no target and reads the worktree `/simplify` is editing. (why: docs/why.md#the-reviews-run-while-simplify-does)
 - **No match** → skip, and say so in the report.
 
 ### 4. Lean gate
@@ -408,15 +409,18 @@ gh api -X PATCH repos/<org>/<repo>/pulls/<n> -f title="$(cat title.txt)" -F body
 reviewer reads threads inside the diff they judge, and the ruleset merges nothing while one is
 open. (why: docs/why.md#a-pr-question-is-a-thread-on-the-line)
 
-**Locally, ask the person instead, before step 6**, and build the answer: the hunter's behavioural
-findings and every open decision, in one round, as early as they are known. A question thread is
+**Locally, ask the person instead, before step 6**, and build the answer: each Trade-off
+and every open decision, in one round, as early as they are known. A question thread is
 the bot's: one posted from a person's account reads as work for the loop.
 
 1. **Ask only a decision a person owns.** Settle every fact yourself first
    (shared-format-ticket's *Decisions, facts, and open questions*).
 2. **Recommend the option that leaves less to maintain**, even when it makes this PR bigger.
    (why: docs/why.md#the-critic-gives-a-second-opinion-on-each-question) **Build it.** The branch
-   is then complete whatever the answer, and any other answer costs one commit.
+   is then complete whatever the answer, and any other answer costs one commit. **A
+   Trade-off from step 1 is the exception: build nothing until the person answers.** Lead its
+   thread with **Trade-off**, and say which cases the simpler design removes and who would see what.
+   (why: docs/why.md#a-bug-is-fixed-a-trade-off-is-asked)
 3. **Never ask twice.** A thread whose root carries `review.questionMarker` and asks the same
    thing already asks it.
 4. **Post every new question in one review**: `gh api -X POST
@@ -426,7 +430,8 @@ the bot's: one posted from a person's account reads as work for the loop.
    for the reviewer, one per thread.`, plus `identity.commentMarker`. Never open it with
    `review.bodyHeader`, which marks the critic's review.
 5. **Shape each question as shared-format-ticket's options:** the question in bold, then options A, B…,
-   each with what it implies, the recommended one first and marked as built. End with `Reply
+   each with what it implies, the recommended one first, and the one the branch holds marked
+   **built**. End with `Reply
    with a letter, or your own answer.`, then `review.questionMarker`, then
    `identity.commentMarker`. Measure it with `--kind comment`.
 6. **If GitHub refuses the review call**, post the questions as one PR comment in the
