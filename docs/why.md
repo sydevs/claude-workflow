@@ -74,7 +74,7 @@ The first brief called an edge case a guard, the profile told the critic to leav
 
 ## Two hunters start from two ends
 
-Replayed on three PRs, a start from the guards found 3 of the owner's 19 proposals and a start from the behaviour found 6, with none in common. With both, and a design named before a case is dropped, the same PRs gave 9, and two fresh PRs 6 of 8 against 0. Of the 13 still missed over six PRs, 11 were on a dismissed list, some with a false reason. So the critic reads it.
+Replayed on three PRs, the guards-first brief alone found 3 of the owner's 19 proposals. With a behaviour-first hunter beside it, and a design named before a case is dropped, the same three gave 9, and two fresh PRs 6 of 8 against 0. No run scored one hunter alone, so nothing here splits the 9, and the second hunter costs about $2.80 a PR. Of the 13 still missed over six PRs, 11 were on a dismissed list, some with a false reason. So the critic reads it.
 
 ## A bug is fixed, a trade-off is asked
 
