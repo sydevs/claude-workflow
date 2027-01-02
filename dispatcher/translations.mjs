@@ -91,9 +91,10 @@ const isMachineFile = (f) => isObj(f) && isObj(f.strings) && isObj(f.sources) &&
 
 /**
  * How many keys `head` translates afresh against the machine file `base`, or
- * -1 when it drops one, or rewords one whose English did not move. A value
- * may change only beside its `sources` hash, the English it was translated
- * from: that the hash is today's English is SahajCloud's CI to prove.
+ * -1 when it drops one, or rewords one whose source did not move. A value
+ * may change only beside its `sources` hash, of the English and the glossary
+ * renderings it was translated from: that the hash is today's is SahajCloud's
+ * CI to prove.
  */
 export function machineChanges(base, head) {
   if (!isMachineFile(base) || !isMachineFile(head)) return -1
