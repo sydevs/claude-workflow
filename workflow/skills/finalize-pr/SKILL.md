@@ -144,13 +144,14 @@ altitude. It does not hunt for bugs.
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
 
 **Streamline and hunt edge cases too, on a `FULL` diff.** Do steps 1 to 3 of `loop-review-pr`'s
-*Make every new piece earn its place*, with `--head HEAD`, `--config` as *Review scope* passes it,
-and the ticket in place of the PR. Start it beside steps 1 and 2: it only reads. **Never give the
-streamliner your plan or the PR body.** Give each hunter the plan and each choice the person
-settled. After `/simplify`'s commit, build each sketch that still holds and is no trade-off, and
-each hunter finding marked **Cleanup**, **Bug** or **Wording**, in its own commit, and read those
-commits for bugs too. A **Trade-off** is a step 7c decision, however many there are. Name each one
-you drop or they decline under the body's *Notes for reviewer*, with its reason.
+*Make every new piece earn its place*, with the current commit's SHA as `--head` and as the end of the
+range, since `/simplify` commits under the hunter, `--config` as *Review scope* passes it, and the
+ticket in place of the PR, or with no ticket the title this PR will take. Start it beside steps 1 and 2: it only reads. **Never give the
+streamliner your plan or the PR body.** Give the hunter each choice the person settled, and nothing
+else of yours. After `/simplify`'s commit, build each sketch that still holds and is no trade-off,
+and each hunter finding step 3 makes a **Cleanup**, **Bug** or **Wording**, in its own commit, and
+read those commits for bugs too. A **Trade-off** is a step 7c decision, however many there are. Name
+each one you drop or they decline under the body's *Notes for reviewer*, with its reason.
 
 ### 2. Review — one pass, several lenses
 

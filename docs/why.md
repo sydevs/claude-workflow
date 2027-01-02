@@ -66,15 +66,15 @@ In a month the reviewer wrote about fifty comments asking new code to justify it
 
 ## A fresh reader hunts edge cases
 
-The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees the plan and the settled choices. The critic's run does not, because a reader without the builder's reasons judges the design itself.
+The streamliner asks whether a piece should exist, never whether a case inside one should, so guards and fallbacks for inputs nothing sends kept shipping. On 2026-12-23 the owner asked both sides to look for edge cases a redesign or an accepted difference would remove. The builder's run sees only the choices the person settled. The critic's run sees none, because a reader without the builder's reasons judges the design itself.
 
-## The hunter starts from the behaviour
+## The hunter's brief stays short
 
-The first brief called an edge case a guard, the profile told the critic to leave edge cases alone, and a simpler behaviour needed a count of how rarely it showed. On five PRs the owner re-read over 2026-12-31 and 2027-01-01, the critic had raised 3 of their 26 proposals. The rest sat in what the change does or beside the diff.
+On five PRs the owner re-read over 2026-12-31 and 2027-01-01, the critic had raised 3 of their 26 proposals, while their own sessions ran on a three-sentence prompt. Replayed on six PRs and scored blind against their 31 proposals, that prompt found 16 to 21, and two hunters on a thousand-word brief 23 between them. The same prompt told to start from the guards found 24 to 26 alone over three runs, at half the cost, and a second hunter beside it added one at most. On two PRs kept aside it found 11 to 14 of 16, against 10 for the two long hunters. Asking the hunter to label each finding cut it to 14 and 16, so the critic gives the kinds. A fresh judge of the findings kept the same 17 as the critic, so there is none.
 
-## Two hunters start from two ends
+## The model moves the hunter more than its brief
 
-Replayed on three PRs, the guards-first brief alone found 3 of the owner's 19 proposals. With a behaviour-first hunter beside it, and a design named before a case is dropped, the same three gave 9, and two fresh PRs 6 of 8 against 0. No run scored one hunter alone, so nothing here splits the 9, and the second hunter costs about $2.80 a PR. Of the 13 still missed over six PRs, 11 were on a dismissed list, some with a false reason. So the critic reads it.
+The owner's prompt found 15 of 31 on Opus 5, 14 on Opus 5.5 and 21 on Opus 5.6, one run each. The loop's commits were signed Opus 5 that week, and the `opus` alias still meant 5.5 in the CLI. So the routine names its version, and a skill never picks one by alias: a subagent takes its session's model, unless `CLAUDE_CODE_SUBAGENT_MODEL` in that person's settings says another.
 
 ## A bug is fixed, a trade-off is asked
 

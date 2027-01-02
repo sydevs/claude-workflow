@@ -411,7 +411,7 @@ Installing the Claude GitHub App **on the organization** does not fix the 403. W
 | `sydevs-audit-nightly` | all five | cron, `0 8 * * *` |
 | `loop-sonnet` | all five | the dispatcher, for each handler whose `model` is `sonnet` |
 
-The dispatched routines carry **no schedule**. All use the one environment, with `persist_session: false` and `clear_mcp_connections: true`. All are opus except `loop-sonnet`, which runs the handlers whose `handlers.<handler>.model` is `sonnet` (today `fix-ci` and `resolve-conflicts`). Until `ROUTINE_ID_SONNET` and `ROUTINE_TOKEN_SONNET` are both set, those handlers fire on the repo's routine.
+The dispatched routines carry **no schedule**. All use the one environment, with `persist_session: false` and `clear_mcp_connections: true`. **Pick the newest Opus by its version, and check it when one ships**: a routine keeps the model it was given. (why: docs/why.md#the-model-moves-the-hunter-more-than-its-brief) All are opus except `loop-sonnet`, which runs the handlers whose `handlers.<handler>.model` is `sonnet` (today `fix-ci` and `resolve-conflicts`). Until `ROUTINE_ID_SONNET` and `ROUTINE_TOKEN_SONNET` are both set, those handlers fire on the repo's routine.
 
 **The `/fire` contract.** `POST https://api.anthropic.com/v1/claude_code/routines/{id}/fire`, with `Authorization: Bearer <that routine's token>`, `anthropic-beta: experimental-cc-routine-2026-04-01` and `anthropic-version: 2023-06-01`. The body is `{"text": "<the dispatch record as JSON>"}`, at most 65,536 characters. A paused routine answers `400`. The daily cap answers `429`.
 
