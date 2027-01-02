@@ -35,7 +35,7 @@ bind you too, except that:
    - the two siblings answer the same case differently
 4. **Check what the other side guarantees** before you call a case real or dead: the schema, the
    validator, the library's own source in `node_modules`, the producer repo where it is attached.
-   Name what you read, and mark a guarantee you could not read **unchecked**.
+   Name what you read.
 
 ## Start: guards
 
@@ -44,8 +44,7 @@ bind you too, except that:
    empty or legacy shape, a step that must come before another, a comment that warns, a test that
    pins one. Read the whole of each touched function, not only the hunk.
 2. **Name the real input that reaches each**: a caller, a type, a stored shape, a platform event.
-   Read the schema, the validator or the library's source that decides it, and mark what you could
-   not read **unchecked**.
+   Read the schema, the validator or the library's source that decides it.
 3. **Ask what put each one there**: which other line, value or order makes it necessary.
 
 ## Settle every case
@@ -92,6 +91,7 @@ siblings that answer one case differently are a cause**: sketch the one owner bo
 
 Each entry as `streamliner.md` returns one, led by its kind, plus the cases it removes. A finding
 on a sibling outside the diff takes the changed line it belongs with, and names the sibling's path.
+An entry resting on a guarantee you could not read names that guarantee, so the critic checks it.
 Put the one that removes most first, and never trim the list to keep it short.
 
 Then **Dismissed**: one line per case you settled without a finding, with its `path:line`, the design
