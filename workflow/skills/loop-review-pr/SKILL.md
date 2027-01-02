@@ -157,9 +157,10 @@ docs/why.md#a-fresh-reader-hunts-edge-cases, docs/why.md#two-hunters-start-from-
 2. **Start all three before gather step 4**, in one message, so they run while you read: one `Task`
    with `loop-review-pr/streamliner.md` as its brief, and two with `loop-review-pr/edge-cases.md`,
    one told **Start: behaviour** and one **Start: guards**. Give each the checkout path, the
-   ticket body (a ticketless PR's title), `review.profilePath` and `writing.budgets.reviewReply`, the streamliner the script's JSON, and each hunter the range.
-   **Never give either the PR body, a thread or the change outline.** When the JSON says `split`,
-   start one streamliner per group of related files instead, grouped by import and directory,
+   ticket body (a ticketless PR's title), `review.profilePath` and `writing.budgets.reviewReply`,
+   the streamliner the script's JSON, and each hunter the range.
+   **Never give any of them the PR body, a thread or the change outline.** When the JSON says
+   `split`, start one streamliner per group of related files instead, grouped by import and directory,
    each group under `review.streamline.splitLines`.
 3. **Check every finding against the code**, and every line under a hunter's *Dismissed*: one whose
    fact is false, or is no fact against the design, is a finding. Give it a kind as `edge-cases.md`
