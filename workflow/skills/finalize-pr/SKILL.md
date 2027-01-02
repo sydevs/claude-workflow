@@ -124,10 +124,10 @@ claude-workflow checkout's copy where you have one.
   threshold, so step 2 is the only agent that reads this diff. Read the diff of every `review:`
   path yourself for simplifications, and write `Tiny diff, read inline.` under the body's *Notes for reviewer*. Step 3
   and the comment check run as usual.
-- **`FULL`**: start steps 1 and 2 together. Run step 3's trigger check, then invoke `/simplify`.
-  Its agents run in the background, so invoke step 2's review straight after, with the branch as
-  its target so it reads commits only, before you wait on its report. Wait for both reports before
-  you triage either. Step 3 waits for step 1's commit.
+- **`FULL`**: start steps 1 and 2 together. Invoke `/simplify`. Its agents run in the background,
+  so invoke step 2's review straight after, with the branch as its target so it reads commits only,
+  before you wait on its report. Wait for both reports before you triage either. Step 3 waits for
+  step 1's last commit.
   (why: docs/why.md#the-reviews-run-while-simplify-does)
 
 ### 1. Simplify
@@ -138,7 +138,7 @@ altitude. It does not hunt for bugs.
 - Let it apply fixes, review them as one unit, and revert anything undesirable.
 - If it changed anything, commit `refactor: simplify per /simplify pass`.
 - **Read that commit's diff yourself for bugs.** The step 2 review read the tree before it. Step 3
-  runs after this commit, so it covers it.
+  runs after every commit this step makes, so it covers them all.
 - **Do not edit the same files while `/simplify` runs.** Pass no review `--fix` either, and on the
   toolkit path leave out its `code-simplifier`, which edits. Wait for its report, then read
   `git diff` as one unit. (why: docs/why.md#simplify-fans-out)
